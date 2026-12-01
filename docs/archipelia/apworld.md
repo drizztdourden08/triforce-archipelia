@@ -28,5 +28,25 @@ they exist, the way it copies SDL3. The build never runs OOTRR.
 A Sigstore bundle is the GitHub attestation of the file, made only by a release workflow. A local build has none, so the
 world is "unlisted" on the lobby server: the host must allow unlisted worlds and consent to this one.
 
-A signed release needs the apworld built in CI (the same script), `actions/attest-build-provenance` on it, the bundle saved
-as `ootrr.apworld.sigstore.json`, `bundle` set in the manifest, and the world registered in Archipelia (board item I-6).
+## The release path (signed)
+
+A `v*` tag push (the one semantic-release makes) starts the job `archipelia-world`, "Release (Archipelia)", in
+`.github/workflows/release.yml`, the workflow and ref the Archipelia registry trusts. It:
+
+1. downloads the pinned OOTRR Linux build from our mirror release and fails unless its size and SHA-256 match
+   (`ootrr-pin.md`), and fetches the pinned commit of `ootrando/ootrr` into a bare checkout (no sibling repo);
+2. runs `build_apworld.py ... --app-version <tag without v>`: the manifest gets `appVersion` and, per build, the file
+   `ootrr-ap<archipelagoVersion>.apworld` (a copy of `ootrr.apworld`) and `bundle` `<file>.sigstore.json`; it also writes
+   `archipelia.json`, the client kit's release entry (`format 1`, `game`, `module`, `worldVersion`, `minimumAp`,
+   `direct: true`, `kit 0.3.0`, `appVersion`, `builds`; no `playerFile`, so the default `options` applies);
+3. attests `ootrr.apworld` and `archipelia.json` with `actions/attest-build-provenance`, and saves the bundles as
+   `ootrr.apworld.sigstore.json`, one copy per manifest bundle name, and `archipelia.json.sigstore.json`;
+4. creates the tag's release if the builders have not, then `gh release upload --clobber`s everything in
+   `build/archipelia-apworld/`: `ootrr.apworld`, `ootrr-ap<ver>.apworld`, `ootrr.apworld.json`, their bundles,
+   `archipelia.json`, `archipelia.json.sigstore.json` and `archipelia-description.md`
+   (`tools/archipelia/release-assets/`). There is no thumbnail (the kit treats it as optional).
+
+The game ships `ootrr.apworld.json` and the files it names next to `ootrr.apworld` in `archipelia/`; with a signed manifest
+the game reads `ootrr-ap<ver>.apworld` and its bundle, so staging a release build copies the manifest's `file` and `bundle`,
+not only `ootrr.apworld`. The repository still needs the GitHub topics `archipelia-world` and `archipelia-direct`, set at
+the daily sync. The registry's `games` entry for OOTRR is the Archipelia lead's (alignment page).
