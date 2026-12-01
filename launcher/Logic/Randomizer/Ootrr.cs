@@ -38,10 +38,12 @@ public sealed class Ootrr
 {
     /// <summary>The release the launcher uses. To move to another: its version, and each file's size and SHA-256 from its
     /// SHA256SUMS.txt (check them with `gh attestation verify &lt;file&gt; --repo ootrando/ootrr`).</summary>
-    public const string Version = "0.8.2";
+    public const string Version = "0.9.0-nightly.20261130.35";   // Archipelia: the pin (docs/archipelia/ootrr-pin.md)
     public const string Repo = "https://github.com/ootrando/ootrr";
-    public static readonly OotrrFile Windows = new("OOTRR-0.8.2-windows-x64-portable.zip", 4694013, "0598aa5f7e3fe93e690437d936456a92c00e6d20b59a9bcd24fb2948afb6fbae");
-    public static readonly OotrrFile Linux = new("OOTRR-0.8.2-linux-x86_64.tar.gz", 4760078, "715ee19e1c6e2e487e1800106f8694fc7a756ebc725bd1b501e1256959c79136");
+    /// <summary>Archipelia: where the two pinned files are mirrored (OOTRR's nightlies live under one tag whose files are replaced every night).</summary>
+    public const string MirrorBase = "https://github.com/drizztdourden08/triforce-archipelia/releases/download/ootrr-" + Version;   // Archipelia
+    public static readonly OotrrFile Windows = new("OOTRR-0.9.0-nightly.20261130.35-windows-x64-portable.zip", 6153075, "425e887c2989b71a410b7f524341a3e058a35496c8be1049745a9e334c05055d");   // Archipelia
+    public static readonly OotrrFile Linux = new("OOTRR-0.9.0-nightly.20261130.35-linux-x86_64.tar.gz", 6027104, "012dbe68bf4f5687084f2b906588901e77f4eea704b73af3fc48eed9f67a92de");   // Archipelia
 
     /// <summary>The files the launcher takes out of a release (the program by its name on each system; the others as they are).</summary>
     static readonly string[] Keep = { "LICENSE", "NOTICE", "README.md", "portable.txt" };
@@ -62,7 +64,7 @@ public sealed class Ootrr
     public string ExeName => ctx.IsWindows ? "ootrr.exe" : "ootrr";
     public string Folder => Path.Combine(ctx.Home, Randomizer.WorkFolder, "ootrr", Version);
     /// <summary>Where the release file comes from: TRIFORCE_OOTRR_URL over GitHub's release page (a test's own server).</summary>
-    public string Url => (Env("TRIFORCE_OOTRR_URL") is { } u ? u.TrimEnd('/') : Repo + "/releases/download/v" + Version) + "/" + File.Name;
+    public string Url => (Env("TRIFORCE_OOTRR_URL") is { } u ? u.TrimEnd('/') : MirrorBase /* Archipelia */) + "/" + File.Name;
 
     string? Env(string name) => ctx.Env(name) is { Length: > 0 } v ? v.Trim() : null;
 

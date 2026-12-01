@@ -153,6 +153,7 @@ public sealed class Game
             si.Environment["HOS_LOG_FILE"] = "1";
         }
         si.Environment["HOOKSHOT_NO_UPDATE_CHECK"] = "1";
+        if (new Ootrr(ctx).Exe is { } ootrrExe) si.Environment["ARCHIPELIA_OOTRR_EXE"] = Path.GetFullPath(ootrrExe);   // Archipelia: the pinned program, for the in-game client
         var p = ctx.IsWindows ? Process.Start(si) : ctx.Platform.StartTree(si);
         if (p != null && !ctx.IsWindows)
         {
