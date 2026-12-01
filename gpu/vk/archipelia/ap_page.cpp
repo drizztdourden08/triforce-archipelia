@@ -8,6 +8,7 @@ const MenuHost* g_host = nullptr;
 State g_state;
 std::atomic<bool> g_text{false};   // (a field is being typed into: the host sends the typed characters)
 bool g_started = false;
+bool g_take_settings = false;      // (page_open: st is taken from the service once it has loaded them)
 
 /// The next row a choice can rest on (not a line of text) from `from` in dir, wrapping; `from` when there is none
 int next(const State& s, int from, int dir) {
@@ -88,7 +89,7 @@ void rows_for(State& s, const ApView& v) {
 void page_open() {
     if (!g_host || !available()) return;
     if (!g_started) start(g_host->game_folder, g_host->mods_folder), g_started = true;
-    g_state.st = settings();
+    g_take_settings = true;
     g_state.sel = 0, g_state.edit.on = false, g_state.failed_note.clear();
     g_text.store(false, std::memory_order_relaxed);
 }
@@ -97,6 +98,9 @@ bool page_tick(const Input& in) {
     State& s = g_state;
     if (!g_host || !g_started) return false;
     const ApView v = view();
+    s.loading = !v.loaded;
+    if (s.loading) return s.rows.clear(), s.side.clear(), s.edit.on = false, true;   // Archipelia: nothing to show or save before settings.ini is read
+    if (g_take_settings) s.st = settings(), g_take_settings = false;
     const std::string typed = g_host->take_typed ? g_host->take_typed() : std::string();
     rows_for(s, v);
     const int n = (int)s.rows.size();

@@ -34,6 +34,7 @@ struct State {
     std::string join_text, skip_text;
     bool ready = false;              // (the Ready switch: the view does not say)
     int patch = 0, preset = 0;       // (the choices stepped through)
+    bool loading = true;             // the service has not read settings.ini yet: no rows, nothing to edit or save
     std::string failed_note;         // (a line of our own: no patch chosen ...)
 };
 State& state();

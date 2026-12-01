@@ -45,6 +45,7 @@ void Core::init() {
             else if (st_.mode == Mode::Lobby && !st_.lobby_url.empty()) join(st_.lobby_url);
         }
     }
+    v_.loaded = true;
 }
 
 void Core::set_settings(const ApSettings& s) {
