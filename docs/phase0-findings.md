@@ -1,4 +1,4 @@
-# Phase 0 findings
+# Phase 0 findings (Triforce Archipelia)
 
 Phase 0 read Triforce, OOTRR, our SoH fork, Kaepora and Mozencaz/OotrR (2026-11-30). The
 details are in `docs/phase0/`; this page is the summary and the decisions.

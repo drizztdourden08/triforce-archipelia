@@ -1,4 +1,4 @@
-# Kaeporalia plan
+# Triforce Archipelia plan (formerly Kaeporalia)
 
 Goal: play the Switch 2 Ocarina of Time remake on PC, in the Triforce Project port, as a
 randomizer and as a multiworld game: Archipelago by default, and Archipelia lobbies too, the
