@@ -66,10 +66,11 @@ static void tick(Ctx *c, int64_t now_ns) {
 void hos_archipelia_tick(Ctx *c, int64_t now_ns) {
     static atomic_flag busy = ATOMIC_FLAG_INIT;
     static int64_t last_ns;
-    if (now_ns >= last_ns && now_ns - last_ns < AP_MIN_GAP_NS) return;
     if (atomic_flag_test_and_set(&busy)) return;
-    last_ns = now_ns;
-    tick(c, now_ns);
+    if (now_ns < last_ns || now_ns - last_ns >= AP_MIN_GAP_NS) {   /* (last_ns is read and written under the flag only) */
+        last_ns = now_ns;
+        tick(c, now_ns);
+    }
     atomic_flag_clear(&busy);
 }
 
