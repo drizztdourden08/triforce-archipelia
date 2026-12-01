@@ -2500,10 +2500,12 @@ def main():
         if os.path.exists(usb) and (not os.path.exists(usb_dst) or os.path.getsize(usb_dst) != os.path.getsize(usb)):
             import shutil
             shutil.copyfile(usb, usb_dst)
-        # (Archipelia) the staged ootrr.apworld + ootrr.apworld.json into <out>/archipelia/, for lobby mode
-        # (docs/archipelia/apworld.md; made by tools/archipelia/build_apworld.py, never built here)
-        for apf in ("ootrr.apworld", "ootrr.apworld.json"):
-            src_apf = os.path.join(kit.HERE, "..", "third_party", "archipelia-apworld", apf)
+        # (Archipelia) the staged world (ootrr.apworld, its manifest, the files and bundles it names) into <out>/archipelia/,
+        # for lobby mode (docs/archipelia/apworld.md; made by tools/archipelia/build_apworld.py, never built here)
+        import archipelia_world
+        apw_dir = os.path.join(kit.HERE, "..", "third_party", "archipelia-apworld")
+        for apf in archipelia_world.world_files(apw_dir):
+            src_apf = os.path.join(apw_dir, apf)
             dst_apf = os.path.join(out, "archipelia", apf)
             if os.path.exists(src_apf):
                 import shutil

@@ -65,8 +65,6 @@ LINUX, CROSS = not _toolchain.windows(), _toolchain.windows() and os.name != "nt
 # ((Triforce) renhdrum.dll, renhdrum.so: RenHDrum, when scripts/renhdrum.py built it (nx2/build.py copy_renhdrum); optional)
 # ((Archipelia) libusb-1.0.dll: SDL3 loads it by name to start Switch 2 controllers over USB; docs/archipelia/prebuilt-dlls.md)
 BESIDE = ["triforce", "triforce_vk.so", "libSDL2-2.0.so.0", "renhdrum.so"] if LINUX else ["Triforce.exe", "triforce_vk.dll", "SDL2.dll", "SDL3.dll", "wgpu_native.dll", "renhdrum.dll", "libusb-1.0.dll"]
-# ((Archipelia) lobby mode's world and its builds manifest, in the game folder's archipelia/; docs/archipelia/apworld.md)
-ARCHIPELIA_WORLD = ["ootrr.apworld", "ootrr.apworld.json"]
 LANGUAGES = [("en-US", "English (US)"), ("en-GB", "English (UK)"), ("fr", "French (France)"), ("fr-CA", "French (Canada)"), ("de", "German"),
              ("it", "Italian"), ("es", "Spanish (Spain)"), ("es-419", "Spanish (Latin America)"), ("pt-BR", "Portuguese (Brazil)"), ("nl", "Dutch"),
              ("pl", "Polish"), ("ru", "Russian"), ("ja", "Japanese"), ("ko", "Korean"), ("zh-Hans", "Chinese (Simplified)"),
@@ -3437,11 +3435,13 @@ def main(a=None):
         src = os.path.join(built, n)
         if os.path.exists(src):
             staged.append((src, os.path.join(game_dir, n)))
-    for n in ARCHIPELIA_WORLD:   # (Archipelia) beside mods/ and romfs/, where the game's archipelia/ folder is
-        src = os.path.join(built, "archipelia", n)
-        if os.path.exists(src):
-            os.makedirs(os.path.join(out, "archipelia"), exist_ok=True)
-            staged.append((src, os.path.join(out, "archipelia", n)))
+    # (Archipelia) lobby mode's world (ootrr.apworld, its manifest, the files and bundles it names) beside mods/ and romfs/,
+    # where the game's archipelia/ folder is; docs/archipelia/apworld.md
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # (python -I leaves the script folder off)
+    import archipelia_world
+    for n in archipelia_world.world_files(os.path.join(built, "archipelia")):
+        os.makedirs(os.path.join(out, "archipelia"), exist_ok=True)
+        staged.append((os.path.join(built, "archipelia", n), os.path.join(out, "archipelia", n)))
     staged.append((os.path.join(work, "sa", "image", "image.bin"), os.path.join(out, "image.bin")))
     if launcher:
         staged.append((launcher, os.path.join(out, BESIDE[0])))
