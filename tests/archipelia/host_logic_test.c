@@ -153,6 +153,7 @@ static void test_deliver(void) {
     CHECK(fake_named_value(&game, "", "OOTRR.AP.Pending") == 1);
     drain();
     fake_named(&game, "OOTRR.AP.Got.", REC, 1);
+    fake_named(&game, "", "OOTRR.AP.Pending", 0);   /* the mod took the item and cleared Pending */
     tick(1000);
     tick(1000);
     drain();
@@ -182,6 +183,7 @@ static void test_deliver_retry_and_aside(void) {
     CHECK(game.n_log > 0);
     game.hold_writes = 1;   /* the game takes no writes: the ask repeats every RETRY, then goes aside after TRIES */
     fake_named(&game, "OOTRR.AP.Recv.", REC, 0);
+    fake_named(&game, "", "OOTRR.AP.Pending", 0);   /* (the first ask left Pending on; the game never took it) */
     int asked = game.n_log;
     for (int i = 0; i < 70; i++) tick(1000);
     CHECK(game.n_log > asked);

@@ -120,7 +120,7 @@ static ApRec *next_record(ApDeliver *d, const ApGameData *gd, int64_t now) {
     if (gd->get_bool(gd->self, d->h_pending) == 1) return NULL;
     for (int i = 0; i < d->n; i++) {   /* (stuck: Recv set and not taken by the game: nudged again after NUDGE) */
         ApRec *r = &d->rec[i];
-        if (r->skipped || r->missing || r->got < 0 || gd->get_bool(gd->self, r->h_recv) != 1) continue;
+        if (r->skipped || r->missing || r->got != 0 || gd->get_bool(gd->self, r->h_recv) != 1) continue;
         if (r->has_sent && now - r->sent_ns < AP_NUDGE_NS) return NULL;
         r->sent_ns = now;
         if (!r->has_sent) r->tries = 0;
