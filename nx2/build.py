@@ -448,6 +448,7 @@ def HOT_ORDER():
     return linker("/order:@" + p.replace("\\", "/"), "/ignore:4037")
 
 
+AP_LIBS = [] if LINUX else ["-lbcrypt", "-lcrypt32", "-lws2_32"]   # Archipelia: SHA-256, certificate pin, sockets
 HOST_LIBS = ["-lpthread", "-ldl", "-lm"] if LINUX else \
     ["-lwinhttp", "-luser32", "-lwinmm", "-ladvapi32", "-lole32", "-lshell32", "-lgdi32", "-ldbghelp",
      "-lsetupapi"]   # ((Triforce) the last: host/hos_sdl.c hos_sdl_pad_audio_endpoint, a DualSense's own sound card)
@@ -643,6 +644,8 @@ def vk_sources():
         for d, _, files in os.walk(os.path.join(vk, sub)):
             out += [os.path.join(d, f) for f in files if f.endswith(".cpp")]
     out += [os.path.join(vk, f) for f in os.listdir(vk) if f.endswith(".cpp") and f != NGX_MSVC_RT]
+    for d, _, files in os.walk(os.path.join(vk, "archipelia")):   # Archipelia: the client and the menu tab
+        out += [os.path.join(d, f) for f in files if f.endswith(".cpp")]
     vc = os.path.join(GPU, "third_party", "suyu", "video_core")
     out += [os.path.join(vc, "textures", f) for f in ("decoders.cpp", "astc.cpp")]   # (the WebGPU back end's unswizzle)
     return sorted(out)
@@ -1963,6 +1966,8 @@ def main():
             have_wgpu = os.path.isfile(os.path.join(WGPU, "include", "webgpu", "webgpu.h"))
             host_srcs = sorted(os.path.join(HOST, f) for f in os.listdir(HOST) if f.endswith(".c") and (f != "pgo_rt.c" or PGO == "gen")
                                and not (LINUX and f in ("display.c", "mf_av1.c", "rx_nowgpu.c")) and (f != "rx_nowgpu.c" or not have_wgpu))
+            host_srcs += sorted(os.path.join(HOST, "archipelia", f) for f in os.listdir(os.path.join(HOST, "archipelia")) if f.endswith(".c")) \
+                if os.path.isdir(os.path.join(HOST, "archipelia")) else []   # Archipelia: host/archipelia/*.c
             if LINUX:   # (the window on SDL2, the Win32 calls on POSIX, no Media Foundation and no WebGPU renderer)
                 host_srcs += [os.path.join(POSIX, f) for f in ("win32_posix.c", "display_sdl.c", "linux_stubs.c", "prof.c")]
         else:
@@ -2062,6 +2067,8 @@ def main():
     # missed. host_extras: what a file reads from elsewhere (FFmpeg's version), as before)
     host_deps = deps + b"".join(open(os.path.join(HOST, f), "rb").read() for f in sorted(os.listdir(HOST))
                                 if f.endswith(".h"))
+    host_deps += b"".join(open(os.path.join(HOST, "archipelia", f), "rb").read() for f in sorted(os.listdir(os.path.join(HOST, "archipelia")))
+                          if f.endswith((".h", ".c"))) if os.path.isdir(os.path.join(HOST, "archipelia")) else b""   # Archipelia
     if LINUX:
         host_deps += b"".join(open(os.path.join(POSIX, f), "rb").read() for f in sorted(os.listdir(POSIX)) if f.endswith(".h"))
         host_deps += open(os.path.join(GPU, "vk", "vk_api.h"), "rb").read()
@@ -2226,7 +2233,14 @@ def main():
                        "-DIMGUI_DISABLE_WIN32_FUNCTIONS", "-DIMGUI_DISABLE_DEMO_WINDOWS", "-DIMGUI_DISABLE_DEBUG_TOOLS"]
         imgui_deps = b"".join(open(os.path.join(d, f), "rb").read() for d in (imgui, os.path.join(imgui, "backends"), zstd)
                               for f in sorted(os.listdir(d)) if f.endswith(".h"))
-        imgui_users = ("vk_imgui.cpp", "vk_menu.cpp", "vk_salesman.cpp")   # (vk_salesman.cpp: the game's files through vk_game_font.h)
+        imgui_users = ("vk_imgui.cpp", "vk_menu.cpp", "vk_salesman.cpp", "ap_page.cpp", "ap_notice.cpp",
+                       "ap_screen_options.cpp", "ap_screen_join.cpp", "ap_screen_seed.cpp", "ap_screen_play.cpp")   # (vk_salesman.cpp: the game's files through vk_game_font.h) Archipelia: the ap_* files
+        # Archipelia: the client's own includes (apclientpp, nlohmann/json, its net/ folder); no JSON schema validator
+        ap_root = os.path.normpath(os.path.join(kit.HERE, "..", "third_party"))
+        ap_flags = ["-I" + os.path.join(ap_root, "apclientpp"), "-I" + os.path.join(ap_root, "nlohmann", "include"),
+                    "-I" + os.path.join(vk, "archipelia", "net"), "-DAP_NO_SCHEMA"]
+        ap_deps = b"".join(open(os.path.join(ap_root, *f), "rb").read()
+                           for f in (("apclientpp", "apclient.hpp"), ("nlohmann", "include", "nlohmann", "json.hpp")))
         for f in ("imgui.cpp", "imgui_draw.cpp", "imgui_tables.cpp", "imgui_widgets.cpp", "backends/imgui_impl_vulkan.cpp"):
             vk_jobs.append((cxx, os.path.join(imgui, *f.split("/")),
                             os.path.join(obj_dir, "vk_imgui_" + os.path.basename(f)[:-4] + ".o"), vflags + imgui_flags, imgui_deps))
@@ -2257,7 +2271,8 @@ def main():
                       (xess_deps if os.path.basename(src) == "vk_xess.cpp" else b"") +
                       (ngx_deps if os.path.basename(src) == "vk_dlss.cpp" else b"") +
                       (sl_deps if os.path.basename(src) == "vk_dlssg.cpp" else b"") +
-                      (imgui_deps if os.path.basename(src) in imgui_users else b""))
+                      (imgui_deps if os.path.basename(src) in imgui_users else b"") +
+                      (ap_deps if os.path.relpath(src, vk).split(os.sep)[0] == "archipelia" else b""))   # Archipelia
             if not lib:
                 DEPFILE_JOBS[obj] = (vdeps, vdeps_roots, extras)
             vk_jobs.append((cxx, src, obj,
@@ -2267,6 +2282,7 @@ def main():
                             (ngx_flags if os.path.basename(src) == "vk_dlss.cpp" else []) +
                             (sl_flags if os.path.basename(src) == "vk_dlssg.cpp" else []) +
                             (imgui_flags if os.path.basename(src) in imgui_users else []) +
+                            (ap_flags if os.path.relpath(src, vk).split(os.sep)[0] == "archipelia" else []) +   # Archipelia
                             (fsr_flags if os.path.basename(src) == "vk_fsr4.cpp" else []) +
                             (xess_flags if os.path.basename(src) == "vk_xess.cpp" else []) +
                             (renodx_flags if os.path.basename(src) == "vk_renodx.cpp" else []),
@@ -2492,7 +2508,7 @@ def main():
                 ([ngx_library(NGX_SDK, True)] if NGX_SDK else []) + ["-ldl", "-lpthread", "-lm"]
         else:   # (Triforce: advapi32 for RivaTuner Statistics Server's folder in the registry, gpu/vk/rtss_sys_win.cpp)
             link = [cc] + toolchain.native_target() + toolchain.native_link() + \
-                ["-shared", "-o", vdll] + linker("/map:" + vdll[:-4] + ".map") + ["@" + vrsp, "-luser32", "-ladvapi32"] +               (["-lc++", "-lunwind"] if toolchain.mingw() else []) + ngx_link(NGX_SDK, toolchain.mingw()) + repro_link()
+                ["-shared", "-o", vdll] + linker("/map:" + vdll[:-4] + ".map") + ["@" + vrsp, "-luser32", "-ladvapi32"] + AP_LIBS +               (["-lc++", "-lunwind"] if toolchain.mingw() else []) + ngx_link(NGX_SDK, toolchain.mingw()) + repro_link()
         r = run_link(link, vdll)
         if r.returncode:
             undefined = sorted({l.strip() for l in (r.stdout + r.stderr).splitlines() if "undefined symbol" in l})
