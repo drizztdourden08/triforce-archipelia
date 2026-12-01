@@ -13,7 +13,7 @@ updates its own column and reads the other's.
 | Repo | `drizztdourden08/triforce-archipelia` (GitHub; `origin`) |
 | Release assets, like SoH's | `ootrr.apworld`, `ootrr.apworld.json` (builds manifest), `ootrr.apworld.sigstore.json`, `archipelia.json` + `archipelia.json.sigstore.json`, thumbnail, description |
 | Attestation | `actions/attest-build-provenance`, workflow `.github/workflows/release.yml`, ref `refs/tags/v*` (registry `clients/triforce-archipelia.trust`) |
-| OOTRR pin | `0.9.0-nightly.20261130.35`, mirrored on our own release `ootrr-0.9.0-nightly.20261130.35` (docs/archipelia/ootrr-pin.md: file names, sizes, SHA-256) |
+| OOTRR pin | `0.9.0-nightly.20261130.35`, mirrored on our own release `ootrr-0.9.0-nightly.20261130.35`, published 2026-12-01 (docs/archipelia/ootrr-pin.md: file names, sizes, SHA-256) |
 | Generation | A preset needs only the apworld. A custom settings string makes the apworld run `ootrr.exe` (host.yaml `ootrr_options.ootrr_exe`), so the host needs the pinned OOTRR |
 
 ## Triforce Archipelia (this repo)
