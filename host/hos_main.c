@@ -571,8 +571,7 @@ static long env_read_line(FILE *f, char **buf, size_t *cap, const char *path) {
             size_t c = *cap ? *cap * 2 : 1024;
             char *b = (char *)realloc(*buf, c);
             if (!b) {
-                fprintf(stderr, "env: %s: out of memory reading a line, the rest of the file is not read
-", path);
+                fprintf(stderr, "env: %s: out of memory reading a line, the rest of the file is not read\n", path);
                 return -1;
             }
             *buf = b, *cap = c;
