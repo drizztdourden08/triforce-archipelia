@@ -21,6 +21,7 @@
 #include "lobby_discovery.h"
 #include "lobby_files.h"
 #include "lobby_mode.h"
+#include "lobby_seat.h"
 
 namespace ap {
 
@@ -154,6 +155,15 @@ public:
         if (!joined_) {
             failure_ = Own("join-refused", Mode::LastError());
         }
+    }
+
+    std::string saved_seat() override {
+        L::Seat::SetFile(seats_);
+        const L::Seat::SavedSeat seat = L::Seat::Current();
+        if (seat.token.empty() || seat.address.empty() || !L::NormalizeLobbyCode(seat.code)) {
+            return std::string();
+        }
+        return seat.address + "/" + seat.code;
     }
 
     void ready(bool) override {} // the session sends ready itself (see the top of the file)

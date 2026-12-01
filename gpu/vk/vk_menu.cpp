@@ -123,6 +123,8 @@
 #define HOOKSHOT_VERSION "unknown"
 #endif
 
+extern "C" void hos_restart_now(void);   // (host/display.c: the window's restart, or at once with no window)
+
 namespace mkwvk {
 bool texpack_prepare_text(char* out, size_t cap);   // ((Triforce, 11-28) vk_texture.cpp: the texture pack's prepare, at the foot of the screen
 HWND app_window();
@@ -6815,7 +6817,8 @@ void end_game(bool restart) {
     pipeline_cache_save(true);
     memory_trial_orderly_end();
     logf(restart ? "menu: Restart Game" : "menu: Quit Game");
-    if (const HWND window = app_window()) PostMessageA(window, restart ? WM_APP + 9 : WM_CLOSE, 0, 0);
+    if (restart) hos_restart_now();
+    else if (const HWND window = app_window()) PostMessageA(window, WM_CLOSE, 0, 0);
 }
 
 /// (Triforce) 11-18, his "if you can draw these in game style can you not do that for the achievements too?": the game's own
@@ -9631,7 +9634,7 @@ void mods_tick(bool* press, bool tab_left, bool tab_right, bool mouse, bool move
                 pipeline_cache_save(true);
                 memory_trial_orderly_end();
                 open_now = false, page = 0, changed = true;
-                PostMessageA(app_window(), WM_APP + 9, 0, 0);
+                hos_restart_now();
             } else if (press[5] || press[7]) {
                 mods::clear_done(), mods_btn = 0, changed = true, mods_sound(HOS_MENU_SOUND_MODS_BACK);
             }
@@ -9839,7 +9842,7 @@ void menu_tick() {
             memory_trial_orderly_end();
             logf("menu: restart (another save file)");
             open_now = false, page = 0;
-            if (const HWND window = app_window()) PostMessageA(window, WM_APP + 9, 0, 0);
+            hos_restart_now();
         } else files_failed = true;
     }
     if (open_now.load() && (page == kArchipeliaPage || page == kRandoPage)) mods_text_wanted.store(false, std::memory_order_relaxed);   // Archipelia: its pages take the text (ap_take_typed)
@@ -10497,7 +10500,7 @@ void menu_tick() {
             pipeline_cache_save(true);
             memory_trial_orderly_end();   // (an exit on purpose: no verdict on the memory trial)
             open_now = false, page = 0, changed = true;
-            PostMessageA(app_window(), WM_APP + 9, 0, 0);
+            hos_restart_now();
         }
     } else if (open_now.load() && page == 1) {   // (hookshot) the Controls page
         if (!can_bind()) page = 0;

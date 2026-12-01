@@ -610,6 +610,18 @@ void hos_window_close(void) {
     else hos_window_closed_exit();
 }
 
+/* (Archipelia, I-51) A restart from a menu or a service: with a window it is the window's WM_APP + 9 as before; with none
+   (HOS_HEADLESS) the same exit and relaunch run here at once, the command line and environment kept (host/hos_relaunch.c) */
+void hos_restart_now(void) {
+    if (hwnd) {
+        PostMessageA(hwnd, WM_APP + 9, 0, 0);
+        return;
+    }
+    hos_relaunch_ask();
+    rx_close_asked();
+    hos_window_closed_exit();
+}
+
 static void display_start_failed(const char *operation) {
     const DWORD error = GetLastError();
     hos_log("display: %s failed (error %lu)", operation, (unsigned long)error);

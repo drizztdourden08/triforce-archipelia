@@ -26,6 +26,9 @@ void SetFile(const std::string& path);
 // The seat saved for this address and (normalized) code, else one with an empty token.
 SavedSeat Matching(const std::string& address, const std::string& normalizedCode);
 
+// The saved seat whatever its address and code (a resume after a restart rejoins it); an empty token when none.
+SavedSeat Current();
+
 // Writes the seat when it differs from what was last written (or read by Remember).
 void Save(const std::string& token, const std::string& memberId, const std::string& address,
           const std::string& normalizedCode);

@@ -56,6 +56,10 @@ void SetFile(const std::string& path) {
     sFile = path;
 }
 
+SavedSeat Current() {
+    return Load();
+}
+
 SavedSeat Matching(const std::string& address, const std::string& normalizedCode) {
     SavedSeat seat = Load();
     if (seat.token.empty() || seat.address != address || seat.code != normalizedCode) {

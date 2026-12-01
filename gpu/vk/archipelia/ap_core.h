@@ -54,6 +54,7 @@ private:
     void set_stage(Stage s, const std::string& status);
     void pump_lobby();
     void try_join();
+    void resume_lobby();
     void pump_build();
     void start_connect(const std::string& server, const std::string& slot, const std::string& password);
     void refresh_lists();

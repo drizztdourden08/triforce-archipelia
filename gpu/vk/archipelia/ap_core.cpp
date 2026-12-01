@@ -38,10 +38,22 @@ void Core::init() {
         fs::remove(resume, ec);
         if (st_.auto_connect) {
             if (st_.mode == Mode::Server && !st_.server.empty() && !st_.slot.empty()) connect();
-            else if (st_.mode == Mode::Lobby && !st_.lobby_url.empty()) join(st_.lobby_url);
+            else if (st_.mode == Mode::Lobby) resume_lobby();
         }
     }
     v_.loaded = true;
+}
+
+/// A restart rejoins the seat it was in: the address and code saved with the seat, not the Lobby address field (that is
+/// an address alone when the code was typed on the tab)
+void Core::resume_lobby() {
+    const std::string target = lobby_ ? lobby_->saved_seat() : std::string();
+    if (target.empty()) {
+        log("cannot rejoin the lobby after the restart: no saved seat with a lobby code in " + paths_.seats_json.string());
+        return;
+    }
+    log("rejoining the saved lobby seat");
+    join(target);
 }
 
 void Core::set_settings(const ApSettings& s) {
