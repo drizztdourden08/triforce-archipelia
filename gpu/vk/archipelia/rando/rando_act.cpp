@@ -41,13 +41,18 @@ void enter_sub(RState& s, const Line& l) {
 void act_setting(RState& s, const Line& l, int dir) {
     if (l.held) return;
     if (!l.option.empty()) {   // (a switch of a Multi's sub-list)
-        if (!l.row.dim) s.view->set_item(l.id, l.option, !l.row.on), sound(0);
+        const bool to = dir < 0 ? false : dir > 0 ? true : !l.row.on;   // (Left Off, Right On, Confirm flips)
+        if (!l.row.dim && to != l.row.on) s.view->set_item(l.id, l.option, to), sound(0);
         return;
     }
     const Setting* st = setting_of(s, l.id);
     if (!st) return;
     switch (l.kind) {
-    case Kind::Toggle: s.view->set_value(l.id, st->on ? "0" : "1"), sound(0); break;
+    case Kind::Toggle: {   // (Left is Off and Right is On, as the switch is drawn; Confirm flips it)
+        const bool to = dir < 0 ? false : dir > 0 ? true : !st->on;
+        if (to != st->on) s.view->set_value(l.id, to ? "1" : "0"), sound(0);
+        break;
+    }
     case Kind::Choice: step_choice(s, *st, dir); break;
     case Kind::Number: step_number(s, *st, dir); break;
     case Kind::Multi: if (dir >= 0) enter_sub(s, l); break;
