@@ -48,6 +48,8 @@ setup/out/
 build1.done
 # (Triforce) RenHDrum built by hand (scripts/renhdrum.py): the .dll is *.dll above
 third_party/renhdrum/renhdrum.so
+# (Archipelia) the staged ootrr.apworld and its builds manifest (docs/archipelia/apworld.md)
+third_party/archipelia-apworld/
 
 # AI config — managed in the private ai-config repo, never committed here
 .ai-config.json

@@ -2500,6 +2500,15 @@ def main():
         if os.path.exists(usb) and (not os.path.exists(usb_dst) or os.path.getsize(usb_dst) != os.path.getsize(usb)):
             import shutil
             shutil.copyfile(usb, usb_dst)
+        # (Archipelia) the staged ootrr.apworld + ootrr.apworld.json into <out>/archipelia/, for lobby mode
+        # (docs/archipelia/apworld.md; made by tools/archipelia/build_apworld.py, never built here)
+        for apf in ("ootrr.apworld", "ootrr.apworld.json"):
+            src_apf = os.path.join(kit.HERE, "..", "third_party", "archipelia-apworld", apf)
+            dst_apf = os.path.join(out, "archipelia", apf)
+            if os.path.exists(src_apf):
+                import shutil
+                os.makedirs(os.path.dirname(dst_apf), exist_ok=True)
+                shutil.copyfile(src_apf, dst_apf)
         copy_renhdrum(out, "renhdrum.dll")
     if vk_prebuilt and a.standalone and not a.only:
         import shutil
