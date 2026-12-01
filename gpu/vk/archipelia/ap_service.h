@@ -8,7 +8,7 @@ enum class Stage { Unavailable, Options, Browsing, Joining, Waiting, Ready, Fetc
                    Connecting, Linking, Playing, Failed };
 struct LobbyRow { std::string name, url, host; int players = 0; bool lan = false; };
 struct HintRow { std::string finder, receiver, item, location, entrance; bool found = false; };
-struct ApSettings { Mode mode = Mode::Server; std::string server, slot, password, lobby_url, preset, settings_string;
+struct ApSettings { Mode mode = Mode::Server; std::string server, slot = "Link", password, lobby_url, preset, settings_string;
                     bool deathlink = false, auto_connect = true; };
 struct ApView {
     Stage stage = Stage::Options; std::string status, error;   // status: one line for the page header

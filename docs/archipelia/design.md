@@ -326,7 +326,7 @@ Commands post to the service thread's queue and return at once. The service thre
   one summary line (the preset or Custom, the string's state) and an "Open Randomizer tab" button. The lobby join (`Core::try_join`) waits
   while the string is being made, is refused with OOTRR's words while it refuses, and sends a preset alone when the values equal one,
   else the settings string (`rando::player_options()`). `settings.ini` keys: `mode, server, slot, lobby_url, deathlink,
-  auto_connect` (password never written). `seats.json`: the lobby seats as our SoH code keeps them.
+  auto_connect` (password never written). The slot name is a row in both modes and defaults to `Link` (SoH's default); an empty name is refused at the edit and never replaces the default when `settings.ini` is read, so it cannot reach the player YAML. `seats.json`: the lobby seats as our SoH code keeps them.
 - **Seed build** (`ap_build`): `CreateProcessW` without a window, the exe from env `ARCHIPELIA_OOTRR_EXE`, args
   `ap-build "<patch>" "<game>/romfs" "<mods folder>" "Archipelia <seed_key>" --host nx2navi` (OOTRR refuses a "~" in the name), stdout/stderr to
   `build_log` and the host log. Exit 0: rename the folder to `~Archipelia <seed_key>` (replacing an old one), write `next-mod.txt`, stage Restart; the page offers Restart (host callback).
@@ -373,7 +373,7 @@ void notice_draw(ui::Ctx& c);             // toasts from take_notices()
 }
 ```
 
-Screens. Lobby mode: Options -> Join (LAN list + URL/code) -> Waiting for host approval -> Ready -> Fetching/Building
+Screens. The Ready stage is a status line, not a switch: the lobby session sends `ready` by itself once approved and uploaded (as SoH does). Lobby mode: Options -> Join (LAN list + URL/code) -> Waiting for host approval -> Ready -> Fetching/Building
 -> Restart -> Playing. Server mode: Options -> Patch pick -> Building -> Restart -> Connect -> Playing. Linking shows
 two buttons (keep progress / fresh). Playing: status line (room, slot, checked/total, game state), console with a
 say box, hints list read only (status changes deferred), Pause, Skip on a stuck record, DeathLink toggle. Linux and no

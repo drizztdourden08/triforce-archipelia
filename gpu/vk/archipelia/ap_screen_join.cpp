@@ -25,8 +25,7 @@ void join_rows(State& s, const ApView& v) {
         add(s, Row::Button, "Leave", "", JOIN_LEAVE);
         break;
     default:   // Ready
-        add(s, Row::Toggle, "Ready", "", JOIN_READY, s.ready);
-        add(s, Row::Info, "The game starts when everyone is ready", "", 0);
+        add(s, Row::Info, "You are ready: the game starts when everyone is", "", 0);   // (the session marks the member ready itself)
         add(s, Row::Button, "Leave", "", JOIN_LEAVE);
         break;
     }
@@ -43,8 +42,7 @@ void join_act(State& s, const ApView& v, int id, int) {
     case JOIN_ADDRESS: begin_edit(s, id, s.join_text, false); break;
     case JOIN_GO: if (!s.join_text.empty()) join(s.join_text); break;
     case JOIN_BACK: browse(false); break;
-    case JOIN_READY: s.ready = !s.ready, ap::ready(s.ready); break;
-    case JOIN_LEAVE: s.ready = false, leave(); break;
+    case JOIN_LEAVE: leave(); break;
     default: break;
     }
 }

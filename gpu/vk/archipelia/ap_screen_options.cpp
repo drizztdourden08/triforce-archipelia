@@ -28,6 +28,7 @@ void options_rows(State& s, const ApView& v) {
     add(s, Row::Cycle, "Connect through", lobby ? "Archipelia lobby" : "Archipelago server", OPT_MODE);
     if (lobby) {
         add(s, Row::Field, "Lobby address", s.st.lobby_url, OPT_LOBBY);
+        add(s, Row::Field, "Slot name", s.st.slot, OPT_SLOT);
         add(s, Row::Info, rando_summary(rando_problem), "", 0);
         add(s, Row::Button, "Open Randomizer tab", "", OPT_RANDO);
     } else {
@@ -78,7 +79,7 @@ void options_done(State& s, const ApView&) {
     switch (s.edit.id) {
     case OPT_LOBBY: s.st.lobby_url = t; break;
     case OPT_SERVER: s.st.server = t; break;
-    case OPT_SLOT: s.st.slot = t; break;
+    case OPT_SLOT: if (t.empty()) { s.failed_note = "The slot name cannot be empty."; return; } s.st.slot = t; break;
     case OPT_PASSWORD: s.st.password = t; break;
     default: return;
     }

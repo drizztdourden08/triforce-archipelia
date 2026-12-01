@@ -34,7 +34,7 @@ ApSettings settings_from_text(const std::string& text) {
         std::string k = trim(line.substr(0, eq)), v = trim(line.substr(eq + 1));
         if (k == "mode") s.mode = v == "lobby" ? Mode::Lobby : Mode::Server;
         else if (k == "server") s.server = v;
-        else if (k == "slot") s.slot = v;
+        else if (k == "slot") { if (!v.empty()) s.slot = v; }   // (an empty name never replaces the default)
         else if (k == "lobby_url") s.lobby_url = v;
         else if (k == "preset") s.preset = v;
         else if (k == "settings_string") s.settings_string = v;
