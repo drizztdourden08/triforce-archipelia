@@ -16,6 +16,7 @@ steer it and read its state from a shell, a test or a coding agent. Standard lib
     teleport [INDEX|MAP] [--arrive SECS]        (OoT) the debug teleport: sent or refused; none: the destinations
     age [child|adult] [--arrive SECS]           (OoT) the Debug tab's Switch age (none: the other age), reloading the map
     option get [NAME]  /  option set NAME VALUE the Options screen's settings
+                                                Archipelia: `option set archipelia_open 1` opens the menu on its tab (test hook)
     saves  /  slots [--thumbs DIR]              the save folder the game uses; its slots, newest first
     watch [--events present,state,log,map,oot] [--every 60] [--log TEXT] [--count N]
           [--flags NAME,0xHASH,...] [--changes]    oot: watched values and changed flags

@@ -11078,6 +11078,7 @@ void fill_replay_table(MkwVkRenderer& t) {
         if (id == HOS_OPT_MODS_MUSIC) return menu_mods_music();   // ((Triforce, 11-20) the Mods screen's music, host/mods_music.c)
         if (id == HOS_OPT_TEXT_WANTED) return menu_text_wanted();   // (Triforce: the Mods screen's search takes text, host/display.c)
         if (id == HOS_OPT_AP_DOWN) return ap::channel_take_down();   // Archipelia: the next byte of the service's line for the host
+        if (id == HOS_OPT_AP_OPEN) return menu_ap_open();   // Archipelia: the test hook's read (the menu is open on our tab)
         if (id == HOS_OPT_AP_ACTIVE) return ap::channel_active();   // Archipelia: a service session wants the host side running
         if (id == HOS_OPT_HELPERS_FORCE) return par_auto() ? par_threads_max() : 0;   // ((Triforce) 11-22: host/hos_bench.c)
         if (id == HOS_OPT_MOUSE_INVERT_X) return opts.mouse_invert_x != 0;   // ((Triforce) 11-24: the Controls tab's row)
