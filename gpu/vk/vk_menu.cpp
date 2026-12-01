@@ -2578,7 +2578,6 @@ constexpr int kArchipeliaTab = 97;         // (the tabs' hit for it, and draw_ta
 constexpr int kArchipeliaPage = 12;        // (page: 10 achievements, 11 files; see kModsPage)
 constexpr int kRandoTab = 96;              // Archipelia: the Randomizer tab, just before Archipelia (gpu/vk/archipelia/rando/rando_page.h)
 constexpr int kRandoPage = 13;             // Archipelia: its page
-void ap_rando_open_page();                 // Archipelia: defined with ap_open_page
 int mods_choice = 0;                       // (the card chosen)
 float mods_scroll_px = 0, mods_want_px = 0;
 int mods_wheel = 0, mods_page_rows = 1;
@@ -8064,6 +8063,7 @@ bool renodx_chosen() {
 static bool first_start_no_file = false;
 
 static void ap_boot();   // Archipelia: defined with ap_open_page
+static void ap_rando_open_page();   // Archipelia: the Randomizer tab chosen; defined with ap_open_page
 void menu_init() {
     static bool done;
     if (done) return;
@@ -8702,7 +8702,7 @@ void ap_open_page() {
     ap::page_set_host(&ap_menu_host());
     ap::page_open();
 }
-void ap_rando_open_page() {   // Archipelia: the Randomizer tab chosen
+static void ap_rando_open_page() {   // Archipelia: the Randomizer tab chosen
     ap::page_set_host(&ap_menu_host());
     ap::rando::tab_open(ap_menu_host().game_folder, ap_menu_host().mods_folder);
 }
