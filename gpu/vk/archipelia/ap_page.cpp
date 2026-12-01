@@ -1,4 +1,5 @@
 // Archipelia: the menu tab's page: its state, opening, and one tick of input (drawing: ap_page_draw.cpp)
+#include "ap_paths.h"
 #include "ap_screens.h"
 #include <atomic>
 
