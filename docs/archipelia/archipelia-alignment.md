@@ -30,10 +30,10 @@ updates its own column and reads the other's.
 - [x] `clients/triforce-archipelia` in the registry (4e04deb5)
 - [x] `games` entry for OOTRR (module `ootrr`, client `triforce-archipelia`, release assets above): ae413466, checked
       against this contract 2026-12-01
-- [ ] Host-side OOTRR for custom settings strings: fetch the pinned OOTRR from our mirror (size and SHA-256 checked), set
-      `ootrr_options.ootrr_exe` for generation
-- [ ] A current server build to test against (`apps/desktop/dist/server/main.mjs` was from Nov 3), and how to run it
-      headless with a local engine without the auto-install
+- [x] Host-side OOTRR for custom settings strings: fetch the pinned OOTRR from our mirror (size and SHA-256 checked), set
+      `ootrr_options.ootrr_exe` for generation (a18596cc; registry `hostTools` win32 and linux match docs/archipelia/ootrr-pin.md)
+- [x] A current server build to test against (`apps/desktop/dist/server/main.mjs`, a18596cc), run headless with a local
+      engine without the auto-install (I-180)
 - [ ] The host's UI for an unlisted world: allow unlisted, approve the member, consent to the world
 
 ## Hidden test recipe (works today, unsigned)
