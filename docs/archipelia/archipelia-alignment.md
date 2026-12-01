@@ -42,3 +42,9 @@ The lobby server runs headless from the Archipelia checkout with its own user-da
 `ARCHIPELIA_ENGINE_DIR=<local engine>` and `ARCHIPELIA_ENGINE_AUTO=0`, so nothing is downloaded. It runs with lobby
 option `allowUnlisted=true`, and the host approves the member and consents to the world through the admin API. The
 scripts are in `X:/triforce-build/runs/lobby` and `runs/e2e3`.
+
+- Engine: `X:/archipelia/tooling/engine-bundle/dist/ap-0.6.7_py-3.12.14_win32-x64` (read only). Add
+  `ARCHIPELIA_TLS_SELF_SIGNED=0`, so the server serves plain ws, which the node admin client can reach.
+- The game runs from the test folder `X:/triforce-build/archipelia-test`, never from the owner's
+  `X:/triforce-build/archipelia-main`. A game folder allows one instance, and its `archipelia/settings.ini` is the
+  owner's (I-46, made by `X:/triforce-build/runs/make_test_folder.ps1`).
