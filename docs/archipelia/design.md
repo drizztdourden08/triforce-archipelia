@@ -456,7 +456,7 @@ Merge order: P1, P3, P2, P4 (P4 last turns the sources on in the build; before i
 ## 6. Asks for the Archipelia lead
 
 1. Accept client id `triforce-archipelia` and add a registry client entry (trust `github-attestation`, repo
-   `drizztdourden08/kaeporalia`, release workflow and refs as we publish them) and a game entry once the owner names
+   `drizztdourden08/triforce-archipelia`, release workflow and refs as we publish them) and a game entry once the owner names
    the AP game (today `OOTRR`, module `oot_remake`/`ootrr` to confirm).
 2. Confirm that `room-files.ts` (`OUTPUT_SLOT`, `SKIPPED_OUTPUT`) passes each slot's `.apootrr` through
    `lobby.started.slots[].files`, and that our slot's own file is visible to our seat only (or say how it is scoped).
