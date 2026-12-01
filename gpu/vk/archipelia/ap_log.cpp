@@ -16,7 +16,7 @@ void set_log_sink(std::function<void(const std::string&)> sink) {
 
 void log(const std::string& line) {
     std::lock_guard<std::mutex> l(g_mu);
-    if (g_sink) g_sink("[Archipelia] " + line);
-    else std::fprintf(stderr, "[Archipelia] %s\n", line.c_str());
+    if (g_sink) g_sink("archipelia: " + line);
+    else std::fprintf(stderr, "archipelia: %s\n", line.c_str());
 }
 }

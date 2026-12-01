@@ -31,7 +31,13 @@ public:
        std::function<void(const std::string&)> onmessage, std::function<void(const std::string&)> onerror,
        const std::string& cert_store = "")
         : onopen_(std::move(onopen)), onclose_(std::move(onclose)), onmessage_(std::move(onmessage)),
-          onerror_(std::move(onerror)), conn_(new ap::net::WsConn(uri, options(cert_store))) {}
+          onerror_(std::move(onerror)) {
+        // A connection that cannot start (bad address, no WinHTTP) is reported through onerror on the next poll, as the
+        // original wswrap reports its failures: apclientpp swallows a throw from here (it only printf's it), so the
+        // caller's socket error handler never ran and the page stayed on "Connecting".
+        try { conn_.reset(new ap::net::WsConn(uri, options(cert_store))); }
+        catch (const std::exception& ex) { start_error_ = ex.what(); }
+    }
 
     void send(const std::string& data) {
         if (!conn_ || !open_ || !conn_->send(data)) throw std::runtime_error("websocket is not open");
@@ -39,6 +45,12 @@ public:
 
     // runs the queued callbacks on the caller
     void poll() {
+        if (!start_error_.empty()) {
+            std::string why;
+            why.swap(start_error_);
+            if (onerror_) onerror_(why);
+            return;
+        }
         ap::net::WsEvent e;
         while (conn_ && conn_->poll(e)) {
             switch (e.kind) {
@@ -68,6 +80,7 @@ private:
     std::function<void()> onopen_, onclose_;
     std::function<void(const std::string&)> onmessage_, onerror_;
     std::unique_ptr<ap::net::WsConn> conn_;
+    std::string start_error_;   // the constructor's failure, delivered once by poll()
     bool open_ = false;
     std::chrono::steady_clock::time_point last_open_;
 };

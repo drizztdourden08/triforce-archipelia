@@ -31,8 +31,13 @@ struct Client::Impl {
 
     void wire() {
         APClient* c = ap.get();
-        c->set_room_info_handler([this] { connected = false; ap->ConnectSlot(slot, password, kItemsHandling, tags()); });
+        c->set_room_info_handler([this] {
+            log("room info received, joining slot " + slot);
+            connected = false;
+            ap->ConnectSlot(slot, password, kItemsHandling, tags());
+        });
         c->set_slot_connected_handler([this](const nlohmann::json& j) {
+            log("slot " + slot + " connected");
             connected = true;
             std::set<int64_t> checked, missing;
             if (j.contains("checked_locations")) for (const auto& v : j["checked_locations"]) checked.insert(v.get<int64_t>());
@@ -42,7 +47,12 @@ struct Client::Impl {
             ap->Get({hints_key});
             ev.on_slot_connected(j.contains("slot_data") ? j["slot_data"] : nlohmann::json::object(), checked, missing);
         });
-        c->set_slot_refused_handler([this](const std::list<std::string>& r) { ev.on_refused({r.begin(), r.end()}); });
+        c->set_slot_refused_handler([this](const std::list<std::string>& r) {
+            std::string why;
+            for (const auto& s : r) why += (why.empty() ? "" : ", ") + s;
+            log("slot " + slot + " refused: " + why);
+            ev.on_refused({r.begin(), r.end()});
+        });
         c->set_socket_error_handler([this](const std::string& t) { connected = false; ev.on_socket_error(t); });
         c->set_socket_disconnected_handler([this] { connected = false; ev.on_disconnected(); });
         c->set_items_received_handler([this](const std::list<APClient::NetworkItem>& list) {
@@ -85,6 +95,7 @@ Client::~Client() = default;
 
 void Client::connect(const std::string& uri, const std::string& slot, const std::string& password, bool deathlink) {
     impl_->slot = slot; impl_->password = password; impl_->deathlink = deathlink; impl_->drop = false;
+    log("connect: " + uri + " as slot " + slot);
     try {
         impl_->ap.reset(new APClient(make_uuid(), kGameName, uri, "", impl_->store.get()));
         impl_->wire();

@@ -19,7 +19,9 @@ std::string WsConn::fingerprint() const { return ""; }
 #include <windows.h>
 #include <winhttp.h>
 #include <wincrypt.h>
+#include "../ap_log.h"
 #include <atomic>
+#include <cctype>
 #include <deque>
 #include <mutex>
 #include <thread>
@@ -70,6 +72,7 @@ std::wstring widen(const std::string& s) {
 struct WsConn::Impl {
     WsOptions opt;
     std::wstring host, path;
+    std::string where;                                   // the address as logged
     INTERNET_PORT port = 0;
     bool secure = false;
     std::mutex mu;
@@ -95,7 +98,11 @@ struct WsConn::Impl {
         }
         if (a.send(r, WINHTTP_NO_ADDITIONAL_HEADERS, 0, nullptr, 0, 0, 0) && a.receive(r, nullptr)) return r;
         DWORD e = GetLastError();
-        why = e == ERROR_WINHTTP_SECURE_FAILURE ? "secure" : "error " + std::to_string((unsigned long)e);
+        why = e == ERROR_WINHTTP_SECURE_FAILURE ? "secure"
+            : e == ERROR_WINHTTP_CANNOT_CONNECT ? "the server refused the connection (is it running?)"
+            : e == ERROR_WINHTTP_TIMEOUT ? "the server did not answer in time"
+            : e == ERROR_WINHTTP_NAME_NOT_RESOLVED ? "the server's name could not be found"
+            : "error " + std::to_string((unsigned long)e);
         a.close(r);
         return nullptr;
     }
@@ -130,10 +137,21 @@ struct WsConn::Impl {
     void run() {
         Api& a = api();
         std::string why;
+        ULONGLONG t0 = GetTickCount64();
+        ap::log("socket: connecting to " + where);
         session = a.open(L"Triforce Archipelia", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
-        if (session) conn = a.connect(session, host.c_str(), port, 0);
-        if (!conn || stop || !handshake(why)) { if (!stop) push(WsEvent::Error, why.empty() ? "cannot connect" : why); return; }
+        if (!session) why = "cannot start WinHTTP (error " + std::to_string((unsigned long)GetLastError()) + ")";
+        else if (!(conn = a.connect(session, host.c_str(), port, 0)))
+            why = "cannot open a connection (error " + std::to_string((unsigned long)GetLastError()) + ")";
+        if (!conn || stop || !handshake(why)) {
+            if (stop) return;
+            if (why.empty()) why = "cannot connect";
+            ap::log("socket: " + where + " failed after " + std::to_string(GetTickCount64() - t0) + " ms: " + why);
+            push(WsEvent::Error, why);
+            return;
+        }
         open = true;
+        ap::log("socket: " + where + " open (handshake ok, " + std::to_string(GetTickCount64() - t0) + " ms)");
         push(WsEvent::Open);
         std::string msg;
         std::vector<char> buf(65536);
@@ -147,7 +165,7 @@ struct WsConn::Impl {
             else if (type == WINHTTP_WEB_SOCKET_BINARY_MESSAGE_BUFFER_TYPE) msg.clear();
         }
         open = false;
-        if (!stop) push(WsEvent::Closed);
+        if (!stop) { ap::log("socket: " + where + " closed"); push(WsEvent::Closed); }
     }
 };
 
@@ -156,20 +174,28 @@ bool ws_supported() { return true; }
 WsConn::WsConn(const std::string& uri, const WsOptions& options) : impl_(new Impl) {
     Api& a = api();
     if (!a.ok) throw std::runtime_error("Windows' internet library (winhttp.dll) could not be loaded");
+    // WinHttpCrackUrl knows only http and https: ws and wss are cracked as those (same host, port and path)
     std::string u = uri;
-    if (u.find("://") == std::string::npos) u = "ws://" + u;
-    std::wstring w = widen(u);
+    size_t p = u.find("://");
+    if (p == std::string::npos) { u = "ws://" + u; p = 2; }
+    std::string scheme = u.substr(0, p);
+    for (char& ch : scheme) ch = (char)tolower((unsigned char)ch);
+    if (scheme == "ws" || scheme == "http") impl_->secure = false;
+    else if (scheme == "wss" || scheme == "https") impl_->secure = true;
+    else throw std::runtime_error("unsupported address " + uri + " (use ws:// or wss://)");
+    std::wstring w = widen((impl_->secure ? "https" : "http") + u.substr(p));
     URL_COMPONENTS c = {};
     c.dwStructSize = sizeof c;
     c.dwSchemeLength = c.dwHostNameLength = c.dwUrlPathLength = c.dwExtraInfoLength = (DWORD)-1;
-    if (!a.crack(w.c_str(), (DWORD)w.size(), 0, &c) || !c.lpszHostName) throw std::runtime_error("bad address: " + uri);
-    impl_->secure = c.nScheme == INTERNET_SCHEME_HTTPS || w.compare(0, 4, L"wss:") == 0;
+    if (!a.crack(w.c_str(), (DWORD)w.size(), 0, &c) || !c.lpszHostName || !c.dwHostNameLength)
+        throw std::runtime_error("bad address: " + uri + " (error " + std::to_string((unsigned long)GetLastError()) + ")");
     impl_->host.assign(c.lpszHostName, c.dwHostNameLength);
     impl_->path.assign(c.lpszUrlPath ? std::wstring(c.lpszUrlPath, c.dwUrlPathLength) : L"/");
     if (c.lpszExtraInfo) impl_->path.append(c.lpszExtraInfo, c.dwExtraInfoLength);
     if (impl_->path.empty()) impl_->path = L"/";
     impl_->port = c.nPort ? c.nPort : (impl_->secure ? 443 : 80);
     impl_->opt = options;
+    impl_->where = (impl_->secure ? "wss://" : "ws://") + u.substr(p + 3);
     impl_->worker = std::thread([this] { impl_->run(); });
 }
 
