@@ -1,5 +1,6 @@
 /* Archipelia: the host's two entry points. The tick moves bytes between the renderer's channel (option ids 600 to 602) and
-   the session; everything it decides is in ap_session.c. Game thread only. */
+   the session; everything it decides is in ap_session.c. Game thread only (the game's menus and Link's update). */
+#include <stdatomic.h>
 #include "ap_link.h"
 #include "ap_gamedata.h"
 #include "ap_osfs.h"
@@ -10,6 +11,7 @@
    this folder compiles before that edit lands */
 enum { AP_OPT_UP = 600, AP_OPT_DOWN = 601, AP_OPT_ACTIVE = 602 };
 #define AP_DOWN_PER_TICK 16384
+#define AP_MIN_GAP_NS 4000000LL   /* (a frame is longer: the menus' screens and Link's update count once) */
 
 int rx_option(int id, int otherwise);
 void rx_option_set(int id, int value);
@@ -37,7 +39,7 @@ static void take_byte(const ApGameData *gd, int byte, int64_t now) {
     line_over = 0;
 }
 
-void hos_archipelia_tick(Ctx *c, int64_t now_ns) {
+static void tick(Ctx *c, int64_t now_ns) {
     if (!rx_option(AP_OPT_ACTIVE, 0)) {   /* (the service wants no host side: one option call, nothing else) */
         if (was_active) {
             was_active = 0;
@@ -57,6 +59,18 @@ void hos_archipelia_tick(Ctx *c, int64_t now_ns) {
     }
     ap_session_tick(&session, &gd, now_ns);
     for (int byte; (byte = ap_session_pop(&session)) >= 0;) rx_option_set(AP_OPT_UP, byte);
+}
+
+/* Called from each menu screen's update (the title and the file select included: host/oot_menu.c) and from Link's update,
+   which can be different guest workers: one at a time, and not twice in one frame. */
+void hos_archipelia_tick(Ctx *c, int64_t now_ns) {
+    static atomic_flag busy = ATOMIC_FLAG_INIT;
+    static int64_t last_ns;
+    if (now_ns >= last_ns && now_ns - last_ns < AP_MIN_GAP_NS) return;
+    if (atomic_flag_test_and_set(&busy)) return;
+    last_ns = now_ns;
+    tick(c, now_ns);
+    atomic_flag_clear(&busy);
 }
 
 void hos_archipelia_start(const char *image_path) {

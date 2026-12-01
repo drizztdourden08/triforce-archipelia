@@ -34,6 +34,7 @@ void rx_option_set(int id, int value);   /* rx_backend.c */
    on the title screen (#bug-tracker, 11-21). The mouse, Quit and Mods are the first half's (Windows and Linux) */
 #include <stdlib.h>
 #include <string.h>
+#include "archipelia/ap_link.h"   /* (Archipelia: hos_archipelia_tick) */
 #include "hos_bench.h"   /* ((Triforce, 11-19) benchmark mode) */
 void hos_hid_tap(const char *press);   /* (nn_hid.c) */
 
@@ -1173,6 +1174,7 @@ static Seen *screen_seen(uint64_t screen, int64_t now) {
 
 void hos_oot_menu_tick(Ctx *c, uint64_t screen) {
     if (!screen) return;
+    hos_archipelia_tick(c, hos_now_ns());   /* (Archipelia: every frame, the title and the file select too, where Link does not update) */
     if (trace < 0) trace = getenv("HOS_MENU_TRACE") != NULL;
     oot_menu_screen_tick(peek64(screen));   /* ((Triforce) the screen's class, each frame it runs: oot_title_movie.h) */
     const int64_t now = hos_now_ns();

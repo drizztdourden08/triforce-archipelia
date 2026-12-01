@@ -1,5 +1,5 @@
 /* Archipelia: ApGameData on the real game: GameDataMgr's Bools and Ints (hos_main.c's helpers, oot_gamedata.h), the
-   collected-object table, the event manager. Everything runs on the game thread, inside Link's update. */
+   collected-object table, the event manager. Everything runs on the game thread (ap_link.c: every frame, the title included); nothing but ready() reads before a save is loaded. */
 #include "ap_gamedata.h"
 #include "oot_gamedata.h"
 
@@ -12,7 +12,7 @@ static Ctx *game(void *self) { return (Ctx *)self; }
 static int oot_ready(void *self) {
     Ctx *c = game(self);
     int loading = 0;
-    if (!oot_singleton(c, OOT_GAMEDATA_SLOT)) return 0;
+    if (!oot_singleton(c, OOT_GAMEDATA_SLOT) || !oot_save_loaded(c)) return 0;   /* (the title and the file select: no save) */
     return !(oot_gamedata_bool(c, AP_HASH_LOADING_BANC, &loading) && loading);   /* Sequence_IsLoadingBanc */
 }
 

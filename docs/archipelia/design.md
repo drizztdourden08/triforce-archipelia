@@ -76,7 +76,8 @@ Edits to Triforce files (each line or block marked `// Archipelia`):
 
 | File | Edit | Pkg |
 |---|---|---|
-| `host/hos_main.c` | drop `static` on `oot_singleton`, `oot_murmur3`, `oot_gd_int`, `oot_gd_bool`, `oot_gd_set`, `oot_gamedata_bool`; `#include "archipelia/oot_gamedata.h"`; in `oot_update_player_cheats` after `oot_achievements_tick(c, now);` add `hos_archipelia_tick(c, now);`; before `hos_mods_init(image);` add `hos_archipelia_start(image);` | P1 |
+| `host/hos_main.c` | drop `static` on `oot_singleton`, `oot_murmur3`, `oot_gd_int`, `oot_gd_bool`, `oot_gd_set`, `oot_gamedata_bool`; `#include "archipelia/oot_gamedata.h"`; add `int oot_save_loaded(Ctx *c)` (the pouch answers: a save is loaded); in `oot_update_player_cheats` after `oot_achievements_tick(c, now);` add `hos_archipelia_tick(c, now);`; before `hos_mods_init(image);` add `hos_archipelia_start(image);` | P1 |
+| `host/oot_menu.c` | in `hos_oot_menu_tick` (each menu screen's update, each frame) add `hos_archipelia_tick(c, hos_now_ns());`: the channel is read at the title, where no Link updates. `ready()` is false until a save is loaded, so the title reports `title` and nothing else reads game data | P1 |
 | `gpu/vk/vk_api.h` | `enum { HOS_OPT_AP_UP = 600, HOS_OPT_AP_DOWN = 601, HOS_OPT_AP_ACTIVE = 602 };` (no MKWVK_API_VERSION bump, rule at line 138) | P3 |
 | `gpu/vk/vk_replay.cpp` | in `option(id)`: `if (id == HOS_OPT_AP_DOWN) return ap::channel_take_down(); if (id == HOS_OPT_AP_ACTIVE) return ap::channel_active();` | P3 |
 | `gpu/vk/vk_menu.cpp` | `menu_option_set`: `if (id == HOS_OPT_AP_UP) { ap::channel_put_up(value); return; }`; tab entry `kArchipeliaTab = 97` and page `kArchipeliaPage = 12`; draw_tabs `entry[TAB_COUNT+3]`, entry after the last regular tab and before Debug; nav (around 9308/9317) and hits (9451/10649) know the entry; page tick/draw hand-off beside `mods_tick` (10619); `ap_notice_draw` beside `draw_ach_notice`; `mods_keyboard` split into `menu_keyboard_draw/menu_keyboard_key` with parameters (Mods keeps its behaviour); `menu_text_wanted()` also true while `ap_page_text_wanted()`; fill `ApMenuHost`; existing tab tests updated | P3 |
@@ -142,7 +143,8 @@ Any out-of-range count (> 1<<20) or null pointer returns -1 and logs once. Objec
 #pragma once
 #include <stdint.h>
 #include "../hos.h"
-void hos_archipelia_tick(Ctx *c, int64_t now_ns); /* game thread, under Link's update */
+void hos_archipelia_tick(Ctx *c, int64_t now_ns); /* game thread, every frame: each menu screen's update (host/oot_menu.c: the title and the file select, where Link does not
+                                                 update) and Link's update; one at a time, once per 4 ms */
 void hos_archipelia_start(const char *image_path); /* before hos_mods_init: ap_modswitch */
 ```
 

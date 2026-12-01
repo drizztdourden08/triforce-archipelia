@@ -881,6 +881,9 @@ static const char *const oot_item_names[] = {OOT_CHEAT_ITEMS(OOT_NO_SECTION, OOT
 static const unsigned char oot_item_kinds[] = {OOT_CHEAT_ITEMS(OOT_NO_SECTION, OOT_ITEM_KIND)};
 #define OOT_ITEM_COUNT (sizeof oot_item_names / sizeof oot_item_names[0])
 
+/* Archipelia: whether a save is loaded (the pouch answers; before that GameData holds a new game's values) */
+int oot_save_loaded(Ctx *c) { return oot_pouch_count(c, oot_item_names[0]) >= 0; }
+
 int oot_gamedata_bool(Ctx *c, uint32_t hash, int *value);   /* Archipelia: not static */
 static int oot_gamedata_string(Ctx *c, uint32_t hash, char *buf, size_t size);
 static int oot_first_night_fix(Ctx *c, const char *map);   /* (below, after the tools it uses) */
