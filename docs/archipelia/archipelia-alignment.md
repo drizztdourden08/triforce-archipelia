@@ -1,0 +1,42 @@
+# Triforce Archipelia and Archipelia: who does what
+
+Started 2026-12-01 by the owner: make the whole thing work and test it, with the two leads (Triforce Archipelia board
+`kaeporalia`, Archipelia board `archipelia`) checking each other every 10 minutes. This page is the contract. Each lead
+updates its own column and reads the other's.
+
+## The contract
+
+| What | Value |
+|---|---|
+| Client id in `hello` | `triforce-archipelia` with a Sigstore proof; `triforce-archipelia-unsigned` without one (`gpu/vk/archipelia/lobby/lobby_mode.cpp:19`) |
+| Game / module | `OOTRR` / `ootrr` (world 0.4.0, minimum Archipelago 0.6.7) |
+| Repo | `drizztdourden08/triforce-archipelia` (GitHub; `origin`) |
+| Release assets, like SoH's | `ootrr.apworld`, `ootrr.apworld.json` (builds manifest), `ootrr.apworld.sigstore.json`, `archipelia.json` + `archipelia.json.sigstore.json`, thumbnail, description |
+| Attestation | `actions/attest-build-provenance`, workflow `.github/workflows/release.yml`, ref `refs/tags/v*` (registry `clients/triforce-archipelia.trust`) |
+| OOTRR pin | `0.9.0-nightly.20261130.35`, mirrored on our own release `ootrr-0.9.0-nightly.20261130.35` (docs/archipelia/ootrr-pin.md: file names, sizes, SHA-256) |
+| Generation | A preset needs only the apworld. A custom settings string makes the apworld run `ootrr.exe` (host.yaml `ootrr_options.ootrr_exe`), so the host needs the pinned OOTRR |
+
+## Triforce Archipelia (this repo)
+
+- [x] Lobby client: hello, world upload, ready, patch receive, mod build, room connect (hidden e2e 2026-12-01, I-39)
+- [x] apworld and builds manifest built locally and put in the game's `archipelia/` (I-40, unsigned)
+- [ ] Release job: build the apworld on a `v*` tag, attest it and `archipelia.json`, upload the assets above (SoH's
+      `tools/apworld/build-apworld.mjs` and release.yml are the model)
+- [ ] A signed lobby run: the game with a released apworld, the lobby showing it as listed
+
+## Archipelia
+
+- [x] `clients/triforce-archipelia` in the registry (4e04deb5)
+- [ ] `games` entry for OOTRR (module `ootrr`, client `triforce-archipelia`, release assets above)
+- [ ] Host-side OOTRR for custom settings strings: fetch the pinned OOTRR from our mirror (size and SHA-256 checked), set
+      `ootrr_options.ootrr_exe` for generation
+- [ ] A current server build to test against (`apps/desktop/dist/server/main.mjs` was from Nov 3), and how to run it
+      headless with a local engine without the auto-install
+- [ ] The host's UI for an unlisted world: allow unlisted, approve the member, consent to the world
+
+## Hidden test recipe (works today, unsigned)
+
+The lobby server runs headless from the Archipelia checkout with its own user-data folder:
+`ARCHIPELIA_ENGINE_DIR=<local engine>` and `ARCHIPELIA_ENGINE_AUTO=0`, so nothing is downloaded. It runs with lobby
+option `allowUnlisted=true`, and the host approves the member and consents to the world through the admin API. The
+scripts are in `X:/triforce-build/runs/lobby` and `runs/e2e3`.
