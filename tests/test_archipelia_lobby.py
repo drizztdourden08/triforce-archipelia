@@ -22,6 +22,8 @@ RUN_ALL_ARGS = ["--cc", "gcc", "--cxx", "g++"]
 
 ROOT = Path(__file__).resolve().parents[1]
 ARCH = ROOT / "gpu" / "vk" / "archipelia"
+# Windows: link the C++ runtime in, so the test exe loads without the compiler's DLLs beside it.
+STATIC = ["-static"] if os.name == "nt" else []
 
 SOURCES = [
     "lobby/lobby_messages.cpp", "lobby/lobby_validate.cpp", "lobby/lobby_parse.cpp", "lobby/lobby_parse_probe.cpp",
@@ -54,7 +56,8 @@ def check(cond, what):
 def run(command):
     flags = (subprocess.CREATE_NO_WINDOW | subprocess.BELOW_NORMAL_PRIORITY_CLASS) if os.name == "nt" else 0
     result = subprocess.run(command, creationflags=flags, capture_output=True, text=True, encoding="utf-8", errors="replace")
-    check(result.returncode == 0, "%s:\n%s%s" % (" ".join(str(c) for c in command[:1] + command[-2:]), result.stdout, result.stderr))
+    shown = " ".join(str(c) for c in command[:1] + command[-2:])
+    check(result.returncode == 0, "%s (exit %#x):\n%s%s" % (shown, result.returncode & 0xFFFFFFFF, result.stdout, result.stderr))
     return result.stdout
 
 
@@ -76,7 +79,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         exe = Path(tmp) / ("lobby_test.exe" if os.name == "nt" else "lobby_test")
         run([args.cxx, "-std=c++20", "-O0", "-Wall", "-I", json_dir, "-I", str(ARCH / "lobby"), "-I", str(ARCH / "options"),
-             str(ROOT / "tests" / "archipelia" / "lobby_test.cpp")] + [str(ARCH / s) for s in SOURCES] + ["-o", str(exe)])
+             str(ROOT / "tests" / "archipelia" / "lobby_test.cpp")] + [str(ARCH / s) for s in SOURCES] + STATIC + ["-o", str(exe)])
         write_apworlds(Path(tmp))
         out = run([str(exe), str(Path(protocol) / "fixtures"), tmp])
         check("lobby_test: ok" in out, "lobby_test did not say ok:\n" + out)
