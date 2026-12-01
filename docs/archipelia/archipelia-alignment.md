@@ -20,8 +20,9 @@ updates its own column and reads the other's.
 
 - [x] Lobby client: hello, world upload, ready, patch receive, mod build, room connect (hidden e2e 2026-12-01, I-39)
 - [x] apworld and builds manifest built locally and put in the game's `archipelia/` (I-40, unsigned)
-- [ ] Release job: build the apworld on a `v*` tag, attest it and `archipelia.json`, upload the assets above (SoH's
-      `tools/apworld/build-apworld.mjs` and release.yml are the model)
+- [x] Release job: build the apworld on a `v*` tag, attest it and `archipelia.json`, upload the assets above (SoH's
+      `tools/apworld/build-apworld.mjs` and release.yml are the model). Written (I-43, job `archipelia-world` in
+      release.yml, docs/archipelia/apworld.md), not yet run on a real tag; no thumbnail (optional in the kit)
 - [ ] A signed lobby run: the game with a released apworld, the lobby showing it as listed
 
 ## Archipelia

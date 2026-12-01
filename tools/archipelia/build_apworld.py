@@ -8,6 +8,11 @@ into --out: ootrr.apworld, and ootrr.apworld.json, the builds manifest gpu/vk/ar
 (game, module, worldVersion, minimumAp, builds[{archipelagoVersion, file, sha256, size}]). One build, for the apworld's own
 minimum_ap_version (the Archipelago version the lobby client runs, kArchipelagoVersion in lobby_port.cpp). No Sigstore bundle
 is written: a local build is unsigned, so the world joins as unlisted. Safe to run again: the files are replaced.
+
+With --app-version <v> (the release workflow, .github/workflows/release.yml) the build is for signing, like SoH's build-apworld.mjs: the
+manifest gets appVersion, the build's file is the kit's name ootrr-ap<archipelagoVersion>.apworld (a copy of ootrr.apworld) and
+its bundle <file>.sigstore.json (the workflow saves the attestation under it), and archipelia.json, the client kit's release
+entry, is written next to them. The local path without the option is unchanged.
 The pin: docs/archipelia/ootrr-pin.md. How to stage the result for the build: docs/archipelia/apworld.md.
 """
 import argparse
@@ -24,6 +29,10 @@ import zipfile
 
 APWORLD = "ootrr.apworld"
 MODULE = "ootrr"
+KIT_VERSION = "0.3.0"
+RELEASE_FORMAT = 1
+RELEASE_ENTRY = "archipelia.json"
+MAX_RELEASE_ENTRY_BYTES = 64 * 1024
 AP_VERSION = re.compile(r"^\d+\.\d+\.\d+$")
 
 
@@ -55,23 +64,45 @@ def read_world_manifest(apworld):
     return m
 
 
-def builds_manifest(apworld):
-    """The manifest dict for the apworld file: one build, for its own minimum Archipelago version, no bundle."""
+def builds_manifest(apworld, app_version=None):
+    """The manifest dict for the apworld file: one build, for its own minimum Archipelago version.
+    With app_version the build is named by the kit's rule and carries its bundle name; without, file ootrr.apworld, no bundle."""
     with open(apworld, "rb") as f:
         data = f.read()
     m = read_world_manifest(apworld)
-    return {
-        "game": m["game"],
-        "module": MODULE,
-        "worldVersion": m["world_version"],
-        "minimumAp": m["minimum_ap_version"],
-        "builds": [{
-            "archipelagoVersion": m["minimum_ap_version"],
-            "file": APWORLD,
-            "sha256": hashlib.sha256(data).hexdigest(),
-            "size": len(data),
-        }],
+    build = {
+        "archipelagoVersion": m["minimum_ap_version"],
+        "file": APWORLD,
+        "sha256": hashlib.sha256(data).hexdigest(),
+        "size": len(data),
     }
+    manifest = {"game": m["game"], "module": MODULE, "worldVersion": m["world_version"]}
+    if app_version:
+        build["file"] = "%s-ap%s.apworld" % (MODULE, m["minimum_ap_version"])
+        build["bundle"] = build["file"] + ".sigstore.json"
+        manifest["appVersion"] = app_version
+    manifest["minimumAp"] = m["minimum_ap_version"]
+    manifest["builds"] = [build]
+    return manifest
+
+
+def release_entry(manifest):
+    """archipelia.json, the client kit's release entry (kit key order, direct world, default player file)."""
+    entry = {
+        "format": RELEASE_FORMAT,
+        "game": manifest["game"],
+        "module": manifest["module"],
+        "worldVersion": manifest["worldVersion"],
+        "minimumAp": manifest["minimumAp"],
+        "direct": True,
+        "kit": KIT_VERSION,
+        "appVersion": manifest["appVersion"],
+        "builds": manifest["builds"],
+    }
+    text = json.dumps(entry, indent=2) + "\n"
+    if len(text.encode("utf-8")) > MAX_RELEASE_ENTRY_BYTES:
+        sys.exit("build_apworld: %s is above %d bytes." % (RELEASE_ENTRY, MAX_RELEASE_ENTRY_BYTES))
+    return text
 
 
 def main():
@@ -80,6 +111,8 @@ def main():
     ap.add_argument("--commit", required=True, help="pinned commit or tag (docs/archipelia/ootrr-pin.md)")
     ap.add_argument("--ootrr", required=True, help="the pinned ootrr.exe")
     ap.add_argument("--out", required=True, help="folder for ootrr.apworld and ootrr.apworld.json")
+    ap.add_argument("--app-version", help="release build for signing: the tag without its v; adds bundle names, the per-build "
+                    "file and archipelia.json")
     a = ap.parse_args()
     if not os.path.isfile(a.ootrr):
         sys.exit("build_apworld: no ootrr executable at %s." % a.ootrr)
@@ -91,15 +124,21 @@ def main():
         built = os.path.join(tmp, APWORLD)
         run([sys.executable, "-I", os.path.join(tree, "tools", "build_apworld.py"), "--ootrr", os.path.abspath(a.ootrr),
              "--out", built])
-        manifest = builds_manifest(built)
+        manifest = builds_manifest(built, a.app_version)
         shutil.copyfile(built, os.path.join(out, APWORLD))
+        if a.app_version:
+            for b in manifest["builds"]:
+                shutil.copyfile(built, os.path.join(out, b["file"]))
+            with open(os.path.join(out, RELEASE_ENTRY), "w", encoding="utf-8", newline="\n") as f:
+                f.write(release_entry(manifest))
         with open(os.path.join(out, APWORLD + ".json"), "w", encoding="utf-8", newline="\n") as f:
             f.write(json.dumps(manifest, indent=2) + "\n")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     b = manifest["builds"][0]
-    print("wrote %s (sha256 %s, %d bytes) for Archipelago %s, unsigned"
-          % (os.path.join(out, APWORLD), b["sha256"], b["size"], b["archipelagoVersion"]))
+    print("wrote %s (sha256 %s, %d bytes) for Archipelago %s, %s"
+          % (os.path.join(out, APWORLD), b["sha256"], b["size"], b["archipelagoVersion"],
+             "to be signed as " + b["bundle"] if a.app_version else "unsigned"))
 
 
 if __name__ == "__main__":

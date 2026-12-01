@@ -6,6 +6,8 @@ name: Release
 on:
   push:
     branches: [main, next]
+    # the tag the release job pushes: the Archipelia job below publishes the world for it (docs/archipelia/apworld.md)
+    tags: ['v*']
   workflow_dispatch:
 
 permissions:
@@ -61,3 +63,98 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
         run: npx semantic-release
+
+  # Builds ootrr.apworld from the pinned OOTRR source, attests it and archipelia.json (GitHub artifact attestation, signed
+  # through Sigstore) and uploads them with their bundles to the tag's release. Archipelia's registry trusts this workflow
+  # on refs/tags/v*. docs/archipelia/apworld.md, docs/archipelia/ootrr-pin.md.
+  archipelia-world:
+    name: Release (Archipelia)
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      # the pin (docs/archipelia/ootrr-pin.md): our mirror release holds OOTRR's Linux build, its size and SHA-256 are checked
+      OOTRR_COMMIT: 7de5a2238233d6962d606f86af508dfd434f6bdd
+      OOTRR_TARBALL: OOTRR-0.9.0-nightly.20261130.35-linux-x86_64.tar.gz
+      OOTRR_URL: https://github.com/drizztdourden08/triforce-archipelia/releases/download/ootrr-0.9.0-nightly.20261130.35/OOTRR-0.9.0-nightly.20261130.35-linux-x86_64.tar.gz
+      OOTRR_SIZE: '6027104'
+      OOTRR_SHA256: 012dbe68bf4f5687084f2b906588901e77f4eea704b73af3fc48eed9f67a92de
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Pinned OOTRR (Linux build, size and SHA-256 checked)
+        run: |
+          mkdir -p "$RUNNER_TEMP/ootrr"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/ootrr.tar.gz" "$OOTRR_URL"
+          size=$(stat -c %s "$RUNNER_TEMP/ootrr.tar.gz")
+          sha=$(sha256sum "$RUNNER_TEMP/ootrr.tar.gz" | cut -d' ' -f1)
+          if [ "$size" != "$OOTRR_SIZE" ] || [ "$sha" != "$OOTRR_SHA256" ]; then
+            echo "::error::$OOTRR_TARBALL does not match the pin: size $size (want $OOTRR_SIZE), sha256 $sha (want $OOTRR_SHA256)"
+            exit 1
+          fi
+          tar -xzf "$RUNNER_TEMP/ootrr.tar.gz" -C "$RUNNER_TEMP/ootrr"
+          exe=$(find "$RUNNER_TEMP/ootrr" -type f -name ootrr | head -n 1)
+          if [ -z "$exe" ]; then echo "::error::no ootrr executable in $OOTRR_TARBALL"; exit 1; fi
+          chmod +x "$exe"
+          echo "OOTRR_EXE=$exe" >> "$GITHUB_ENV"
+
+      - name: Pinned OOTRR source (the commit only, from OOTRR's public repo)
+        run: |
+          git init -q "$RUNNER_TEMP/ootrr-src"
+          git -C "$RUNNER_TEMP/ootrr-src" fetch -q --depth 1 https://github.com/ootrando/ootrr.git "$OOTRR_COMMIT"
+
+      - name: Build ootrr.apworld, its builds manifest and archipelia.json
+        run: |
+          python -I tools/archipelia/build_apworld.py --src "$RUNNER_TEMP/ootrr-src" --commit "$OOTRR_COMMIT" \
+            --ootrr "$OOTRR_EXE" --out build/archipelia-apworld --app-version "${GITHUB_REF_NAME#v}"
+          cp tools/archipelia/release-assets/archipelia-description.md build/archipelia-apworld/
+          cat build/archipelia-apworld/ootrr.apworld.json
+
+      - name: Attest ootrr.apworld
+        id: attest
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
+        with:
+          subject-path: build/archipelia-apworld/ootrr.apworld
+
+      - name: Attest archipelia.json
+        id: attest-release
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
+        with:
+          subject-path: build/archipelia-apworld/archipelia.json
+
+      - name: Save the Sigstore bundles
+        env:
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+          RELEASE_BUNDLE: ${{ steps.attest-release.outputs.bundle-path }}
+        run: |
+          # Every copy has the bytes of ootrr.apworld, so one attestation covers them: save it under
+          # ootrr.apworld.sigstore.json and under the bundle name the manifest gives each build.
+          cd build/archipelia-apworld
+          cp "$BUNDLE" ootrr.apworld.sigstore.json
+          cp "$RELEASE_BUNDLE" archipelia.json.sigstore.json
+          python -I -c "import json; [print(b['bundle']) for b in json.load(open('ootrr.apworld.json'))['builds']]" |
+            while IFS= read -r name; do cp "$BUNDLE" "$name"; done
+          ls -l
+
+      - name: Upload to the tag's release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The Windows and AppImage builders create the release too: create it if missing, tolerate losing the race,
+          # then upload with --clobber. Archipelia reads only the newest stable release: a prerelease only when the tag has a "-".
+          flags=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then flags+=(--prerelease); fi
+          if ! gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes \
+              "${flags[@]}" --verify-tag || gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null
+          fi
+          gh release upload "$GITHUB_REF_NAME" build/archipelia-apworld/* --repo "$GITHUB_REPOSITORY" --clobber
