@@ -27,7 +27,8 @@ updates its own column and reads the other's.
 ## Archipelia
 
 - [x] `clients/triforce-archipelia` in the registry (4e04deb5)
-- [ ] `games` entry for OOTRR (module `ootrr`, client `triforce-archipelia`, release assets above)
+- [x] `games` entry for OOTRR (module `ootrr`, client `triforce-archipelia`, release assets above): ae413466, checked
+      against this contract 2026-12-01
 - [ ] Host-side OOTRR for custom settings strings: fetch the pinned OOTRR from our mirror (size and SHA-256 checked), set
       `ootrr_options.ootrr_exe` for generation
 - [ ] A current server build to test against (`apps/desktop/dist/server/main.mjs` was from Nov 3), and how to run it
