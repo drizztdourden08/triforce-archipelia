@@ -30,7 +30,7 @@ void Core::refresh_lists() { v_.patches = list_patches(paths_.patches); }
 void Core::init() {
     st_ = load_settings(paths_.settings_ini);
     std::string perr;
-    v_.presets = list_presets(paths_.presets, &perr);
+    v_.presets = load_presets(paths_.ootrr_exe, &perr);
     if (!perr.empty() || (v_.presets.empty() && !paths_.ootrr_exe.empty()))
         console("The preset list is not available" + (perr.empty() ? std::string() : ": " + perr) + ". Paste a settings string instead.");
     refresh_lists();

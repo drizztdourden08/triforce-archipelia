@@ -320,8 +320,9 @@ Commands post to the service thread's queue and return at once. The service thre
   `<game>/archipelia/patches/<name>`, then Building, then connect to the room's server with the slot name.
 - **Server mode**: the player copies a `.apootrr` into `<game>/archipelia/patches/` (a room on archipelago.gg lists
   it); `patches` lists them; `pick_patch` then `build`.
-- **Options**: presets come from the pinned OOTRR's `presets.json` (P4 records its path in `ap_paths`); missing file
-  is an error shown on the page and only the settings string is offered. Settings string pasted (paste arrives as
+- **Options**: presets come from the pinned OOTRR's own `settings-dump --compact` (its top-level `presets`, ordered by
+  `order`; `load_presets` in `ap_presets`, run once in `Core::init`); a failed run is an error shown on the page and only
+  the settings string is offered. Settings string pasted (paste arrives as
   typed characters). `settings.ini` keys: `mode, server, slot, lobby_url, preset, settings_string, deathlink,
   auto_connect` (password never written). `seats.json`: the lobby seats as our SoH code keeps them.
 - **Seed build** (`ap_build`): `CreateProcessW` without a window, the exe from env `ARCHIPELIA_OOTRR_EXE`, args
@@ -434,7 +435,7 @@ wire tests pass; `hos_main.c` diff is only the six `static` removals, one includ
 
 **P2 AP and lobby client.** Files: `gpu/vk/archipelia/` except P3's, `net/`, `lobby/`, `options/`,
 `tests/archipelia/{client_test.cpp,lobby_test.cpp,ap_server_smoke.py}`, the two drivers. May stub: `ap_channel` (a
-queue in the test), presets path (until P4 lands, from `ap_paths` reading `ARCHIPELIA_OOTRR_EXE`'s folder). Acceptance:
+queue in the test), the preset list (`load_presets` finds no exe until P4 pins one, so none are offered). Acceptance:
 client and lobby tests pass; ported files' provenance checked and noted in the commit; no file from
 `Network/Archipelago/`; `ap_service.h` unchanged from this doc.
 
@@ -448,7 +449,7 @@ keyboard behaves as before; every Triforce edit marked.
 `third_party/ARCHIPELIA_NOTICES.txt`, `launcher/Logic/Randomizer/Ootrr.cs`, `launcher/Logic/Game.cs`. The pin: the
 newest OOTRR release (nightly allowed) whose exe has `ap-build` and `ap-bridge` and accepts `--host nx2navi`; set
 `Version`, `Repo` and each `OotrrFile(Name, Size, Sha256)` from the downloaded assets (sha256sum of the file on disk;
-never typed from memory or guessed); record the release URL and the `presets.json` location in the commit message.
+never typed from memory or guessed); record the release URL in the commit message.
 May stub: nothing. Acceptance: a full build with the archipelia sources present links on Windows and Linux (checker);
 the launcher test for the pin passes; `ARCHIPELIA_OOTRR_EXE` set in `Play`.
 

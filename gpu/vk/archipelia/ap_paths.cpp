@@ -21,10 +21,6 @@ Paths make_paths(const std::string& game_folder, const std::string& exe_env) {
     p.data_packages = p.root / "datapackages";
     if (exe_env.empty()) return p;
     p.ootrr_exe = fs::path(exe_env);
-    std::error_code ec;
-    fs::path dir = p.ootrr_exe.parent_path();
-    for (const fs::path& c : {dir / "presets.json", dir / "data" / "presets.json", dir / "presets", dir / "data" / "presets"})
-        if (fs::exists(c, ec)) { p.presets = c; break; }
     return p;
 }
 }  // namespace ap
