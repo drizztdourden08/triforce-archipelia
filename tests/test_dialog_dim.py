@@ -140,7 +140,7 @@ def main():
           "Quit's dialog: its dim is one rectangle over the whole window, the bars lifted")
     for head, dim in (("void draw_ask(ui::Ctx& c) {", "dim_page(c, ui::rgba(8, 5, 2, c.over_game ? 215 : 110));"),   # ((11-26) darker over the game's own screen
                       ("void mods_dialog(ui::Ctx& c, const char* title,", "dim_page(c, ui::rgba(8, 5, 2, 120));"),
-                      ("void mods_keyboard(ui::Ctx& c) {", "dim_page(c, ui::rgba(8, 5, 2, 120));")):
+                      ("void menu_keyboard_draw(ui::Ctx& c, int kbd_row,", "dim_page(c, ui::rgba(8, 5, 2, 120));")):
         check(dim in block(menu, head), head + " its dim is not dim_page's")
     # (the Full panel over our dialogs' dim: waiting on every page but the Mods entry's, drawn after the dim)
     check(dp.index("panel_merge(c.d);") < dp.index("dim_window(") < dp.index("panel_over(c.d);"),
