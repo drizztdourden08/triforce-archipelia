@@ -1,5 +1,6 @@
-// Archipelia: runs `ootrr ap-build "<patch>" "<game>/romfs" "<mods folder>" "~Archipelia <seed_key>" --host nx2navi`,
-// captures the output, writes next-mod.txt on exit 0. No game data is handled here: ootrr reads the owner's own romfs.
+// Archipelia: runs `ootrr ap-build "<patch>" "<game>/romfs" "<mods folder>" "Archipelia <seed_key>" --host nx2navi`
+// (OOTRR refuses a "~" in the name), renames the folder to "~Archipelia <seed_key>" and writes next-mod.txt on exit 0.
+// Captures the output. No game data is handled here: ootrr reads the owner's own romfs.
 #pragma once
 #include <memory>
 #include <string>
@@ -8,7 +9,8 @@
 #include "ap_proc.h"
 
 namespace ap {
-std::string mod_folder_name(const std::string& seed_key);                 // "~Archipelia <seed_key>"
+std::string build_folder_name(const std::string& seed_key);               // "Archipelia <seed_key>": what OOTRR accepts
+std::string mod_folder_name(const std::string& seed_key);                 // "~Archipelia <seed_key>": what the mod switch knows
 std::vector<std::string> build_args(const std::string& patch, const std::string& game_folder,
                                     const std::string& mods_folder, const std::string& seed_key);
 std::string seed_key_of_patch(const std::string& patch_name);             // the file stem of "<seed_key>.apootrr"
@@ -24,9 +26,10 @@ public:
     const std::string& error() const { return error_; }
     const std::string& log() const { return log_; }
 private:
+    bool rename_built(std::string& error) const;   // "Archipelia <key>" to "~Archipelia <key>" in the mods folder
     std::unique_ptr<Process> proc_;
     Paths paths_;
-    std::string seed_key_, log_, error_;
+    std::string mods_folder_, seed_key_, log_, error_;
     bool ok_ = false;
 };
 }
