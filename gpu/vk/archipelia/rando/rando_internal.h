@@ -6,6 +6,7 @@
 #include "../ap_row_draw.h"
 #include "rando_view.h"
 namespace ap::rando {
+using namespace view;
 /// What a line does when chosen
 enum class Act { None, Preset, Copy, Import, Setting };
 /// A line of the right pane: a section's header, or a row (a setting, a preset, a button)

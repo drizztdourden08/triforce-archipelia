@@ -64,3 +64,26 @@ OOTRR, made locally).
 1. Model: schema, menu, values, store, codec, tests (pure).
 2. Shared row widget and the page against a stub service.
 3. Wiring: service, the `vk_menu.cpp` tab, Archipelia page changes, lobby join, migration (after 1 and 2).
+
+## What piece 3 built (I-47)
+
+- `rando/rando_service.{h,cpp}`: `Service` implements `view::View`. One worker thread: `settings-dump --compact` once
+  (`dump_settings` in `rando_codec`), `randomizer.json` read or first seeded (`seed_from_old` from an old `settings.ini`'s preset or
+  string), then the debounced string (about 1 s after the last change, `Codec::encode`). The snapshot is rebuilt under the mutex on
+  each change (`rando_snapshot.{h,cpp}`) and `snapshot()` returns a copy. An import's warnings or failure show as the string's Error
+  text until the next change. `copy_string` uses `rando_clipboard` (Win32 clipboard; the Archipelia page had no copy to follow).
+- `rando/rando_global.{h,cpp}`: the process's one service. `ap::start` starts it (so the lobby join and a reconnect after a restart
+  have it) and `ap::stop` ends it; `tab_open` is the menu's opening of the tab. `player_options()` gives `{preset_id,
+  settings_string, ready, making, error}`.
+- `vk_menu.cpp`: tab id 96 and page 13, just before Archipelia, at every touch point of the Archipelia tab, each line marked
+  `// Archipelia`. Back leaves the tab only when `!page_back_taken()`.
+- Archipelia page: the Preset and Settings string rows are gone; a summary line and "Open Randomizer tab" (`MenuHost::open_randomizer`).
+  `settings.ini` no longer writes `preset` and `settings_string` (read once for the migration). `ap_presets` is removed.
+- Lobby join: `Core::join` waits (`join_waiting_`) while `player_options().making`, fails with OOTRR's refusal when it has one, and
+  otherwise configures the lobby port with the preset alone or the string, then joins.
+
+Deviations: the page types (`Setting`, `Preset`, `Option`...) moved to `ap::rando::view` because the schema has a `Setting` and a
+`Preset` of its own; `lobby_port.cpp` and `opt_ootrr` are unchanged (they take `preset` and `settings_string` from the `ApSettings`
+the core hands them at join). The plain Archipelago server path sends no options (it uses a `.apootrr` patch), so nothing changed
+there. The Server-mode player YAML export in the decision list does not exist yet and was not added. If the dump cannot be read the
+tab stays empty and the join is refused with the reason (logged); there is no retry until the game restarts.

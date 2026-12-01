@@ -2,7 +2,7 @@
 #pragma once
 #include <string>
 #include <vector>
-namespace ap::rando {
+namespace ap::rando::view {   // (its own namespace: the schema (rando_schema.h) has a Setting and a Preset too; the page files use it through rando_internal.h)
 enum class Kind { Toggle, Choice, Number, Multi, List };
 enum class Avail { Hidden, Held, Open };   // (Hidden: not shown; Held: dimmed at its held value, no editing; Open: editable)
 

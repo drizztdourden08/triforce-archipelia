@@ -3,7 +3,7 @@
 #include "../ap_page.h"
 #include "rando_view.h"
 namespace ap::rando {
-void page_set_view(View* v);        // once: the service (or the stub); not owned
+void page_set_view(view::View* v);        // once: the service (or the stub); not owned
 void page_open();                   // tab chosen: the sidebar, the first entry
 bool page_tick(const Input& in);    // true when something changed (redraw); Input as the Archipelia page's
 void page_draw(ui::Ctx& c);
