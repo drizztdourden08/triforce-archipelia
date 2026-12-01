@@ -2235,6 +2235,9 @@ def main():
                               for f in sorted(os.listdir(d)) if f.endswith(".h"))
         imgui_users = ("vk_imgui.cpp", "vk_menu.cpp", "vk_salesman.cpp", "ap_page.cpp", "ap_page_draw.cpp", "ap_text.cpp", "ap_notice.cpp",
                        "ap_screen_options.cpp", "ap_screen_join.cpp", "ap_screen_seed.cpp", "ap_screen_play.cpp")   # (vk_salesman.cpp: the game's files through vk_game_font.h) Archipelia: the ap_* files
+        # Archipelia: every file under gpu/vk/archipelia/ draws or may draw through vk_ui.h (the Randomizer page, the shared row),
+        # so the whole folder sees ImGui rather than a list of names that misses a new file
+        uses_imgui = lambda src: os.path.basename(src) in imgui_users or os.path.relpath(src, vk).split(os.sep)[0] == "archipelia"
         # Archipelia: the client's own includes (apclientpp, nlohmann/json, its net/ folder); no JSON schema validator
         ap_root = os.path.normpath(os.path.join(kit.HERE, "..", "third_party"))
         ap_flags = ["-I" + os.path.join(ap_root, "apclientpp"), "-I" + os.path.join(ap_root, "nlohmann", "include"),
@@ -2272,7 +2275,7 @@ def main():
                       (xess_deps if os.path.basename(src) == "vk_xess.cpp" else b"") +
                       (ngx_deps if os.path.basename(src) == "vk_dlss.cpp" else b"") +
                       (sl_deps if os.path.basename(src) == "vk_dlssg.cpp" else b"") +
-                      (imgui_deps if os.path.basename(src) in imgui_users else b"") +
+                      (imgui_deps if uses_imgui(src) else b"") +
                       (ap_deps if os.path.relpath(src, vk).split(os.sep)[0] == "archipelia" else b""))   # Archipelia
             if not lib:
                 DEPFILE_JOBS[obj] = (vdeps, vdeps_roots, extras)
@@ -2282,7 +2285,7 @@ def main():
                             ([stamp_def] if os.path.basename(src) == "vk_menu.cpp" else []) +
                             (ngx_flags if os.path.basename(src) == "vk_dlss.cpp" else []) +
                             (sl_flags if os.path.basename(src) == "vk_dlssg.cpp" else []) +
-                            (imgui_flags if os.path.basename(src) in imgui_users else []) +
+                            (imgui_flags if uses_imgui(src) else []) +
                             (ap_flags if os.path.relpath(src, vk).split(os.sep)[0] == "archipelia" else []) +   # Archipelia
                             (fsr_flags if os.path.basename(src) == "vk_fsr4.cpp" else []) +
                             (xess_flags if os.path.basename(src) == "vk_xess.cpp" else []) +

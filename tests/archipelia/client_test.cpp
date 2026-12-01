@@ -142,10 +142,8 @@ static void misc() {
     ApSettings r = settings_from_text(t);
     CHECK(r.mode == Mode::Lobby && r.server == "h:1" && r.slot == "Me" && r.password.empty() && r.settings_string.empty() &&
           r.deathlink && !r.auto_connect && r.preset.empty() && r.lobby_url == "u");   // (the preset and string live in randomizer.json)
-    CHECK(settings_from_text("preset=p
-settings_string=abc
-").preset == "p" && settings_from_text("settings_string=abc
-").settings_string == "abc");   // (an old file is still read, for the migration)
+    CHECK(settings_from_text("preset=p\nsettings_string=abc\n").preset == "p" &&
+          settings_from_text("settings_string=abc\n").settings_string == "abc");   // (an old file is still read, for the migration)
     CHECK(refusals_text({"InvalidPassword"}).find("password") != std::string::npos);
     ErrorInfo e; e.code = "weird"; e.message = "server words";
     CHECK_EQ(lobby_error_text(e), std::string("server words"));

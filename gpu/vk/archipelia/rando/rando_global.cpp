@@ -4,6 +4,7 @@
 #include "../ap_service.h"
 #include "../ap_settings.h"
 #include "rando_page.h"
+#include "rando_service.h"
 
 namespace ap::rando {
 namespace {
