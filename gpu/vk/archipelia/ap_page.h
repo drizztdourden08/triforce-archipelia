@@ -12,6 +12,7 @@ struct MenuHost {
     std::string (*take_typed)();     // typed/pasted characters since last call (HOS_OPT_TEXT_CHAR)
     void (*restart)();               // the menu's Restart (save, cache, orderly end, WM_APP+9)
     void (*sound)(int which);        // 0 move, 1 accept, 2 back
+    void (*open_randomizer)() = nullptr;     // the menu switches to the Randomizer tab (the Archipelia page's "Open Randomizer tab")
     std::string game_folder, mods_folder;
 };
 struct Input { const bool* press; bool tab_left, tab_right, mouse, moved; int mx, my; }; // press as mods_tick's

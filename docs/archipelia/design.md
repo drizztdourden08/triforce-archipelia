@@ -32,7 +32,7 @@ gpu/vk/archipelia/
   ap_channel.h/.cpp     P3  byte queues both ways, line assembly (thread-safe)
   ap_page.h             P3  the menu hand-off (section 2d)
   ap_page.cpp           P3  page state, tick and draw dispatch per screen
-  ap_screen_options.cpp P3  wizard: options (mode, server/lobby, slot, password, preset, settings string, DeathLink)
+  ap_screen_options.cpp P3  wizard: options (mode, server/lobby, slot, password, Randomizer summary and button, DeathLink)
   ap_screen_join.cpp    P3  wizard: lobby browser / join code / host approval / ready
   ap_screen_seed.cpp    P3  wizard: patch pick (Server mode), build progress, restart prompt
   ap_screen_play.cpp    P3  playing: status, console, hints (read only), pause/skip/link buttons
@@ -283,7 +283,7 @@ struct ApView {
     int checked = 0, total = 0; bool goal = false, paused = false;
     std::vector<std::string> console, notices;                  // notices: taken by the toast
     std::vector<HintRow> hints; std::vector<LobbyRow> lobbies;
-    std::vector<std::string> patches, presets;                  // Server mode .apootrr names; preset ids
+    std::vector<std::string> patches;                           // Server mode .apootrr names
     std::string build_log; bool approval_needed = false;
 };
 bool available();                              // false on Linux and when ARCHIPELIA_OOTRR_EXE is unset
@@ -320,10 +320,10 @@ Commands post to the service thread's queue and return at once. The service thre
   `<game>/archipelia/patches/<name>`, then Building, then connect to the room's server with the slot name.
 - **Server mode**: the player copies a `.apootrr` into `<game>/archipelia/patches/` (a room on archipelago.gg lists
   it); `patches` lists them; `pick_patch` then `build`.
-- **Options**: presets come from the pinned OOTRR's own `settings-dump --compact` (its top-level `presets`, ordered by
-  `order`; `load_presets` in `ap_presets`, run once in `Core::init`); a failed run is an error shown on the page and only
-  the settings string is offered. Settings string pasted (paste arrives as
-  typed characters). `settings.ini` keys: `mode, server, slot, lobby_url, preset, settings_string, deathlink,
+- **Options**: the randomizer settings are the Randomizer tab's (`gpu/vk/archipelia/rando/`, `randomizer-page.md`); the Archipelia page shows
+  one summary line (the preset or Custom, the string's state) and an "Open Randomizer tab" button. The lobby join (`Core::try_join`) waits
+  while the string is being made, is refused with OOTRR's words while it refuses, and sends a preset alone when the values equal one,
+  else the settings string (`rando::player_options()`). `settings.ini` keys: `mode, server, slot, lobby_url, deathlink,
   auto_connect` (password never written). `seats.json`: the lobby seats as our SoH code keeps them.
 - **Seed build** (`ap_build`): `CreateProcessW` without a window, the exe from env `ARCHIPELIA_OOTRR_EXE`, args
   `ap-build "<patch>" "<game>/romfs" "<mods folder>" "Archipelia <seed_key>" --host nx2navi` (OOTRR refuses a "~" in the name), stdout/stderr to

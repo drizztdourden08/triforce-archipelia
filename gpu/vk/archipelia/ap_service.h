@@ -16,7 +16,7 @@ struct ApView {
     int checked = 0, total = 0; bool goal = false, paused = false;
     std::vector<std::string> console, notices;                  // notices: taken by the toast
     std::vector<HintRow> hints; std::vector<LobbyRow> lobbies;
-    std::vector<std::string> patches, presets;                  // Server mode .apootrr names; preset ids
+    std::vector<std::string> patches;                           // Server mode .apootrr names
     std::string build_log; bool approval_needed = false;
     bool loaded = false;                                        // Core::init ran: settings.ini is read, settings() is true
 };

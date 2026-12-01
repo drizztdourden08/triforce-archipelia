@@ -53,6 +53,7 @@ private:
     void fail(const std::string& text);
     void set_stage(Stage s, const std::string& status);
     void pump_lobby();
+    void try_join();
     void pump_build();
     void start_connect(const std::string& server, const std::string& slot, const std::string& password);
     void refresh_lists();
@@ -70,6 +71,8 @@ private:
     std::string room_server_, room_slot_, room_password_;   // what the last connect used (lobby or typed)
     bool in_room_ = false;                                  // slot_data accepted for this connection
     bool lobby_active_ = false, building_ = false;
+    bool join_waiting_ = false;                             // Archipelia: a join waits for the Randomizer page's settings string
+    std::string join_target_;
     int closing_ = 0;                                       // ticks left before the host side is switched off (it must read X)
     int ticks_ = 0;
     std::deque<std::string> notices_;

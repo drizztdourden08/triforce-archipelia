@@ -33,6 +33,9 @@ private:
     DecodeResult dec_;
 };
 
+// Runs `<exe> settings-dump --compact` (30 s at most) and gives its output. Blocks. False (error set) when it could not be run or failed.
+bool dump_settings(const std::string& exe, std::string& output, std::string& error);
+
 // The pure parts.
 std::string settings_json_text(const Schema& s, const json& values);   // the file generate takes (for_ootrr, indented)
 // The seed file's "settings" string; false (error set) when it has none.

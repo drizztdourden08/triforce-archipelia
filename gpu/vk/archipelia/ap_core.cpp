@@ -2,8 +2,8 @@
 #include "ap_core.h"
 #include "ap_channel.h"   // P3
 #include "ap_log.h"
-#include "ap_presets.h"
 #include "ap_settings.h"
+#include "rando/rando_global.h"   // Archipelia: the Randomizer page's options for the lobby join
 
 namespace ap {
 namespace fs = std::filesystem;
@@ -29,10 +29,6 @@ void Core::refresh_lists() { v_.patches = list_patches(paths_.patches); }
 
 void Core::init() {
     st_ = load_settings(paths_.settings_ini);
-    std::string perr;
-    v_.presets = load_presets(paths_.ootrr_exe, &perr);
-    if (!perr.empty() || (v_.presets.empty() && !paths_.ootrr_exe.empty()))
-        console("The preset list is not available" + (perr.empty() ? std::string() : ": " + perr) + ". Paste a settings string instead.");
     refresh_lists();
     if (lobby_) lobby_->configure(st_, paths_.seats_json.string(), paths_.patches.string());
     set_stage(Stage::Options, "Not connected");
@@ -93,7 +89,25 @@ void Core::pump_build() {
     set_stage(Stage::Restart, "The seed is built. Restart the game to load it.");
 }
 
+/// The join waits while the Randomizer page's settings string is being made, and is refused while OOTRR refuses the settings
+void Core::try_join() {
+    const rando::PlayerOptions o = rando::player_options();
+    if (o.making) { set_stage(Stage::Joining, "Making the randomizer settings string"); return; }
+    join_waiting_ = false;
+    if (!o.ready) {
+        lobby_active_ = false;
+        fail("The randomizer refused these settings: " + (o.error.empty() ? std::string("no settings string.") : o.error) + " Change them on the Randomizer tab.");
+        return;
+    }
+    ApSettings s = st_;
+    s.preset = o.preset_id, s.settings_string = o.settings_string;   // (a preset alone, else the string)
+    lobby_->configure(s, paths_.seats_json.string(), paths_.patches.string());
+    set_stage(Stage::Joining, "Joining");
+    lobby_->join(join_target_);
+}
+
 void Core::pump_lobby() {
+    if (join_waiting_) { try_join(); if (join_waiting_) return; }
     if (!lobby_ || st_.mode != Mode::Lobby || !lobby_active_) return;
     lobby_->poll();
     LobbyReport r = lobby_->report();
@@ -140,9 +154,13 @@ void Core::browse(bool on) {
     lobby_active_ = on; lobby_->browse(on);
     if (on) set_stage(Stage::Browsing, "Looking for lobbies");
 }
-void Core::join(const std::string& u) { if (!lobby_) return; lobby_active_ = true; set_stage(Stage::Joining, "Joining"); lobby_->join(u); }
+void Core::join(const std::string& u) {
+    if (!lobby_) return;
+    lobby_active_ = true, join_waiting_ = true, join_target_ = u;
+    try_join();
+}
 void Core::ready(bool on) { if (lobby_) lobby_->ready(on); }
-void Core::leave() { if (lobby_) lobby_->leave(); lobby_active_ = false; disconnect(); }
+void Core::leave() { if (lobby_) lobby_->leave(); lobby_active_ = false, join_waiting_ = false; disconnect(); }
 void Core::pick_patch(const std::string& name) { picked_patch_ = name; }
 
 void Core::build() {

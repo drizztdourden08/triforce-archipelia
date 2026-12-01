@@ -4,6 +4,7 @@
 #include "ap_core.h"
 #include "ap_log.h"
 #include "net/ws_conn.h"
+#include "rando/rando_global.h"
 #include <atomic>
 #include <chrono>
 #include <functional>
@@ -65,6 +66,7 @@ void start(const std::string& game_folder, const std::string& mods_folder) {
         g_view.status = "Not available yet";
         return;
     }
+    rando::service_start(game_folder, env_ootrr_exe());   // Archipelia: the Randomizer page's values and settings string, which the lobby join takes
     g_run = true;
     g_thread = std::thread(run, game_folder, mods_folder);
 }
@@ -73,6 +75,7 @@ void stop() {
     g_run = false;
     if (g_thread.joinable()) g_thread.join();
     g_started = false;
+    rando::service_stop();
 }
 
 ApView view() { std::lock_guard<std::mutex> l(g_mu); return g_view; }

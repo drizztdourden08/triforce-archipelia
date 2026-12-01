@@ -9,7 +9,6 @@
 #include "ap_build.h"
 #include "ap_errors.h"
 #include "ap_hints.h"
-#include "ap_presets.h"
 #include "ap_records.h"
 #include "ap_settings.h"
 #include "ap_slotdata.h"
@@ -141,8 +140,12 @@ static void misc() {
     std::string t = settings_to_text(s);
     CHECK(t.find("secret") == std::string::npos);
     ApSettings r = settings_from_text(t);
-    CHECK(r.mode == Mode::Lobby && r.server == "h:1" && r.slot == "Me" && r.password.empty() && r.settings_string == "abc=def" &&
-          r.deathlink && !r.auto_connect && r.preset == "p" && r.lobby_url == "u");
+    CHECK(r.mode == Mode::Lobby && r.server == "h:1" && r.slot == "Me" && r.password.empty() && r.settings_string.empty() &&
+          r.deathlink && !r.auto_connect && r.preset.empty() && r.lobby_url == "u");   // (the preset and string live in randomizer.json)
+    CHECK(settings_from_text("preset=p
+settings_string=abc
+").preset == "p" && settings_from_text("settings_string=abc
+").settings_string == "abc");   // (an old file is still read, for the migration)
     CHECK(refusals_text({"InvalidPassword"}).find("password") != std::string::npos);
     ErrorInfo e; e.code = "weird"; e.message = "server words";
     CHECK_EQ(lobby_error_text(e), std::string("server words"));
@@ -157,26 +160,12 @@ static void misc() {
     CHECK(h.size() == 1 && h[0].finder == "P2" && h[0].receiver == "P1" && h[0].item == "It9" && h[0].location == "Lo5" && h[0].found);
 }
 
-static void presets() {   // the dump's presets: ordered by "order" (stable), no settings object or no id skipped, bad JSON is an error
-    std::string err;
-    auto p = presets_from_dump(R"({"presets":[{"id":"c","order":2,"settings":{}},{"id":"a","settings":{}},{"id":"no-settings","order":1},
-        {"id":"b","order":-1,"settings":{"x":1}},{"id":"","settings":{}},{"id":"a2","settings":{}}]})", &err);
-    CHECK(err.empty());
-    CHECK_EQ(p, (std::vector<std::string>{"b", "a", "a2", "c"}));
-    err.clear();
-    CHECK(presets_from_dump("not json", &err).empty() && !err.empty());
-    err.clear();
-    CHECK(presets_from_dump(R"({"settings":[]})", &err).empty() && !err.empty());
-    CHECK(load_presets({}, &err).empty());
-}
-
 int main(int argc, char** argv) {
     if (argc < 2) { std::printf("usage: client_test vectors.txt\n"); return 2; }
     vectors(argv[1]);
     entries();
     bridge(slotdata());
     misc();
-    presets();
     if (failures) { std::printf("%d failure(s)\n", failures); return 1; }
     std::printf("PASS\n");
     return 0;

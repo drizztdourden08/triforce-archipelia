@@ -77,6 +77,14 @@ bool parse_decode_output(const Schema& s, const std::string& output, DecodeResul
     return true;
 }
 
+bool dump_settings(const std::string& exe, std::string& output, std::string& error) {
+    Run run = run_to_end(exe, {"settings-dump", "--compact"}, 30);
+    if (!run.finished) { error = run.error; return false; }
+    if (run.exit != 0) { error = error_of(run); return false; }
+    output = run.output;
+    return true;
+}
+
 EncodeResult Codec::encode(const Schema& s, const json& values) {
     std::string text = settings_json_text(s, values);
     if (enc_key_ == text) return enc_;

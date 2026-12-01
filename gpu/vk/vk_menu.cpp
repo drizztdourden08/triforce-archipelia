@@ -54,6 +54,8 @@
 #include "archipelia/ap_text.h"   // Archipelia: the keyboard's text field
 #include "archipelia/ap_channel.h"   // Archipelia: HOS_OPT_AP_UP's bytes
 #include "archipelia/ap_open.h"      // Archipelia: HOS_OPT_AP_OPEN, the test hook
+#include "archipelia/rando/rando_global.h"   // Archipelia: the Randomizer tab's service and opening
+#include "archipelia/rando/rando_page.h"     // Archipelia: the Randomizer tab's page
 #include "vk_draw.h"   // (pipeline_cache_save: Restart now keeps what was built)
 #include "oot_cheat_items.h"
 #include "debug_names.h"   // ((Triforce) the Debug tab's name pages: their lists, and oot_debug_link.h's lines)
@@ -2574,6 +2576,9 @@ constexpr int kModsPage = 8;               // (page: 0 the options, 1 controls, 
 // Archipelia: the tab after System (before Debug) with a page of its own (gpu/vk/archipelia/ap_page.h); no MenuTab, so TAB_COUNT stays
 constexpr int kArchipeliaTab = 97;         // (the tabs' hit for it, and draw_tabs' sel while its page is open)
 constexpr int kArchipeliaPage = 12;        // (page: 10 achievements, 11 files; see kModsPage)
+constexpr int kRandoTab = 96;              // Archipelia: the Randomizer tab, just before Archipelia (gpu/vk/archipelia/rando/rando_page.h)
+constexpr int kRandoPage = 13;             // Archipelia: its page
+void ap_rando_open_page();                 // Archipelia: defined with ap_open_page
 int mods_choice = 0;                       // (the card chosen)
 float mods_scroll_px = 0, mods_want_px = 0;
 int mods_wheel = 0, mods_page_rows = 1;
@@ -4013,7 +4018,8 @@ void sens_watch(const char* why) {
 /// the menu's own Q, E and Esc (ui_ctx), as the Mods screen had them before the bound keys came
 bool menu_mods_typing() {
     return open_now.load() && ((page == kModsPage && mods_text_wanted.load(std::memory_order_relaxed)) ||
-                               (page == kArchipeliaPage && ap::page_text_wanted()));   // Archipelia: a field of its page
+                               (page == kArchipeliaPage && ap::page_text_wanted()) ||   // Archipelia: a field of its page
+                               (page == kRandoPage && ap::rando::page_text_wanted()));   // Archipelia: the Randomizer page's string
 }
 int csel = 0, ccol = 0;   // the page's row (kTop first: its own rows, then the controls, then reset) and column (0 the
                           // gamepad, 1 the keyboard)
@@ -4661,9 +4667,10 @@ void draw_tabs(ui::Ctx& c, int sel, bool game, bool hit) {
     const float s = c.s, hh = banner_h(c);
     // (Triforce) the strip's entries in their order: the game's own (-1), ours to System, Debug when shown (Mods is not one:
     // it is an entry of its own under the game's System list and the title's, kModsRowPage)
-    int entry[TAB_COUNT + 3], tabs = 0;   // (Archipelia: one more, the tab after System)
+    int entry[TAB_COUNT + 3], tabs = 0;   // (Archipelia: two more, the tabs after System)
     if (game) entry[tabs++] = -1;
     for (int t = 0; t < TAB_DEBUG; t++) entry[tabs++] = t;
+    entry[tabs++] = kRandoTab;   // Archipelia
     entry[tabs++] = kArchipeliaTab;   // Archipelia
     if (debug_shown()) entry[tabs++] = TAB_DEBUG;
     const float ty = ui::at(c, 0, 998).y, step = ui::lu(c, tabs > 7 ? 320 : tabs > 6 ? 350 : tabs > 5 ? 400 : 460), tpx = ui::lu(c, 54 * ui::kType);
@@ -4683,7 +4690,7 @@ void draw_tabs(ui::Ctx& c, int sel, bool game, bool hit) {
         } else if (hit && tab >= 0 && tab == hover_tab) {
             c.d->AddRectFilled(ImVec2(x - step * 0.5f + 4 * s, ty - ui::lu(c, 60)), ImVec2(x + step * 0.5f - 4 * s, ty + ui::lu(c, 60)), ui::rgba(60, 42, 22, 70), 6 * s);
         }
-        ui::text_mid_centre(c, c.f.strong, tpx, x, ty, ui::kInk, tab < 0 ? "Game" : tab == kModsTab ? "Mods" : tab == kArchipeliaTab ? "Archipelia" : ours[tab]);   // Archipelia
+        ui::text_mid_centre(c, c.f.strong, tpx, x, ty, ui::kInk, tab < 0 ? "Game" : tab == kModsTab ? "Mods" : tab == kArchipeliaTab ? "Archipelia" : tab == kRandoTab ? "Randomizer" : ours[tab]);   // Archipelia
         if (hit) hits.add(x - step * 0.5f, 0, x + step * 0.5f, hh, menu_hit::kTab, tab < 0 ? kGameTab : tab);
     }
     for (int i = 0; i < 2; i++) {   // (L and R at the tabs' ends, the game's icons: MenuOverlay_00's T_BtnL and T_BtnR, 90 units)
@@ -6906,6 +6913,15 @@ void draw_archipelia(ui::Ctx& c) {
     ap::page_draw(c);
 }
 
+/// Archipelia: the Randomizer tab's page (kRandoPage): the header with the tab strip, then the page's own drawing (rando_page_draw.cpp)
+void draw_randomizer(ui::Ctx& c) {
+    header_layer(c, true);
+    ui::banner(c, banner_h(c));
+    draw_tabs(c, kRandoTab, embed_open, true);
+    header_layer(c, false);
+    ap::rando::page_draw(c);
+}
+
 /// (Triforce) The Achievements page (kAchPage): a card for each the host named, its icon, its name and whether it is earned,
 /// in pages; the chosen one's line about it in the caption. Nothing is set here: they are earned in the game
 void draw_achievements(ui::Ctx& c) {
@@ -7498,6 +7514,7 @@ void draw_menu(ui::Ctx& c, bool perf_under) {
     else if (page == 6) draw_names(k);   // ((Triforce) Game flags, Cutscenes, Scan amiibo)
     else if (page == kModsPage) draw_mods(k);
     else if (page == kArchipeliaPage) draw_archipelia(k);   // Archipelia
+    else if (page == kRandoPage) draw_randomizer(k);   // Archipelia
     else if (page == kAchPage) draw_achievements(k);   // ((Triforce) the System tab's Achievements)
     else if (page == kFilesPage) draw_files(k);        // ((Triforce) the title's file select, and the System tab's Save files)
     else if (tuning) draw_tune_bar(k);
@@ -8675,6 +8692,7 @@ static const ap::MenuHost& ap_menu_host() {
         h.keyboard_draw = ap_keyboard_draw, h.keyboard_key = menu_keyboard_key, h.take_typed = ap_take_typed;
         h.restart = [] { end_game(true); };
         h.sound = [](int which) { mods_sound(which == 1 ? HOS_MENU_SOUND_MODS_SELECT : which == 2 ? HOS_MENU_SOUND_MODS_BACK : HOS_MENU_SOUND_MODS_NAVIGATE); };
+        h.open_randomizer = [] { page = kRandoPage, cur_tab = TAB_SYSTEM, ap_rando_open_page(); };   // Archipelia: the Archipelia page's "Open Randomizer tab"
         h.game_folder = mods::game_folder_path(), h.mods_folder = mods::mods_folder();
         return h;
     }();
@@ -8683,6 +8701,10 @@ static const ap::MenuHost& ap_menu_host() {
 void ap_open_page() {
     ap::page_set_host(&ap_menu_host());
     ap::page_open();
+}
+void ap_rando_open_page() {   // Archipelia: the Randomizer tab chosen
+    ap::page_set_host(&ap_menu_host());
+    ap::rando::tab_open(ap_menu_host().game_folder, ap_menu_host().mods_folder);
 }
 /// Archipelia: at game start the service runs when a restart after "Build the seed" left its marker, so it reconnects
 /// without the menu being opened on the tab
@@ -8720,7 +8742,8 @@ int menu_hud_option(int id) {
 }
 int menu_text_wanted() {   // ((Triforce) the Mods screen's search; the Output width and height rows' digits)
     return mods_text_wanted.load(std::memory_order_relaxed) || size_text_wanted.load(std::memory_order_relaxed) ||
-                   (open_now.load(std::memory_order_relaxed) && page == kArchipeliaPage && ap::page_text_wanted())   // Archipelia: a field of its page
+                   (open_now.load(std::memory_order_relaxed) && page == kArchipeliaPage && ap::page_text_wanted()) ||   // Archipelia: a field of its page
+                   (open_now.load(std::memory_order_relaxed) && page == kRandoPage && ap::rando::page_text_wanted())   // Archipelia: the Randomizer page's string
                ? 1 : 0;
 }
 int menu_bug_shot() { return bugshot_state(); }
@@ -9407,9 +9430,10 @@ void mods_open_page();   // ((Triforce) below: the Mods screen opened, its searc
 void tab_move(int dir) {
     int entry[TAB_COUNT + 3], n = 0;
     for (int t = 0; t < TAB_DEBUG; t++) entry[n++] = t;
+    entry[n++] = kRandoTab;   // Archipelia
     entry[n++] = kArchipeliaTab;   // Archipelia
     if (debug_shown()) entry[n++] = TAB_DEBUG;
-    const int from = page == kArchipeliaPage ? kArchipeliaTab : page == kModsPage ? kModsTab : cur_tab == TAB_MOTION ? TAB_CONTROLS : cur_tab == TAB_N64 || cur_tab == TAB_SIM_TURF ? TAB_GRAPHICS : cur_tab;
+    const int from = page == kRandoPage ? kRandoTab : page == kArchipeliaPage ? kArchipeliaTab : page == kModsPage ? kModsTab : cur_tab == TAB_MOTION ? TAB_CONTROLS : cur_tab == TAB_N64 || cur_tab == TAB_SIM_TURF ? TAB_GRAPHICS : cur_tab;
     int at = 0;
     while (at < n - 1 && entry[at] != from) at++;
     if (embed_open && ((dir < 0 && at == 0) || (dir > 0 && at == n - 1))) {
@@ -9418,7 +9442,10 @@ void tab_move(int dir) {
         return;
     }
     const int to = entry[(at + n + dir) % n];
-    if (to == kArchipeliaTab) {   // Archipelia
+    if (to == kRandoTab) {   // Archipelia
+        page = kRandoPage, cur_tab = TAB_SYSTEM;
+        ap_rando_open_page();
+    } else if (to == kArchipeliaTab) {   // Archipelia
         page = kArchipeliaPage, cur_tab = TAB_SYSTEM;
         ap_open_page();
     } else if (to == kModsTab) {
@@ -9806,8 +9833,8 @@ void menu_tick() {
             if (const HWND window = app_window()) PostMessageA(window, WM_APP + 9, 0, 0);
         } else files_failed = true;
     }
-    if (open_now.load() && page == kArchipeliaPage) mods_text_wanted.store(false, std::memory_order_relaxed);   // Archipelia: its page takes the text (ap_take_typed)
-    if (!open_now.load() || (page != kModsPage && page != kArchipeliaPage)) {   // ((Triforce) no text taken off the Mods screen: none kept for it either)
+    if (open_now.load() && (page == kArchipeliaPage || page == kRandoPage)) mods_text_wanted.store(false, std::memory_order_relaxed);   // Archipelia: its pages take the text (ap_take_typed)
+    if (!open_now.load() || (page != kModsPage && page != kArchipeliaPage && page != kRandoPage)) {   // ((Triforce) no text taken off the Mods screen: none kept for it either)
         mods_text_wanted.store(false, std::memory_order_relaxed);
         std::lock_guard<std::mutex> g(mods_typed_mu);
         // ((Triforce) but the Output width and height rows' digits, while one of them is selected: size_edit)
@@ -10219,7 +10246,7 @@ void menu_tick() {
             if (on && (gp.pressed & HOS_MOUSE_LEFT)) {
                 if (hit.part == menu_hit::kTabPrev) go[0] = true, pad_last = false;
                 else if (hit.part == menu_hit::kTabNext) go[1] = true, pad_last = false;
-                else if (hover_tab >= 0 && (hover_tab < tabs_shown() || hover_tab == kArchipeliaTab)) clicked_tab = hover_tab, pad_last = false;   // Archipelia
+                else if (hover_tab >= 0 && (hover_tab < tabs_shown() || hover_tab == kArchipeliaTab || hover_tab == kRandoTab)) clicked_tab = hover_tab, pad_last = false;   // Archipelia
             }
         }
         if (go[0] || go[1] || clicked_tab >= 0) {
@@ -10227,6 +10254,7 @@ void menu_tick() {
             open_now = true, embed_open = true, page = 0, listening = 0;
             cur_tab = clicked_tab >= 0 ? clicked_tab : go[1] ? TAB_DISPLAY : tabs_shown() - 1;
             if (clicked_tab == kArchipeliaTab) page = kArchipeliaPage, cur_tab = TAB_SYSTEM, ap_open_page();   // Archipelia
+            if (clicked_tab == kRandoTab) page = kRandoPage, cur_tab = TAB_SYSTEM, ap_rando_open_page();   // Archipelia
             auto_pad = pad_last;
             ui::want_glyphs();
             opts.pad_layout = detect_pad_layout();
@@ -10753,6 +10781,7 @@ void menu_tick() {
                 if (hit.part == menu_hit::kTabPrev) tab_left = true;
                 else if (hit.part == menu_hit::kTabNext) tab_right = true;
                 else if (hit.part == menu_hit::kTab && hit.index == kGameTab) open_now = false, changed = true;
+                else if (hit.part == menu_hit::kTab && hit.index == kRandoTab) page = kRandoPage, ap_rando_open_page(), changed = true;   // Archipelia: the Randomizer tab
                 else if (hit.part == menu_hit::kTab && hit.index >= 0 && hit.index < tabs_shown()) page = 0, cur_tab = hit.index, changed = true;
             }
             if ((ptr.pressed & HOS_MOUSE_LEFT) && !on_tabs) press[7] = true;
@@ -10765,6 +10794,33 @@ void menu_tick() {
             const ap::Input in{press, false, false, active, moved, mx, my};
             changed |= ap::page_tick(in);
             if (press[5] && !editing) page = 0, cur_tab = TAB_SYSTEM, changed = true;   // (Back: the System tab)
+        }
+        tick_sound_done = true;   // (the page sounds its own steps)
+    } else if (open_now.load() && page == kRandoPage) {   // Archipelia: the Randomizer tab's page (rando_page.cpp does the page's own input)
+        const bool editing = ap::rando::page_text_wanted();   // (the string is typed: its keys type, they are not our tabs and Back)
+        bool active = false;                                  // (the pointer moved or clicked this tick)
+        if (mouse) {
+            const menu_hit::Hit hit = hits.at((float)mx, (float)my);
+            const bool on_tabs = hit.part == menu_hit::kTab || hit.part == menu_hit::kTabPrev || hit.part == menu_hit::kTabNext;
+            const int ht = hit.part == menu_hit::kTab && hit.index != kGameTab ? hit.index : -1;
+            if (ht != hover_tab) hover_tab = ht, changed = true;
+            if ((ptr.pressed & HOS_MOUSE_LEFT) && !editing) {
+                if (hit.part == menu_hit::kTabPrev) tab_left = true;
+                else if (hit.part == menu_hit::kTabNext) tab_right = true;
+                else if (hit.part == menu_hit::kTab && hit.index == kGameTab) open_now = false, changed = true;
+                else if (hit.part == menu_hit::kTab && hit.index == kArchipeliaTab) page = kArchipeliaPage, ap_open_page(), changed = true;
+                else if (hit.part == menu_hit::kTab && hit.index >= 0 && hit.index < tabs_shown()) page = 0, cur_tab = hit.index, changed = true;
+            }
+            if ((ptr.pressed & HOS_MOUSE_LEFT) && !on_tabs) press[7] = true;
+            if (ptr.pressed & HOS_MOUSE_RIGHT) press[5] = true;
+            active = moved || ptr.pressed != 0;
+        }
+        if (!open_now.load() || page != kRandoPage) {}   // (a tab or the game's own chosen with the mouse)
+        else if ((tab_left || tab_right) && !editing) tab_move(tab_left ? -1 : 1), changed = true;
+        else {
+            const ap::Input in{press, false, false, active, moved, mx, my};
+            changed |= ap::rando::page_tick(in);
+            if (press[5] && !editing && !ap::rando::page_back_taken()) page = 0, cur_tab = TAB_SYSTEM, changed = true;   // (Back: the System tab, unless the page used it)
         }
         tick_sound_done = true;   // (the page sounds its own steps)
     } else if (open_now.load() && page == kModsPage) {   // (Triforce) the Mods page
@@ -10803,6 +10859,10 @@ void menu_tick() {
                 else if (hit.part == menu_hit::kTab && hit.index == kArchipeliaTab) {   // Archipelia: its page
                     page = kArchipeliaPage, cur_tab = TAB_SYSTEM, changed = true;
                     ap_open_page();
+                }
+                else if (hit.part == menu_hit::kTab && hit.index == kRandoTab) {   // Archipelia: the Randomizer page
+                    page = kRandoPage, cur_tab = TAB_SYSTEM, changed = true;
+                    ap_rando_open_page();
                 }
                 else if (hit.part == menu_hit::kTab && hit.index == kModsTab) {   // (Triforce: the Mods page)
                     page = kModsPage, mods_btn = 0, mods_follow = true, cur_tab = TAB_SYSTEM, changed = true;
