@@ -1,0 +1,74 @@
+// Archipelia: what the bridge and the AP client tell the service (Core's two callback interfaces).
+#include "ap_channel.h"   // P3
+#include "ap_core.h"
+#include "ap_errors.h"
+#include "ap_log.h"
+
+namespace ap {
+
+// ---- BridgeSink ----
+void Core::to_host(const std::string& line) { channel_send(line); }
+
+void Core::console(const std::string& text) {
+    log(text);
+    v_.console.push_back(text);
+    if (v_.console.size() > 200) v_.console.erase(v_.console.begin(), v_.console.end() - 200);
+}
+
+void Core::notice(const std::string& text) {
+    notices_.push_back(text);
+    if (notices_.size() > 50) notices_.pop_front();
+}
+
+void Core::location_checks(const std::vector<int64_t>& ids) { if (client_) client_->location_checks(ids); }
+void Core::goal() { if (client_) client_->goal(); }
+void Core::deathlink_out() { if (client_) client_->deathlink_bounce(""); }
+std::string Core::item_name(int64_t item) { return client_ ? client_->item_name(item) : "item " + std::to_string(item); }
+
+void Core::game_state(const std::string& state) {   // H
+    v_.game_state = state;
+    if (v_.stage == Stage::Failed || v_.stage == Stage::Restart || v_.stage == Stage::Building) return;
+    if (state == "linked") set_stage(Stage::Playing, "");
+    else if (state == "unlinked") set_stage(Stage::Linking, "Link this save to the seed: keep its progress or start fresh.");
+    else if (state == "nomod") {
+        if (picked_patch_.empty()) fail("This seed's mod is not installed. Put its .apootrr patch in " + paths_.patches.string() + ", pick it, and connect again.");
+        else build();
+    } else set_stage(Stage::Connecting, "Connected. Waiting for the game to load a save.");
+}
+
+// ---- ClientEvents ----
+void Core::on_slot_connected(const nlohmann::json& slot_data, const std::set<int64_t>& checked, const std::set<int64_t>& missing) {
+    SlotData sd;
+    std::string err;
+    if (!parse_slot_data(slot_data, sd, err)) { fail(err); return; }
+    if (sd.unknown > 0)
+        console("This room lists " + std::to_string(sd.unknown) + " locations that have no id (for example " + sd.unknown_example + "), so their checks cannot be sent.");
+    v_.room = room_server_; v_.slot = client_ ? client_->alias() : room_slot_; v_.seed_key = sd.seed_key;
+    if (in_room_ && bridge_.started() && sd.seed_key == seed_key_) {
+        bridge_.on_reconnect(checked);
+        console("Reconnected.");
+        return;
+    }
+    seed_key_ = sd.seed_key;
+    in_room_ = true;
+    bridge_.begin(sd, checked, missing);
+    set_stage(Stage::Connecting, "Connected. Waiting for the game.");
+}
+
+void Core::on_refused(const std::vector<std::string>& reasons) { fail(refusals_text(reasons)); }
+void Core::on_items(const std::vector<ReceivedItem>& items, int first) { bridge_.on_items(items, first); }
+void Core::on_checked(const std::vector<int64_t>& ids) { bridge_.on_checked(ids); }
+void Core::on_print(const std::string& line) { console(line); }
+void Core::on_deathlink(const std::string& source) { bridge_.on_deathlink(source); }
+void Core::on_hints(const std::vector<HintRow>& rows) { v_.hints = rows; }
+
+void Core::on_socket_error(const std::string& text) {
+    console("Connection problem: " + text);
+    if (v_.stage != Stage::Playing && v_.stage != Stage::Failed) v_.status = "Connection problem: " + text + ". Trying again.";
+}
+
+void Core::on_disconnected() {
+    console("Disconnected from the server. Trying again.");
+    if (v_.stage == Stage::Connecting) v_.status = "Disconnected. Trying again.";
+}
+}  // namespace ap

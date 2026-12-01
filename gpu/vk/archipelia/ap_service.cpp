@@ -1,0 +1,104 @@
+// Archipelia: the service thread. Commands from the menu post to a queue and return at once; the thread (20 ms loop)
+// drains them, runs Core::tick and publishes a copy of ApView. Design 2c.
+#include "ap_service.h"
+#include "ap_core.h"
+#include "ap_log.h"
+#include "net/ws_conn.h"
+#include <atomic>
+#include <chrono>
+#include <functional>
+#include <mutex>
+#include <thread>
+
+namespace ap {
+namespace {
+std::mutex g_mu;                                  // guards g_queue, g_view, g_settings
+std::deque<std::function<void(Core&)>> g_queue;
+ApView g_view;
+ApSettings g_settings;
+std::thread g_thread;
+std::atomic<bool> g_run{false};
+std::atomic<bool> g_started{false};
+
+void post(std::function<void(Core&)> fn) {
+    std::lock_guard<std::mutex> l(g_mu);
+    g_queue.push_back(std::move(fn));
+}
+
+void run(std::string game, std::string mods) {
+    Paths paths = make_paths(game, env_ootrr_exe());
+    Core core(paths, game, mods, make_lobby_port());
+    core.init();
+    {
+        std::lock_guard<std::mutex> l(g_mu);
+        g_settings = core.settings();
+        g_view = core.view();
+    }
+    while (g_run) {
+        std::deque<std::function<void(Core&)>> work;
+        { std::lock_guard<std::mutex> l(g_mu); work.swap(g_queue); }
+        for (auto& fn : work) fn(core);
+        core.tick();
+        {
+            std::lock_guard<std::mutex> l(g_mu);
+            ApView fresh = core.view();
+            std::vector<std::string> notices = core.take_notices();
+            fresh.notices = g_view.notices;                          // notices wait here until the toast takes them
+            fresh.notices.insert(fresh.notices.end(), notices.begin(), notices.end());
+            g_view = std::move(fresh);
+            g_settings = core.settings();
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    }
+}
+}  // namespace
+
+bool available() { return net::ws_supported() && !env_ootrr_exe().empty(); }
+
+void start(const std::string& game_folder, const std::string& mods_folder) {
+    if (g_started.exchange(true)) return;
+    if (!available()) {
+        std::lock_guard<std::mutex> l(g_mu);
+        g_view.stage = Stage::Unavailable;
+        g_view.status = "Not available yet";
+        return;
+    }
+    g_run = true;
+    g_thread = std::thread(run, game_folder, mods_folder);
+}
+
+void stop() {
+    g_run = false;
+    if (g_thread.joinable()) g_thread.join();
+    g_started = false;
+}
+
+ApView view() { std::lock_guard<std::mutex> l(g_mu); return g_view; }
+
+std::vector<std::string> take_notices() {
+    std::lock_guard<std::mutex> l(g_mu);
+    std::vector<std::string> out;
+    out.swap(g_view.notices);
+    return out;
+}
+
+ApSettings settings() { std::lock_guard<std::mutex> l(g_mu); return g_settings; }
+void set_settings(const ApSettings& s) {
+    { std::lock_guard<std::mutex> l(g_mu); g_settings = s; }
+    post([s](Core& c) { c.set_settings(s); });
+}
+
+void browse(bool on) { post([on](Core& c) { c.browse(on); }); }
+void join(const std::string& u) { post([u](Core& c) { c.join(u); }); }
+void ready(bool on) { post([on](Core& c) { c.ready(on); }); }
+void leave() { post([](Core& c) { c.leave(); }); }
+void pick_patch(const std::string& n) { post([n](Core& c) { c.pick_patch(n); }); }
+void connect() { post([](Core& c) { c.connect(); }); }
+void disconnect() { post([](Core& c) { c.disconnect(); }); }
+void build() { post([](Core& c) { c.build(); }); }
+void link(bool keep) { post([keep](Core& c) { c.link(keep); }); }
+void say(const std::string& t) { post([t](Core& c) { c.say(t); }); }
+void pause(bool on) { post([on](Core& c) { c.pause(on); }); }
+void skip(const std::string& k, bool on) { post([k, on](Core& c) { c.skip(k, on); }); }
+void deathlink(bool on) { post([on](Core& c) { c.deathlink(on); }); }
+}  // namespace ap
