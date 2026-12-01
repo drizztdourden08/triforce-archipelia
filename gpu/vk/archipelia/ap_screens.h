@@ -3,17 +3,10 @@
 #include <string>
 #include <vector>
 #include "ap_page.h"
+#include "ap_row_draw.h"
 #include "ap_service.h"
 #include "ap_text.h"
 namespace ap {
-/// A row of the list at the left: a line of text, a button, a field typed into, a switch, or a value stepped with Left and Right
-struct Row {
-    enum Kind { Info, Button, Field, Toggle, Cycle } kind = Info;
-    std::string label, value;
-    bool on = false;   // (Toggle: its state)
-    bool dim = false;  // (a button that does nothing now)
-    int id = 0;        // (what it does: the screen's own number, see Id)
-};
 /// The rows' ids: the hundreds say which screen's they are
 enum Id {
     OPT_MODE = 100, OPT_SERVER, OPT_SLOT, OPT_PASSWORD, OPT_LOBBY, OPT_PRESET, OPT_STRING, OPT_DEATHLINK, OPT_AUTO, OPT_PATCH, OPT_BUILD,
