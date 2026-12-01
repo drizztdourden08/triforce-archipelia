@@ -25,6 +25,8 @@ RUN_ALL_ARGS = ["--cc", "gcc", "--cxx", "g++"]
 
 ROOT = Path(__file__).resolve().parents[1]
 AP = ROOT / "gpu" / "vk" / "archipelia"
+# Windows: link the C++ runtime in, so the test exe loads without the compiler's DLLs beside it.
+STATIC = ["-static"] if os.name == "nt" else []
 
 SOURCES = ["ap_records.cpp", "ap_slotdata.cpp", "ap_bridge.cpp", "ap_settings.cpp", "ap_errors.cpp", "ap_hints.cpp",
            "ap_build.cpp", "ap_proc.cpp", "net/sha256.cpp", "net/base64.cpp"]
@@ -39,7 +41,8 @@ def run(command, says=None, **more):
     flags = (subprocess.CREATE_NO_WINDOW | subprocess.BELOW_NORMAL_PRIORITY_CLASS) if os.name == "nt" else 0
     result = subprocess.run(command, creationflags=flags, capture_output=True, text=True, encoding="utf-8", errors="replace", **more)
     check(result.returncode == 0 and (says is None or says in result.stdout),
-          "%s:\n%s%s" % (" ".join(str(c) for c in command[:1] + command[-2:]), result.stdout, result.stderr))
+          "%s (exit %#x):\n%s%s" % (" ".join(str(c) for c in command[:1] + command[-2:]), result.returncode & 0xFFFFFFFF,
+                                     result.stdout, result.stderr))
     return result.stdout
 
 
@@ -71,7 +74,7 @@ def main():
         tmp = Path(tmp)
         exe = tmp / ("client_test.exe" if os.name == "nt" else "client_test")
         run([a.cxx, "-std=c++20", "-Wall", "-Wextra", "-I" + str(AP), "-I" + str(json_dir), "-I" + str(ROOT / "host" / "archipelia"),
-             str(ROOT / "tests" / "archipelia" / "client_test.cpp")] + [str(AP / s) for s in SOURCES] + ["-o", str(exe)])
+             str(ROOT / "tests" / "archipelia" / "client_test.cpp")] + [str(AP / s) for s in SOURCES] + STATIC + ["-o", str(exe)])
         vec = tmp / "vectors.txt"
         vec.write_text(vectors(), encoding="utf-8", newline="\n")
         run([str(exe), str(vec)], says="PASS", cwd=str(tmp))
