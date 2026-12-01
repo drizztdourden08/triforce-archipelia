@@ -25,6 +25,7 @@
 #include "../gpu/vk/output_sizes.h"   /* ((Triforce) the picture for the Output resolution and a shape: output_picture) */
 #include "oot_teleport_check.h"   /* ((Triforce) 11-24: the teleport's follow-up: a dropped request sent again) */
 #include "prepare_args.h"   /* ((Triforce, 11-24) a supervised --prepare-shaders run's arguments (gpu/vk/prepare_journal.h) */
+#include "archipelia/oot_gamedata.h"   /* Archipelia */
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -880,7 +881,7 @@ static const char *const oot_item_names[] = {OOT_CHEAT_ITEMS(OOT_NO_SECTION, OOT
 static const unsigned char oot_item_kinds[] = {OOT_CHEAT_ITEMS(OOT_NO_SECTION, OOT_ITEM_KIND)};
 #define OOT_ITEM_COUNT (sizeof oot_item_names / sizeof oot_item_names[0])
 
-static int oot_gamedata_bool(Ctx *c, uint32_t hash, int *value);
+int oot_gamedata_bool(Ctx *c, uint32_t hash, int *value);   /* Archipelia: not static */
 static int oot_gamedata_string(Ctx *c, uint32_t hash, char *buf, size_t size);
 static int oot_first_night_fix(Ctx *c, const char *map);   /* (below, after the tools it uses) */
 static int oot_adult_map_fix(Ctx *c, const char *map);     /* (below too) */
@@ -1037,13 +1038,13 @@ static const OotDestination oot_destinations[] = {   /* (generated: work/oot-tel
 #define OOT_EVENTMGR_SLOT 0x84c9e090ULL   /* EventMgr, as SeqOneShotRequestEvent loads it */
 #define OOT_EVENT_ARG_SIZE 0x1b20ULL      /* EventRequestArg: SeqOneShotRequestEvent reserves this much stack */
 
-static uint64_t oot_singleton(Ctx *c, uint64_t slot) {
+uint64_t oot_singleton(Ctx *c, uint64_t slot) {   /* Archipelia: not static */
     const uint64_t holder = recomp_load64(c, slot);
     return holder ? recomp_load64(c, holder) : 0;
 }
 
 /* GameDataMgr getters by MurMur3 name hash: f_8022d9c0 (bool) and f_80cd0ea0 (String64). 1 when found. */
-static int oot_gamedata_bool(Ctx *c, uint32_t hash, int *value) {
+int oot_gamedata_bool(Ctx *c, uint32_t hash, int *value) {   /* Archipelia: not static */
     const uint64_t mgr = oot_singleton(c, OOT_GAMEDATA_SLOT);
     A64Fn get = a64_lookup(0x8022d9c0ULL);
     if (!mgr || !get) return 0;
@@ -1299,7 +1300,7 @@ static int oot_gamedata_set_bool(Ctx *c, uint32_t hash, int value) {
    value, x2 the hash. They queue the change, and the game's per-frame drain writes the current and the saved value and
    does its own bookkeeping, as for a change the game made. The event the Inventory page called before
    (OneShotAddOrRemovePouchContent) answered "done" and added nothing, outside an event of the game's own. */
-static uint32_t oot_murmur3(const char *text) {
+uint32_t oot_murmur3(const char *text) {   /* Archipelia: not static */
     const size_t n = strlen(text);
     uint32_t h = 0;
     size_t i = 0;
@@ -1349,7 +1350,7 @@ static uint32_t oot_gd_member(Ctx *c, uint64_t entry, uint32_t member) {
 }
 
 /* an Int's entry by its hash, 0 none */
-static uint64_t oot_gd_int(Ctx *c, uint64_t mgr, uint32_t hash) {
+uint64_t oot_gd_int(Ctx *c, uint64_t mgr, uint32_t hash) {   /* Archipelia: not static */
     const int64_t i = oot_gd_lookup(c, recomp_load64(c, mgr + 0xc8 + 0x18), recomp_load32(c, mgr + 0xc8 + 0x24), hash);
     const uint64_t entries = recomp_load64(c, mgr + 0xc8 + 0x10);
     return i < 0 || !entries || (uint64_t)i >= recomp_load32(c, mgr + 0xc8 + 8) ? 0 : entries + (uint64_t)i * 0x28;
@@ -1362,7 +1363,7 @@ static uint32_t oot_item_stock_hash(Ctx *c, uint64_t mgr, const char *name) {
 }
 
 /* the game's own SetInt / SetBool: 1 when called */
-static int oot_gd_set(Ctx *c, uint64_t mgr, uint32_t hash, uint32_t value, int is_bool) {
+int oot_gd_set(Ctx *c, uint64_t mgr, uint32_t hash, uint32_t value, int is_bool) {   /* Archipelia: not static */
     A64Fn set = a64_lookup(is_bool ? 0x806a2b20ULL : 0x80183b70ULL);
     if (!set || !mgr || !hash) return 0;
     const Ctx saved = *c;
@@ -1462,7 +1463,7 @@ static void oot_teleport_minimap(Ctx *c) {
 }
 
 /* a Bool's entry by its hash, 0 none (24-byte entries, the current value at +22, as oot_gamedata_set_bool has them) */
-static uint64_t oot_gd_bool(Ctx *c, uint64_t mgr, uint32_t hash) {
+uint64_t oot_gd_bool(Ctx *c, uint64_t mgr, uint32_t hash) {   /* Archipelia: not static */
     const int64_t i = oot_gd_lookup(c, recomp_load64(c, mgr + 32), recomp_load32(c, mgr + 44), hash);
     const uint64_t entries = recomp_load64(c, mgr + 24);
     return i < 0 || !entries || (uint64_t)i >= recomp_load32(c, mgr + 16) ? 0 : entries + (uint64_t)i * 24;
@@ -2079,6 +2080,8 @@ static void oot_update_player_cheats(Ctx *c, uint64_t actor, uint64_t components
     oot_inventory_refresh(c, now);
     oot_link_tick(c, actor, now);   /* ((Triforce) the Game flags and Cutscenes pages) */
     oot_achievements_tick(c, now);   /* ((Triforce) host/achievements.c) */
+    void hos_archipelia_tick(Ctx *c, int64_t now_ns);   /* Archipelia */
+    hos_archipelia_tick(c, now);   /* Archipelia: host/archipelia/ap_link.c */
     oot_save_card_tick(c, now);      /* ((Triforce) host/save_files.c: this save file's card) */
     oot_discord_refresh(c, now);     /* ((Triforce) host/discord_rpc.c: a status of the player's that names the place) */
     oot_player_speed(c, components);   /* ((Triforce) the Debug tab's Movement speed tool) */
@@ -3081,6 +3084,8 @@ static int game_main(int argc, char **argv) {
 #ifdef __linux__
     if (driver_env_note[0]) hos_log("%s", driver_env_note);   /* ((Triforce) driver_env_choose's line) */
 #endif
+    void hos_archipelia_start(const char *image_path);   /* Archipelia */
+    hos_archipelia_start(image);   /* Archipelia: host/archipelia/ap_link.c, the mod switch before the mods are indexed */
     void hos_mods_init(const char *image_path);
     hos_mods_init(image);   /* mods.c: <exe folder>\mods (RomFS files) */
 

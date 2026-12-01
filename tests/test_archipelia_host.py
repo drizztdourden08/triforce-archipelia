@@ -1,0 +1,52 @@
+"""Archipelia host logic (host/archipelia/*.c except ap_osfs.c, ap_gamedata_oot.c and ap_link.c, which need the host build).
+
+Compiled and run here: tests/archipelia/host_logic_test.c with the fake game (tests/archipelia/fake_gamedata.c): the seed
+state for Seed flag -1/0/1, locations on two reads, the goal, the Deliverer (ask, Got, pause, retry), DeathLink out and in,
+`N keep` order, the room file round trip, crash counting and the mod switch on a fake file system.
+
+    python -I -B tests/test_archipelia_host.py [--cc gcc]
+"""
+import argparse
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+
+RUN_ALL_ARGS = ["--cc", "gcc", "--cxx", "g++"]
+
+ROOT = Path(__file__).resolve().parents[1]
+LOGIC = ["ap_out.c", "ap_names.c", "ap_roomfile.c", "ap_watch.c", "ap_deliver.c", "ap_deathlink.c", "ap_session.c", "ap_modswitch.c"]
+
+
+def check(cond, what):
+    if not cond:
+        raise SystemExit("FAIL: " + what)
+
+
+def run(command, says=None, **more):
+    flags = (subprocess.CREATE_NO_WINDOW | subprocess.BELOW_NORMAL_PRIORITY_CLASS) if os.name == "nt" else 0
+    result = subprocess.run(command, creationflags=flags, capture_output=True, text=True, encoding="utf-8", errors="replace", **more)
+    check(result.returncode == 0 and (says is None or says in result.stdout),
+          "%s:\n%s%s" % (" ".join(str(c) for c in command[:1] + command[-2:]), result.stdout, result.stderr))
+    return result.stdout
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--cc", default="cc")
+    p.add_argument("--cxx", default="c++")   # (unused here; run_all passes both)
+    a = p.parse_args()
+    for name in LOGIC:
+        source = ROOT / "host" / "archipelia" / name
+        check(source.exists(), "host/archipelia/%s is missing" % name)
+        check("windows.h" not in source.read_text(encoding="utf-8"), name + " includes windows.h")
+    with tempfile.TemporaryDirectory(prefix="triforce-archipelia-") as tmp:
+        exe = Path(tmp) / "host_logic.exe"
+        run([a.cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-I" + str(ROOT / "host" / "archipelia"), "-I" + str(ROOT / "tests" / "archipelia"),
+             str(ROOT / "tests" / "archipelia" / "host_logic_test.c"), str(ROOT / "tests" / "archipelia" / "fake_gamedata.c")]
+            + [str(ROOT / "host" / "archipelia" / n) for n in LOGIC] + ["-o", str(exe)])
+        run([str(exe)], says="host logic ok", cwd=tmp, env=dict(os.environ, AP_TEST_DIR=tmp))
+    print("PASS")
+
+
+main()
