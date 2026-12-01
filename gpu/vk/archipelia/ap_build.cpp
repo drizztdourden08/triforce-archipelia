@@ -45,9 +45,11 @@ bool Build::poll(std::string& out) {
     out = proc_->read();   // after finished(): everything the child wrote is in the pipe
     log_ += out;
     if (!done) return true;
-    if (code == 0 && write_text_atomic(paths_.next_mod, mod_folder_name(seed_key_) + "\n")) ok_ = true;
-    else error_ = code == 0 ? "cannot write " + paths_.next_mod.string() : "ootrr ap-build failed (exit " + std::to_string(code) + ")";
     proc_.reset();
+    if (code != 0) { error_ = "ootrr ap-build failed (exit " + std::to_string(code) + ")"; return false; }
+    if (!rename_built(error_)) return false;
+    if (write_text_atomic(paths_.next_mod, mod_folder_name(seed_key_) + "\n")) ok_ = true;
+    else error_ = "cannot write " + paths_.next_mod.string();
     return false;
 }
 }  // namespace ap

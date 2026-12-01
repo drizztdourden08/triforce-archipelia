@@ -36,16 +36,15 @@ struct Client::Impl {
             connected = false;
             ap->ConnectSlot(slot, password, kItemsHandling, tags());
         });
-        c->set_slot_connected_handler([this](const nlohmann::json& j) {
+        // apclientpp hands the handler the Connected packet's slot_data itself; it keeps checked and missing locations
+        c->set_slot_connected_handler([this](const nlohmann::json& slot_data) {
             log("slot " + slot + " connected");
             connected = true;
-            std::set<int64_t> checked, missing;
-            if (j.contains("checked_locations")) for (const auto& v : j["checked_locations"]) checked.insert(v.get<int64_t>());
-            if (j.contains("missing_locations")) for (const auto& v : j["missing_locations"]) missing.insert(v.get<int64_t>());
+            const std::set<int64_t> checked = ap->get_checked_locations(), missing = ap->get_missing_locations();
             hints_key = "_read_hints_" + std::to_string(ap->get_team_number()) + "_" + std::to_string(ap->get_player_number());
             ap->SetNotify({hints_key});
             ap->Get({hints_key});
-            ev.on_slot_connected(j.contains("slot_data") ? j["slot_data"] : nlohmann::json::object(), checked, missing);
+            ev.on_slot_connected(slot_data.is_object() ? slot_data : nlohmann::json::object(), checked, missing);
         });
         c->set_slot_refused_handler([this](const std::list<std::string>& r) {
             std::string why;
