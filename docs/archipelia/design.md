@@ -329,6 +329,11 @@ Commands post to the service thread's queue and return at once. The service thre
   `ap-build "<patch>" "<game>/romfs" "<mods folder>" "Archipelia <seed_key>" --host nx2navi` (OOTRR refuses a "~" in the name), stdout/stderr to
   `build_log` and the host log. Exit 0: rename the folder to `~Archipelia <seed_key>` (replacing an old one), write `next-mod.txt`, stage Restart; the page offers Restart (host callback).
   After restart, `auto_connect` with the saved settings and seat reconnects.
+  Lobby mode rejoins the seat saved in `seats.json` (its address and lobby code, `LobbyPort::saved_seat`), not the Lobby address
+  field, which holds an address alone when the code was typed on the tab. With no saved seat that has a code the resume logs
+  `archipelia: cannot rejoin the lobby after the restart: ...` and stays on the Options tab. The Restart button and the Mods page's
+  Restart now go through `hos_restart_now` (host/display.c): the window's `WM_APP + 9` when there is one, else (HOS_HEADLESS) the same
+  orderly exit and relaunch at once, with the command line and environment kept (`host/hos_relaunch.c`).
 - **Transport** (`net/`): `ws_conn` loads `winhttp.dll` at run time as `vk_mods.cpp` does; Schannel with the system
   store; `pin_sha256` for lobby hosts that use a self-signed certificate, TOFU through a callback the page answers.
   `net/wswrap.hpp` defines `_WSWRAP_HPP`, `WSWRAP_VERSION 10200`, `WSWRAP_SEND_EXCEPTIONS`, and `wswrap::WS` with

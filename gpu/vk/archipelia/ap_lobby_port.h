@@ -33,6 +33,9 @@ public:
     virtual void poll() = 0;
     virtual void browse(bool on) = 0;
     virtual void join(const std::string& url_or_code) = 0;
+    // "<address>/<CODE>" of the seat saved by an earlier run (what a restart rejoins); empty when none, or when the seat
+    // was joined by a token and has no code to rejoin by
+    virtual std::string saved_seat() { return std::string(); }
     virtual void ready(bool on) = 0;
     virtual void leave() = 0;
     virtual LobbyReport report() const = 0;

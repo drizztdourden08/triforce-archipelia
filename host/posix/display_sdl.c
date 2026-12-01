@@ -238,6 +238,16 @@ int hos_screens(HosScreen *out, int cap) {
 }
 static int sdl_ready;
 int hos_display_owns_sdl(void) { return sdl_ready; }   /* (controllers stay on this thread while it runs SDL) */
+/* (Archipelia, I-51) a restart from a menu or a service; no window (HOS_HEADLESS, no event loop): the exit and relaunch at once */
+void hos_restart_now(void) {
+    if (sdl_ready) {
+        __atomic_store_n(&restart_asked, 1, __ATOMIC_RELEASE);
+        return;
+    }
+    hos_relaunch_ask();
+    rx_close_asked();
+    hos_window_closed_exit();
+}
 
 /* main(), before the game: SDL's video on this, the main, thread; the screen's size for GetSystemMetrics.
    Returns 1 when ready, 0 for explicit headless, -1 for startup failure. */
