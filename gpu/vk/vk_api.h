@@ -283,6 +283,11 @@ enum { HOS_OPT_MOUSE_INVERT_X = 190 };
    npad_states, host/hold_toggle.h). The rows are saved one by one, toggle_<button>; the existing option callback) */
 enum { HOS_OPT_HOLD_TOGGLE = 191 };
 enum { HOS_FILE_SAVED = 1, HOS_FILE_CURRENT = 2, HOS_FILES_CHOSEN = 256 };
+/* Archipelia: the host<->renderer channel (gpu/vk/archipelia/ap_channel.h, host/archipelia/ap_wire.h; 600 to 602 are
+   theirs). HOS_OPT_AP_UP, option_set: one byte 1..255 of a host line. HOS_OPT_AP_DOWN, option: the next byte of a
+   renderer line, 0 none. HOS_OPT_AP_ACTIVE, option: 1 while a service session wants the host side running. No
+   MKWVK_API_VERSION bump (the rule above: the existing option callback) */
+enum { HOS_OPT_AP_UP = 600, HOS_OPT_AP_DOWN = 601, HOS_OPT_AP_ACTIVE = 602 }; // Archipelia
 /* ((Triforce) 11-24: the Graphics and Display tabs' feature rows, 240 to 279 theirs. HOS_OPT_SHADOW_RES, option: the
    Graphics tab's Shadow resolution row, the size the sun's shadow cascades are drawn at: 0 the game's own (1600), 1 2200,
    2 3072 (host/oot_shadow.c, read each frame; host/oot_shadow_fit.c keeps the nearest cascade steady at 3072) */
