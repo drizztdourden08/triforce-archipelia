@@ -294,6 +294,7 @@ void menu_set_gpu_count(int count);
 const std::string& menu_gpu_name();
 void menu_tick();             // (each frame shown: the keys, while the game's window has the focus)
 bool menu_is_open();
+bool menu_ap_open();   // Archipelia: the menu is open on the Archipelia tab (HOS_OPT_AP_OPEN)
 /// ((Triforce, 11-26) the picture behind the menu wanted out of focus, whole: Save Select over the title, as the game's own
 /// system menus there have the title blurred behind them (vk_framegen.cpp wide_sides). Any thread
 bool menu_backdrop_blurred();

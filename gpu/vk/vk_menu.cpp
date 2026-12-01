@@ -53,6 +53,7 @@
 #include "archipelia/ap_page.h"   // Archipelia: the menu tab's page
 #include "archipelia/ap_text.h"   // Archipelia: the keyboard's text field
 #include "archipelia/ap_channel.h"   // Archipelia: HOS_OPT_AP_UP's bytes
+#include "archipelia/ap_open.h"      // Archipelia: HOS_OPT_AP_OPEN, the test hook
 #include "vk_draw.h"   // (pipeline_cache_save: Restart now keeps what was built)
 #include "oot_cheat_items.h"
 #include "debug_names.h"   // ((Triforce) the Debug tab's name pages: their lists, and oot_debug_link.h's lines)
@@ -8510,6 +8511,7 @@ void menu_set_gpu_count(int count) {
 }
 
 bool menu_is_open() { return open_now.load(std::memory_order_relaxed); }
+bool menu_ap_open() { return open_now.load(std::memory_order_relaxed) && page == kArchipeliaPage; }   // Archipelia: the test hook's read
 bool menu_backdrop_blurred() { return files_blur.load(std::memory_order_relaxed); }
 int menu_grass_distance() { return __atomic_load_n(&opts.grass_distance, __ATOMIC_RELAXED); }   // (the menu's thread writes it)
 // (the tools off on the Debug tab: flight, the free camera and heart protection put away; -1, heart protection never set, is the
@@ -9069,6 +9071,10 @@ void menu_option_set(int id, int value) {
         }
         return;
     }
+    if (id == HOS_OPT_AP_OPEN) {   // Archipelia: the test hook, opened at the next menu_tick (gpu/vk/archipelia/ap_open.h)
+        ap::open_request(value);
+        return;
+    }
     if (id == HOS_OPT_AP_UP) {   // Archipelia: a byte of a line from the host (gpu/vk/archipelia/ap_channel.h)
         ap::channel_put_up(value);
         return;
@@ -9242,8 +9248,10 @@ int menu_setting(int index, MkwVkSetting* out) {
     bridge_probe_first();
     std::lock_guard<std::recursive_mutex> lk(menu_mu);
     merged_sync();   // (the merged rows from the saved values, as menu_tick has them)
-    for (int i = 0, n = 0; i < kRows; i++)
+    int n = 0;
+    for (int i = 0; i < kRows; i++)
         if (bridge_row(i) && n++ == index) return bridge_fill(i, out), 1;
+    if (n == index) return ap::open_fill(menu_ap_open(), out), 1;   // Archipelia: the test hook's row, after the last
     return 0;
 }
 /// The settings row whose ini key is key, set to value as the menu's Left and Right set it (set_row: cut to its range, a
@@ -9254,6 +9262,10 @@ int menu_setting_set(const char* key, int value, MkwVkSetting* out) {
     bridge_probe_first();
     std::lock_guard<std::recursive_mutex> lk(menu_mu);
     merged_sync();
+    if (ap::open_is_key(key)) {   // Archipelia: the test hook (opened at the next menu_tick)
+        ap::open_request(value);
+        return ap::open_fill(menu_ap_open(), out), 1;
+    }
     int i = 0;
     while (i < kRows && !(bridge_row(i) && !strcmp(ini_key(rows[i]), key))) i++;
     if (i == kRows) return 0;
@@ -10380,6 +10392,25 @@ void menu_tick() {
         if (open_now.load()) refresh_outputs();   // ((Triforce) and the playback devices)
         // ((Triforce) Right Ctrl held as it opens: the tuning bar, draw_tune_bar)
         tune_mode = open_now.load() && mine && (GetAsyncKeyState(VK_RCONTROL) & 0x8000) != 0;
+    }
+    if (const int ap_ask = ap::open_take(); ap_ask >= 0) {   // Archipelia: the test hook (HOS_OPT_AP_OPEN): the menu on our tab, as a user's
+        if (ap_ask == 0) {
+            if (open_now.load() && page == kArchipeliaPage) open_now = false, page = 0, changed = true;
+        } else if (!(open_now.load() && page == kArchipeliaPage)) {
+            if (!open_now.load()) {   // (as the Insert key above opens it)
+                open_now = true, page = 0, listening = 0;
+                auto_pad = pad_last;
+                ui::want_glyphs();
+                opts.pad_layout = detect_pad_layout();
+                menu_ahead();
+                framegen_row_sync();
+                refresh_mics();
+                refresh_outputs();
+            }
+            page = kArchipeliaPage, cur_tab = TAB_SYSTEM;   // (as tab_move chooses the tab)
+            ap_open_page();
+            changed = true;
+        }
     }
     {   // ((Triforce) the tuning bar: Right Ctrl or the gamepad's left face button switches the options page to it and back, over
         // play; gone with the menu. Not while a control waits for its key, nor inside the game's own Options screen)

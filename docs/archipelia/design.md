@@ -193,6 +193,7 @@ with a leading `-`, the named one loses a leading `-` if it has one, and the fil
 Ids (P3 adds to `gpu/vk/vk_api.h`): `HOS_OPT_AP_UP = 600` (host `option_set(600, byte)`, one byte 1..255 of a host
 line), `HOS_OPT_AP_DOWN = 601` (host `option(601)` returns the next renderer byte, 0 none),
 `HOS_OPT_AP_ACTIVE = 602` (host `option(602)`: 1 while a service session wants the host side running).
+`HOS_OPT_AP_OPEN = 603` is a test hook used by hidden runs: `option_set(603, 1)`, or the pipe's `option set archipelia_open 1`, opens Triforce's menu on the Archipelia tab (ap_page_open runs as for a user); `option(603)` is 1 while the menu is open on it.
 
 `host/archipelia/ap_wire.h` (P1 writes first, verbatim; header-only, C99 and C++ both):
 

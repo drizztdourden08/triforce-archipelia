@@ -288,6 +288,10 @@ enum { HOS_FILE_SAVED = 1, HOS_FILE_CURRENT = 2, HOS_FILES_CHOSEN = 256 };
    renderer line, 0 none. HOS_OPT_AP_ACTIVE, option: 1 while a service session wants the host side running. No
    MKWVK_API_VERSION bump (the rule above: the existing option callback) */
 enum { HOS_OPT_AP_UP = 600, HOS_OPT_AP_DOWN = 601, HOS_OPT_AP_ACTIVE = 602 }; // Archipelia
+/* Archipelia: HOS_OPT_AP_OPEN, a test hook for hidden runs: option_set 1 opens Triforce's menu on the Archipelia tab as a user
+   would (its page, ap_page_open), 0 shuts it from there; option: 1 while the menu is open on that tab. The control pipe's
+   `option set archipelia_open 1` is the same (gpu/vk/archipelia/ap_open.h) */
+enum { HOS_OPT_AP_OPEN = 603 }; // Archipelia
 /* ((Triforce) 11-24: the Graphics and Display tabs' feature rows, 240 to 279 theirs. HOS_OPT_SHADOW_RES, option: the
    Graphics tab's Shadow resolution row, the size the sun's shadow cascades are drawn at: 0 the game's own (1600), 1 2200,
    2 3072 (host/oot_shadow.c, read each frame; host/oot_shadow_fit.c keeps the nearest cascade steady at 3072) */
