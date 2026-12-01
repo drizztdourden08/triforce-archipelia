@@ -43,8 +43,7 @@ def write_apworlds(folder):
         manifest = {"game": "OOTRR", "world_version": "1.2.3", "notes": notes}
         with zipfile.ZipFile(folder / (name + ".apworld"), "w", method) as z:
             z.writestr("ootrr/archipelago.json", json.dumps(manifest))
-            z.writestr("ootrr/__init__.py", "# world
-")
+            z.writestr("ootrr/__init__.py", "# world\n")
 
 
 def check(cond, what):

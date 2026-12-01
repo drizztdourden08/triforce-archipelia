@@ -6,6 +6,16 @@
 #define WSWRAP_VERSION 10200
 #define WSWRAP_SEND_EXCEPTIONS
 
+#ifdef _WIN32
+// apclient.hpp calls GetTickCount64 and expects wswrap.hpp to bring in <windows.h>, as the original (asio) one does.
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 #include <chrono>
 #include <functional>
 #include <memory>
