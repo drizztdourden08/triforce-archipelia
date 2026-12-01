@@ -2,7 +2,7 @@
 
 // Archipelia: ported from X:/archipelia-soh soh/soh/Network/Archipelia/Lobby/WorldProof.h (our own code).
 // The apworld is a zip: this reads its <package>/archipelago.json (game, module folder, world version) from the bytes,
-// with zlib only for the one entry. Pure code: no file or network access.
+// inflating the one entry with our own decoder (lobby_inflate.h). Pure code: no file or network access.
 
 #ifdef __cplusplus
 

@@ -3,11 +3,11 @@
 
 #include <algorithm>
 #include <cstdint>
-#include <cstring>
 #include <stdexcept>
 
 #include <nlohmann/json.hpp>
-#include <zlib.h>
+
+#include "lobby_inflate.h"
 
 namespace Archipelia::Lobby {
 
@@ -51,19 +51,8 @@ std::string Inflate(const std::string& z, size_t at, uint32_t method, uint32_t p
     if (method != 8) {
         throw std::runtime_error("The apworld uses an unsupported zip compression.");
     }
-    std::string out(unpacked, '\0');
-    z_stream zs;
-    std::memset(&zs, 0, sizeof(zs));
-    if (inflateInit2(&zs, -MAX_WBITS) != Z_OK) {
-        throw std::runtime_error("Could not start zlib.");
-    }
-    zs.next_in = reinterpret_cast<Bytef*>(const_cast<char*>(z.data() + at));
-    zs.avail_in = packed;
-    zs.next_out = reinterpret_cast<Bytef*>(out.data());
-    zs.avail_out = unpacked;
-    const int rc = inflate(&zs, Z_FINISH);
-    inflateEnd(&zs);
-    if (rc != Z_STREAM_END) {
+    std::string out, error;
+    if (!InflateRaw(reinterpret_cast<const uint8_t*>(z.data() + at), packed, unpacked, &out, &error) || out.size() != unpacked) {
         throw std::runtime_error("The apworld manifest could not be decompressed.");
     }
     return out;

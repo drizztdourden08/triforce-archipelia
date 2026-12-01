@@ -11,10 +11,12 @@ Needs two things from the machine, and says in one line when it lacks one (exit 
     python -I -B tests/test_archipelia_lobby.py [--cc gcc] [--cxx g++]
 """
 import argparse
+import json
 import os
 from pathlib import Path
 import subprocess
 import tempfile
+import zipfile
 
 RUN_ALL_ARGS = ["--cc", "gcc", "--cxx", "g++"]
 
@@ -23,13 +25,26 @@ ARCH = ROOT / "gpu" / "vk" / "archipelia"
 
 SOURCES = [
     "lobby/lobby_messages.cpp", "lobby/lobby_validate.cpp", "lobby/lobby_parse.cpp", "lobby/lobby_parse_probe.cpp",
-    "lobby/lobby_files.cpp", "lobby/lobby_address.cpp",
+    "lobby/lobby_files.cpp", "lobby/lobby_address.cpp", "lobby/lobby_zip.cpp", "lobby/lobby_inflate.cpp",
     "net/base64.cpp", "net/sha256.cpp",
     "options/opt_jscompat.cpp", "options/opt_optioncheck.cpp", "options/opt_optionschema.cpp",
     "options/opt_optionschema_meta.cpp", "options/opt_optionvalues.cpp", "options/opt_playeryaml.cpp",
     "options/opt_playeryaml_import.cpp", "options/opt_yamlemit.cpp", "options/opt_yamlflow.cpp", "options/opt_yamlline.cpp",
     "options/opt_yamlparse.cpp", "options/opt_yamlquoted.cpp", "options/opt_yamlscalar.cpp", "options/opt_ootrr.cpp",
 ]
+
+
+def write_apworlds(folder):
+    """One apworld per zip method, each holding <package>/archipelago.json: stored, deflated, and a few KB of varied text (dynamic Huffman)."""
+    words = ["alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf", "hotel", "india", "juliet", "kilo", "lima"]
+    varied = " ".join(words[(i * i + 3 * i) % len(words)] + str(i % 17) for i in range(900))
+    for name, method, notes in (("stored", zipfile.ZIP_STORED, ""), ("deflated", zipfile.ZIP_DEFLATED, ""),
+                                ("dynamic", zipfile.ZIP_DEFLATED, varied)):
+        manifest = {"game": "OOTRR", "world_version": "1.2.3", "notes": notes}
+        with zipfile.ZipFile(folder / (name + ".apworld"), "w", method) as z:
+            z.writestr("ootrr/archipelago.json", json.dumps(manifest))
+            z.writestr("ootrr/__init__.py", "# world
+")
 
 
 def check(cond, what):
@@ -63,7 +78,8 @@ def main():
         exe = Path(tmp) / ("lobby_test.exe" if os.name == "nt" else "lobby_test")
         run([args.cxx, "-std=c++20", "-O0", "-Wall", "-I", json_dir, "-I", str(ARCH / "lobby"), "-I", str(ARCH / "options"),
              str(ROOT / "tests" / "archipelia" / "lobby_test.cpp")] + [str(ARCH / s) for s in SOURCES] + ["-o", str(exe)])
-        out = run([str(exe), str(Path(protocol) / "fixtures")])
+        write_apworlds(Path(tmp))
+        out = run([str(exe), str(Path(protocol) / "fixtures"), tmp])
         check("lobby_test: ok" in out, "lobby_test did not say ok:\n" + out)
     print("test_archipelia_lobby: ok")
 

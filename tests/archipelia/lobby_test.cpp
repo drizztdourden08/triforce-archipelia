@@ -17,6 +17,7 @@
 #include "../../gpu/vk/archipelia/lobby/lobby_files.h"
 #include "../../gpu/vk/archipelia/lobby/lobby_messages.h"
 #include "../../gpu/vk/archipelia/lobby/lobby_server_messages.h"
+#include "../../gpu/vk/archipelia/lobby/lobby_zip.h"
 #include "../../gpu/vk/archipelia/net/base64.h"
 #include "../../gpu/vk/archipelia/net/sha256.h"
 #include "../../gpu/vk/archipelia/options/opt_ootrr.h"
@@ -209,6 +210,30 @@ static void SmallThings() {
     Check(bad.empty() && !error.empty(), "an empty slot name was accepted");
 }
 
+static std::string ReadAll(const std::filesystem::path& file) {
+    std::ifstream in(file, std::ios::binary);
+    return std::string((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+}
+
+// Zips written by the Python test: a stored entry, a deflated one, and a few KB of varied text (dynamic Huffman).
+static void ZipManifests(const std::filesystem::path& dir) {
+    for (const char* name : {"stored", "deflated", "dynamic"}) {
+        const std::string bytes = ReadAll(dir / (std::string(name) + ".apworld"));
+        L::WorldManifest m;
+        std::string error;
+        const bool ok = L::ReadWorldManifest(bytes, &m, &error);
+        Check(ok, std::string(name) + " apworld: " + error);
+        Check(ok && m.game == "OOTRR" && m.worldVersion == "1.2.3" && m.module == "ootrr", std::string(name) + " manifest fields");
+    }
+    const std::string deflated = ReadAll(dir / "deflated.apworld");
+    L::WorldManifest m;
+    std::string error;
+    Check(!L::ReadWorldManifest(deflated.substr(0, deflated.size() / 2), &m, &error) && !error.empty(), "a cut zip was accepted");
+    std::string damaged = deflated;
+    damaged[damaged.find("archipelago.json") - 1] = 'x'; // the entry is no longer <package>/archipelago.json
+    Check(!L::ReadWorldManifest(damaged, &m, &error), "a zip without the manifest was accepted");
+}
+
 int main(int argc, char** argv) {
     if (argc < 2) {
         std::printf("usage: lobby_test <fixtures-dir>\n");
@@ -219,6 +244,7 @@ int main(int argc, char** argv) {
     FileDownloadFixture(dir);
     FetchRules();
     SmallThings();
+    ZipManifests(argv[2]);
     std::printf(gFails == 0 ? "lobby_test: ok\n" : "lobby_test: %d failed\n", gFails);
     return gFails == 0 ? 0 : 1;
 }
