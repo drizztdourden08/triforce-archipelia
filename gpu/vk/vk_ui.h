@@ -124,6 +124,10 @@ struct Ctx {
     const char* key_apply = "Space";
     const char* apply_icon = nullptr;
     const char* apply_name = "Y";
+    // (Archipelia: the Randomizer page's previous and next section, kPrevSect and kNextSect: on a controller the icon of the Switch
+    // button bound to a free face button, or its name without one)
+    const char* sect_icon[2] = {nullptr, nullptr};
+    const char* sect_name[2] = {"X", "Y"};
 };
 
 /// A place of the game's layout (units from the screen's centre, y up) in pixels
@@ -408,7 +412,7 @@ inline void heading(Ctx& c, ImVec2 a, ImVec2 b, float name_x, const char* title)
 
 // ---- the button prompts: the game's own icons (its External font), or the keys' caps ----
 // ((Triforce) kClear: Del, or Ctx's clear_* on a pad; (11-26) kApply: the options' Apply, Ctx's key_apply and apply_*)
-enum Glyph { kUpDown, kLeftRight, kTabs, kConfirm, kBack, kKey, kClear, kApply };
+enum Glyph { kUpDown, kLeftRight, kTabs, kConfirm, kBack, kKey, kClear, kApply, kPrevSect, kNextSect };   // (Archipelia: the last two)
 struct Prompt {
     Glyph g;
     const char* what;
@@ -434,6 +438,15 @@ inline float glyph(Ctx& c, float my, float x, const Prompt& pr, bool draw) {
     if (pr.g == kClear && (!c.f.glyph || !c.clear_icon)) return key(x, c.clear_name);
     if (pr.g == kApply && !c.pad) return key(x, c.key_apply);   // ((Triforce, 11-26))
     if (pr.g == kApply && (!c.f.glyph || !c.apply_icon)) return key(x, c.apply_name);
+    if (pr.g == kPrevSect || pr.g == kNextSect) {   // (Archipelia: PageUp and PageDown, or a free face button)
+        const int i = pr.g == kNextSect;
+        if (!c.pad) return key(x, i ? "PgDn" : "PgUp");
+        if (!c.f.glyph || !c.sect_icon[i]) return key(x, c.sect_name[i]);
+        const float px = lu(c, 102);
+        const ImVec2 sz = size_of(c.f.glyph, px, c.sect_icon[i]);
+        if (draw) c.d->AddText(c.f.glyph, px, ImVec2(x, my - sz.y * 0.5f + lu(c, 2)), kInk, c.sect_icon[i]);
+        return sz.x;
+    }
     if (!c.pad || !c.f.glyph) {
         if (c.pad) {   // (a controller, and no icon font: the buttons by name)
             switch (pr.g) {
@@ -560,6 +573,7 @@ inline float banner_height(const Ctx& c) { return lu(c, 200); }
 /// nine parts over the window's height. inner (inside the game's own Options screen, whose column is the same, under it):
 /// only the texture's opaque middle, texels 60 to 1380 of its 1440 each way, which covers the game's own list under our rows
 /// and leaves its column's soft edges single, the game's own: drawn whole, those edges would be darkened twice
+constexpr float kColumnOpaque0 = 60.0f / 1440, kColumnOpaque1 = 1380.0f / 1440;   // (the texture's opaque middle, as a share of its width)
 inline void column_bg(Ctx& c, float x0, float x1, bool inner = false) {
     const Art* t = skin("SystemBg_05");
     if (!t) {
@@ -569,7 +583,7 @@ inline void column_bg(Ctx& c, float x0, float x1, bool inner = false) {
     const float top = at(c, 0, 1240 + 2500).y, bottom = at(c, 0, 1240 - 2500).y, cut = lu(c, 20);
     ImVec2 clip0(x0 + cut, 0), clip1(x1 - cut, c.h);
     if (inner) {
-        const float in0 = 60.0f / 1440, in1 = 1380.0f / 1440;
+        const float in0 = kColumnOpaque0, in1 = kColumnOpaque1;
         clip0.x = x0 + (x1 - x0) * in0, clip1.x = x0 + (x1 - x0) * in1;
         clip1.y = std::min(c.h, top + (bottom - top) * in1);
     }

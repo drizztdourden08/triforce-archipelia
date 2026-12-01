@@ -53,6 +53,7 @@ Archipelia.
 | `rando_service.{h,cpp}` | worker thread, view under a mutex, set_value, apply_preset, import_string, player_options() {preset, string, ready, error} |
 | `rando_page.{h,cpp}` | input and focus (sidebar or settings) |
 | `rando_rows.cpp` | the rows of a page, value texts |
+| `rando_layout.{h,cpp}` | the bounds: the backdrop, sidebar, pane, scroll bar (one set) |
 | `rando_page_draw.cpp` | drawing |
 | `../ap_row_draw.{h,cpp}` | `draw_row` moved out of `ap_page_draw.cpp`, shared by both pages |
 
@@ -87,3 +88,30 @@ Deviations: the page types (`Setting`, `Preset`, `Option`...) moved to `ap::rand
 the core hands them at join). The plain Archipelago server path sends no options (it uses a `.apootrr` patch), so nothing changed
 there. The Server-mode player YAML export in the decision list does not exist yet and was not added. If the dump cannot be read the
 tab stays empty and the join is refused with the reason (logged); there is no retry until the game restarts.
+
+## Layout rules (I-47)
+
+- One set of bounds, `rando_layout.cpp` `bounds()`, serves the page and the menu's backdrop (`backdrop()`, called from
+  `draw_menu` in `vk_menu.cpp`). The backdrop is the dark column, -1850..1850 units about the middle, clamped to the window. The
+  column texture's soft edges (`ui::kColumnOpaque0`) are not opaque, so the content starts after them plus 90 units of padding
+  (the boxes' soft rim reaches 82 units past them) on both sides. Inside: the sidebar (20% of the width), a gap, the pane, a
+  22-unit scroll bar strip. All in the menu's column, so wide or narrow output, ultrawide menu sides on or off, give the same fit.
+- Sidebar captions ("Randomizer", "Gameplay") have their own 84-unit line above their entries. Too tall for the height: the
+  sidebar scrolls, keeping the chosen entry whole, and the first entry shown gets its caption.
+- The tip box clips its text; rows ellipsize their labels and values (`fit_text`); the warning grows to its text.
+- The pane scrolls with the cursor so the cursor row and its section header are both shown. Scrolled past a header, the header of
+  the section holding the first row shown is pinned at the top. A scroll bar (thumb = the share shown) is drawn at the pane's
+  right when the list is longer than the view. The page draws no title of its own.
+
+## Controls (I-47)
+
+| Input | Pane | Sidebar |
+|---|---|---|
+| Up / Down | next line the cursor can rest on; off the last line goes to the first line of the next sidebar page, off the first to the last line of the previous page; no wrap (the sidebar follows) | previous / next page (wraps) |
+| Left / Right | change the value (Left leaves to the sidebar on a line that steps nothing) | Right enters the pane |
+| Prev / next section | PageUp / PageDown, or the two face buttons that are neither Confirm nor Back (X and Y with A and B as usual): next section's first line; previous goes to the top of the current section, then the previous section, across pages | none |
+| Back | the sidebar | leaves the tab |
+| L / R, triggers | main tabs (unchanged) | main tabs |
+
+The prompt bar shows the section buttons with their icons (`ui::kPrevSect`, `kNextSect`; `Ctx::sect_icon`, set in `ui_ctx`
+from `pad_sect`, chosen in `menu_tick`). `ap::Input` carries `sect_prev` and `sect_next`.
