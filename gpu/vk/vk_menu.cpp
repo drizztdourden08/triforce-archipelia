@@ -8046,6 +8046,7 @@ bool renodx_chosen() {
 // ((Triforce, 11-22, the performance audit's PRESENT-46) menu_init found no options file: a first start, menu_first_start)
 static bool first_start_no_file = false;
 
+static void ap_boot();   // Archipelia: defined with ap_open_page
 void menu_init() {
     static bool done;
     if (done) return;
@@ -8225,6 +8226,7 @@ void menu_init() {
     merged_sync();   // ((Triforce, options_version 7) the merged rows from what was read)
     restart_init();   // (what this run started with: the rows that take a restart differ from it once changed)
     apply_init();     // ((Triforce, 11-26) and what runs of the rows taken at Apply: the file's choice, the switches over it)
+    ap_boot();        // Archipelia: the service, when a reconnect after a restart is pending
 }
 
 namespace {
@@ -8667,7 +8669,7 @@ std::string ap_take_typed() {   // (the characters typed since the last call, as
     for (const int cp : typed) utf8_add(out, cp);
     return out;
 }
-void ap_open_page() {
+static const ap::MenuHost& ap_menu_host() {
     static const ap::MenuHost menu_host = [] {
         ap::MenuHost h;
         h.keyboard_draw = ap_keyboard_draw, h.keyboard_key = menu_keyboard_key, h.take_typed = ap_take_typed;
@@ -8676,8 +8678,17 @@ void ap_open_page() {
         h.game_folder = mods::game_folder_path(), h.mods_folder = mods::mods_folder();
         return h;
     }();
-    ap::page_set_host(&menu_host);
+    return menu_host;
+}
+void ap_open_page() {
+    ap::page_set_host(&ap_menu_host());
     ap::page_open();
+}
+/// Archipelia: at game start the service runs when a restart after "Build the seed" left its marker, so it reconnects
+/// without the menu being opened on the tab
+static void ap_boot() {
+    ap::page_set_host(&ap_menu_host());
+    ap::page_boot();
 }
 /// ((Triforce, 11-25) the owner's "They should be using the title screen's SFX instead of the in-game Menu SFX", each a sound
 /// that can be set by itself) The sound of a step back out of the Mods screen: back to the pause menu's System list it is that

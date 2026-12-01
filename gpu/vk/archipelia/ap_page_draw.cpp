@@ -69,6 +69,8 @@ void page_draw(ui::Ctx& c) {
     const bool unavailable = !available() || !page_started();
     if (unavailable) {
         ui::text_mid_centre(c, c.f.body, ui::lu(c, 54 * ui::kType), (x0 + x1) * 0.5f, top + 60 * sc, ui::kSoft, "Archipelia is not available yet");
+    } else if (s.loading) {
+        ui::text_mid_centre(c, c.f.body, ui::lu(c, 54 * ui::kType), (x0 + x1) * 0.5f, top + 60 * sc, ui::kSoft, "Loading");
     } else {
         const float rh = ui::lu(c, 124), gap = 8 * sc;
         const int visible = std::max(1, (int)((bottom - top) / (rh + gap))), n = (int)s.rows.size();

@@ -37,7 +37,7 @@ void Core::init() {
     if (lobby_) lobby_->configure(st_, paths_.seats_json.string(), paths_.patches.string());
     set_stage(Stage::Options, "Not connected");
     std::error_code ec;
-    fs::path resume = paths_.root / "resume.txt";
+    const fs::path& resume = paths_.resume;
     if (fs::exists(resume, ec)) {       // a build ended with a restart: connect again with the saved settings
         fs::remove(resume, ec);
         if (st_.auto_connect) {
@@ -45,6 +45,7 @@ void Core::init() {
             else if (st_.mode == Mode::Lobby && !st_.lobby_url.empty()) join(st_.lobby_url);
         }
     }
+    v_.loaded = true;
 }
 
 void Core::set_settings(const ApSettings& s) {
@@ -88,7 +89,7 @@ void Core::pump_build() {
     v_.build_log = build_.log().size() > 30000 ? build_.log().substr(build_.log().size() - 30000) : build_.log();
     building_ = false;
     if (!build_.ok()) { fail(build_.error()); return; }
-    write_text_atomic(paths_.root / "resume.txt", "1\n");
+    write_text_atomic(paths_.resume, "1\n");
     set_stage(Stage::Restart, "The seed is built. Restart the game to load it.");
 }
 

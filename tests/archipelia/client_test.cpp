@@ -149,7 +149,8 @@ static void misc() {
     e.code = "rate-limited"; e.retry_after = 7;
     CHECK(lobby_error_text(e).find("Wait 7 seconds") != std::string::npos);
     auto a = build_args("p.apootrr", "G", "M", "abc");
-    CHECK(a.size() == 7 && a[0] == "ap-build" && a[4] == "~Archipelia abc" && a[5] == "--host" && a[6] == "nx2navi");
+    CHECK(a.size() == 7 && a[0] == "ap-build" && a[4] == "Archipelia abc" && a[5] == "--host" && a[6] == "nx2navi");
+    CHECK_EQ(mod_folder_name("abc"), std::string("~Archipelia abc"));
     HintNames n{[](int p) { return "P" + std::to_string(p); }, [](int64_t i, int) { return "It" + std::to_string(i); },
                 [](int64_t l, int) { return "Lo" + std::to_string(l); }};
     auto h = parse_hints(nlohmann::json::parse(R"([{"receiving_player":1,"finding_player":2,"location":5,"item":9,"found":true,"entrance":"E"}])"), n);

@@ -18,9 +18,10 @@ struct ApView {
     std::vector<HintRow> hints; std::vector<LobbyRow> lobbies;
     std::vector<std::string> patches, presets;                  // Server mode .apootrr names; preset ids
     std::string build_log; bool approval_needed = false;
+    bool loaded = false;                                        // Core::init ran: settings.ini is read, settings() is true
 };
 bool available();                              // false on Linux and when ARCHIPELIA_OOTRR_EXE is unset
-void start(const std::string& game_folder, const std::string& mods_folder);   // once, from ap_page_open
+void start(const std::string& game_folder, const std::string& mods_folder);   // once, from ap_page_boot (a reconnect is pending) or ap_page_open
 void stop();                                   // DLL unload
 ApView view();                                 // copy under the service mutex
 std::vector<std::string> take_notices();

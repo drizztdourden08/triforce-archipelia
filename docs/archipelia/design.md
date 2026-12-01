@@ -287,7 +287,7 @@ struct ApView {
     std::string build_log; bool approval_needed = false;
 };
 bool available();                              // false on Linux and when ARCHIPELIA_OOTRR_EXE is unset
-void start(const std::string& game_folder, const std::string& mods_folder);   // once, from ap_page_open
+void start(const std::string& game_folder, const std::string& mods_folder);   // once, from ap_page_boot (a reconnect is pending) or ap_page_open
 void stop();                                   // DLL unload
 ApView view();                                 // copy under the service mutex
 std::vector<std::string> take_notices();
@@ -326,8 +326,8 @@ Commands post to the service thread's queue and return at once. The service thre
   typed characters). `settings.ini` keys: `mode, server, slot, lobby_url, preset, settings_string, deathlink,
   auto_connect` (password never written). `seats.json`: the lobby seats as our SoH code keeps them.
 - **Seed build** (`ap_build`): `CreateProcessW` without a window, the exe from env `ARCHIPELIA_OOTRR_EXE`, args
-  `ap-build "<patch>" "<game>/romfs" "<mods folder>" "~Archipelia <seed_key>" --host nx2navi`, stdout/stderr to
-  `build_log` and the host log. Exit 0: write `next-mod.txt`, stage Restart; the page offers Restart (host callback).
+  `ap-build "<patch>" "<game>/romfs" "<mods folder>" "Archipelia <seed_key>" --host nx2navi` (OOTRR refuses a "~" in the name), stdout/stderr to
+  `build_log` and the host log. Exit 0: rename the folder to `~Archipelia <seed_key>` (replacing an old one), write `next-mod.txt`, stage Restart; the page offers Restart (host callback).
   After restart, `auto_connect` with the saved settings and seat reconnects.
 - **Transport** (`net/`): `ws_conn` loads `winhttp.dll` at run time as `vk_mods.cpp` does; Schannel with the system
   store; `pin_sha256` for lobby hosts that use a self-signed certificate, TOFU through a callback the page answers.
@@ -357,6 +357,7 @@ struct MenuHost {
 };
 struct Input { const bool* press; bool tab_left, tab_right, mouse, moved; int mx, my; }; // press as mods_tick's
 void page_set_host(const MenuHost* h);   // once, at menu init
+void page_boot();                         // game start (menu_init): starts the service when resume.txt is there
 void page_open();                         // tab chosen: starts the service if needed
 bool page_tick(const Input& in);          // true when something changed (redraw)
 void page_draw(ui::Ctx& c);
