@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 AP = ROOT / "gpu" / "vk" / "archipelia"
 
 SOURCES = ["ap_records.cpp", "ap_slotdata.cpp", "ap_bridge.cpp", "ap_settings.cpp", "ap_errors.cpp", "ap_hints.cpp",
-           "ap_build.cpp", "ap_proc.cpp", "net/sha256.cpp", "net/base64.cpp"]
+           "ap_build.cpp", "ap_proc.cpp", "ap_presets.cpp", "net/sha256.cpp", "net/base64.cpp"]
 
 
 def check(cond, what):
