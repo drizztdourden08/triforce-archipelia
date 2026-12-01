@@ -36,7 +36,6 @@ public:
     // "<address>/<CODE>" of the seat saved by an earlier run (what a restart rejoins); empty when none, or when the seat
     // was joined by a token and has no code to rejoin by
     virtual std::string saved_seat() { return std::string(); }
-    virtual void ready(bool on) = 0;
     virtual void leave() = 0;
     virtual LobbyReport report() const = 0;
     virtual std::optional<LobbyStarted> take_started() = 0;

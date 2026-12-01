@@ -564,13 +564,17 @@ static int env_line_allowed(const char *name, const char *value) {
 }
 /* (Kaeporalia) one line of any length (a settings string or a path is longer than a fixed buffer, and a cut line is a wrong
    value without a word): *buf grows as needed. Returns the length read, or -1 at the end of the file or when memory is out */
-static long env_read_line(FILE *f, char **buf, size_t *cap) {
+static long env_read_line(FILE *f, char **buf, size_t *cap, const char *path) {
     size_t n = 0;
     for (;;) {
         if (n + 2 > *cap) {
             size_t c = *cap ? *cap * 2 : 1024;
             char *b = (char *)realloc(*buf, c);
-            if (!b) return -1;
+            if (!b) {
+                fprintf(stderr, "env: %s: out of memory reading a line, the rest of the file is not read
+", path);
+                return -1;
+            }
             *buf = b, *cap = c;
         }
         if (!fgets(*buf + n, (int)(*cap - n), f)) return n ? (long)n : -1;
@@ -594,7 +598,7 @@ static void load_hookshot_env(void) {
     int set_n = 0;
     char *line = NULL;
     size_t line_cap = 0;
-    while (env_read_line(f, &line, &line_cap) >= 0) {
+    while (env_read_line(f, &line, &line_cap, path) >= 0) {
         char *s = line;
         if ((unsigned char)s[0] == 0xEF && (unsigned char)s[1] == 0xBB && (unsigned char)s[2] == 0xBF) s += 3;   /* (Notepad's BOM) */
         while (*s == ' ' || *s == 9) s++;

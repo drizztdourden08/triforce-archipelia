@@ -6,8 +6,7 @@
 // address is then settings.lobby_url) or as "<address>/<CODE>".
 // TLS trust: the transport trusts a certificate on first use and pins its fingerprint for the process (lobby_mode),
 // a changed one is refused (tls-certificate-rejected); the service has no TLS question to answer.
-// ready(): the session sends `ready` by itself once every own slot is ok; ready(false) is not supported by the lobby
-// client and is ignored.
+// Ready: the session sends `ready` by itself once every own slot is ok; the port has no ready call.
 #include "../ap_lobby_port.h"
 
 #include <algorithm>
@@ -166,7 +165,6 @@ public:
         return seat.address + "/" + seat.code;
     }
 
-    void ready(bool) override {} // the session sends ready itself (see the top of the file)
 
     void leave() override {
         if (joined_) {

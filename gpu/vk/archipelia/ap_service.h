@@ -26,7 +26,7 @@ void stop();                                   // DLL unload
 ApView view();                                 // copy under the service mutex
 std::vector<std::string> take_notices();
 ApSettings settings(); void set_settings(const ApSettings& s);   // saved to settings.ini
-void browse(bool on); void join(const std::string& url_or_code); void ready(bool on); void leave();
+void browse(bool on); void join(const std::string& url_or_code); void leave();
 void pick_patch(const std::string& name); void connect(); void disconnect();
 void build(); void link(bool keep); void say(const std::string& text);
 void pause(bool on); void skip(const std::string& record_key, bool on); void deathlink(bool on);

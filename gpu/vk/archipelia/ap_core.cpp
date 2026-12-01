@@ -171,7 +171,6 @@ void Core::join(const std::string& u) {
     lobby_active_ = true, join_waiting_ = true, join_target_ = u;
     try_join();
 }
-void Core::ready(bool on) { if (lobby_) lobby_->ready(on); }
 void Core::leave() { if (lobby_) lobby_->leave(); lobby_active_ = false, join_waiting_ = false; disconnect(); }
 void Core::pick_patch(const std::string& name) { picked_patch_ = name; }
 

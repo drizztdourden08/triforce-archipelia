@@ -95,7 +95,6 @@ void set_settings(const ApSettings& s) {
 
 void browse(bool on) { post([on](Core& c) { c.browse(on); }); }
 void join(const std::string& u) { post([u](Core& c) { c.join(u); }); }
-void ready(bool on) { post([on](Core& c) { c.ready(on); }); }
 void leave() { post([](Core& c) { c.leave(); }); }
 void pick_patch(const std::string& n) { post([n](Core& c) { c.pick_patch(n); }); }
 void connect() { post([](Core& c) { c.connect(); }); }
