@@ -9,9 +9,11 @@ same as our SoH fork. The owner asked for the whole thing to be built unattended
 
 - **Base:** a fork of the Triforce Project (`https://git.triforceproject.com/triforce/source`,
   GPL-3.0-or-later). Formerly NX2navi.
-- **Randomizer:** built into the port. Kaepora (C++, SoH-derived logic) and OotrR (Python, has
-  `oot_remake.apworld` and a memory client) are inspirations, not bases. Triforce already
-  runs OOTRR, so start from that integration.
+- **Randomizer:** Triforce already runs OOTRR (`ootrando/ootrr`, GPL-3.0) for single-player
+  seeds; we keep it and do not build a second randomizer (owner, 2026-11-30). Kaeporalia's
+  changes are only what Archipelago and Archipelia need: runtime hooks, the client, the
+  apworld and its repository, and the Archipelia entry. Kaepora and Mozencaz/OotrR are
+  references for tables, addresses and client behaviour.
 - **Multiworld:** Archipelago and Archipelia both. Support what the SoH fork supports
   (`X:/archipelia-soh`), the way it does it.
 - **Repo:** `drizztdourden08/kaeporalia` on GitHub, public. The fork carries Triforce's
@@ -42,11 +44,11 @@ Output: `docs/phase0-findings.md`, plus the SoH parity checklist as board items.
 - A hidden build and smoke test script: build from the owner's dump, boot hidden, and log
   that the game reached the title screen.
 
-## Phase 2: randomizer in the port
+## Phase 2: multiworld hooks on top of OOTRR
 
-- Extend the built-in randomizer, taking ideas from Kaepora and OotrR: settings in the
-  in-game Options, seed generation, spoiler, and one item and location table that the
-  apworld shares.
+- Keep Triforce's OOTRR integration for single-player. Add only what multiworld needs: a
+  seed built from an AP slot (OOTRR settings plus remote-item placeholders), one item and
+  location id table shared with the apworld, and the options the SoH fork exposes.
 - Item give and location-check hooks in host code, tested with a debug seed.
 
 ## Phase 3: Archipelago
