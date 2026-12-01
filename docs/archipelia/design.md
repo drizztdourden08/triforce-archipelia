@@ -1,0 +1,465 @@
+# Triforce Archipelia: build design
+
+Status: design for P1 to P4, 2026-11-30. Builds on `docs/phase0/mod-vs-fork.md` section 5 (the agreed shape) and
+`docs/phase0/soh-parity.md` (the checklist). OOTRR is used untouched: its mod gives the in-game mailbox, its `ap-build`
+builds the seed, its apworld generates. We add the client that OOTRR's Python client is, inside the port: the game-side
+half in the host (C, game thread), the network half in the renderer DLL (C++, one service thread), and a menu tab.
+
+Rules for every package: our files live in `host/archipelia/`, `gpu/vk/archipelia/`, `third_party/<lib>/`,
+`tests/archipelia/`; every edit to a Triforce file carries `// Archipelia` (or `/* Archipelia */` in C, `# Archipelia`
+in Python, `// Archipelia` in C#). One concern per file, about 200 lines at most. Basenames are unique across the
+tree (build.py names objects `host_<basename>.o` / `vk_<basename>.o`). Pure-logic files include no `<windows.h>` so
+the tests build them with gcc/g++. No game data anywhere. Code from `X:/archipelia-soh` is taken only from
+`soh/soh/Network/Archipelia/` and only after `git log --follow --format=%an <file>` shows our commits alone; nothing
+from `soh/soh/Network/Archipelago/` (community client, no licence) and nothing from the SoH base.
+
+## 1. File tree
+
+```
+host/archipelia/
+  oot_gamedata.h        P1  the game-data helpers of hos_main.c, made visible (section 2a)
+  ap_wire.h             P1  the line grammar of the host<->renderer channel, header-only C (section 2b)
+  ap_gamedata.h         P1  ApGameData: the game-access table the logic uses (real or fake)
+  ap_gamedata_oot.c     P1  ApGameData on the real game (oot_gamedata.h, collected-object table)
+  ap_link.h/.c          P1  hos_archipelia_tick / hos_archipelia_start; reads and writes the channel bytes
+  ap_session.h/.c       P1  one connected seed: seed state, dispatch of down lines, up lines out
+  ap_watch.h/.c         P1  location watch list, two-read confirmation, C lines
+  ap_deliver.h/.c       P1  the Deliverer (records, retry, set-aside, quiet group, stuck nudge, Busy cut-off)
+  ap_deathlink.h/.c     P1  Life to 0 out (Y), kill in (K -> k)
+  ap_roomfile.h/.c      P1  the per-save state file
+  ap_modswitch.h/.c     P1  apply <game>/archipelia/next-mod.txt before mods are indexed
+gpu/vk/archipelia/
+  ap_channel.h/.cpp     P3  byte queues both ways, line assembly (thread-safe)
+  ap_page.h             P3  the menu hand-off (section 2d)
+  ap_page.cpp           P3  page state, tick and draw dispatch per screen
+  ap_screen_options.cpp P3  wizard: options (mode, server/lobby, slot, password, preset, settings string, DeathLink)
+  ap_screen_join.cpp    P3  wizard: lobby browser / join code / host approval / ready
+  ap_screen_seed.cpp    P3  wizard: patch pick (Server mode), build progress, restart prompt
+  ap_screen_play.cpp    P3  playing: status, console, hints (read only), pause/skip/link buttons
+  ap_notice.cpp         P3  received/sent toast, drawn beside the achievement notice
+  ap_text.h/.cpp        P3  page strings (English; keys for vk_menu_i18n later)
+  ap_service.h          P2  the service API the menu uses (section 2c)
+  ap_service.cpp        P2  the service thread: owns everything below, publishes ApView
+  ap_settings.h/.cpp    P2  settings.ini and seats.json read/write
+  ap_paths.h/.cpp       P2  <game>/archipelia/{settings.ini,seats.json,patches/,rooms/,next-mod.txt}, ootrr exe
+  ap_records.h/.cpp     P2  record_key (sha256, 12 hex) and received_entries, ported from OOTRR client.py
+  ap_slotdata.h/.cpp    P2  slot_data parse (seed_key, detect, ids, spare, quiet, app) and validation
+  ap_bridge.h/.cpp      P2  APClient events <-> wire lines (S/L/E/D/A/R/K/P/Z/G/N/X out, H/C/W/T/B/M/Y/k/I in)
+  ap_client.h/.cpp      P2  APClient wrapper: connect, items, checks, goal, DeathLink tags, hints, data package
+  ap_datapackage.h/.cpp P2  data package cache (port of our ApDataPackageStore)
+  ap_build.h/.cpp       P2  runs `ootrr ap-build`, captures output, writes next-mod.txt
+  ap_errors.h/.cpp      P2  error texts (port of our ErrorTexts)
+  net/ws_conn.h/.cpp    P2  WinHTTP WebSocket (Schannel, system CA store, optional SHA-256 pin, TOFU callback)
+  net/wswrap.hpp        P2  wswrap::WS for apclientpp on top of ws_conn (WSWRAP_VERSION 10200)
+  net/sha256.h/.cpp     P2  BCrypt SHA-256
+  net/base64.h/.cpp     P2  base64 decode/encode
+  lobby/lobby_*.h/.cpp  P2  port of our Lobby/* (Session, SessionMessages, SessionUploads, Messages, Parse,
+                            Transport, Uploads, Seat, WorldProof, Probe, Browser, Beacon, Discovery, Client, Mode)
+                            renamed lobby_<lowercase>.*, plus lobby_files.h/.cpp (file.get / file.chunk / file.done)
+  options/opt_*.h/.cpp  P2  port of our Options/* (OptionSchema, OptionCheck, OptionValues, PlayerYaml, YamlEmit,
+                            YamlFlow, YamlParse, YamlScalar, JsCompat) renamed opt_<lowercase>.*
+third_party/
+  apclientpp/apclient.hpp, LICENSE           P4  MIT, commit 7f33a3849887983378258c2fe8fc3887f687c430
+  nlohmann/include/nlohmann/json.hpp, LICENSE.MIT  P4  MIT, release v3.11.3 single header
+  ARCHIPELIA_NOTICES.txt                     P4  notices for the two above plus credits (OOTRR, Kaepora, SoH lobby code)
+tests/
+  test_archipelia_host.py, test_archipelia_wire.py, test_archipelia_client.py, test_archipelia_lobby.py  (drivers)
+  archipelia/fake_gamedata.h/.c   P1  ApGameData over an in-memory table, a fake clock
+  archipelia/host_logic_test.c    P1  watch, deliver, deathlink, roomfile, session
+  archipelia/wire_test.c, wire_test.cpp   P1  the same vectors through C and C++
+  archipelia/client_test.cpp      P2  records, slotdata, bridge (fake APClient events), options/YAML
+  archipelia/lobby_test.cpp       P2  lobby session against lobby-protocol fixtures; lobby_files
+  archipelia/ap_server_smoke.py   P2  manual: local Archipelago server + the client test binary (not in run_all)
+```
+
+Edits to Triforce files (each line or block marked `// Archipelia`):
+
+| File | Edit | Pkg |
+|---|---|---|
+| `host/hos_main.c` | drop `static` on `oot_singleton`, `oot_murmur3`, `oot_gd_int`, `oot_gd_bool`, `oot_gd_set`, `oot_gamedata_bool`; `#include "archipelia/oot_gamedata.h"`; in `oot_update_player_cheats` after `oot_achievements_tick(c, now);` add `hos_archipelia_tick(c, now);`; before `hos_mods_init(image);` add `hos_archipelia_start(image);` | P1 |
+| `gpu/vk/vk_api.h` | `enum { HOS_OPT_AP_UP = 600, HOS_OPT_AP_DOWN = 601, HOS_OPT_AP_ACTIVE = 602 };` (no MKWVK_API_VERSION bump, rule at line 138) | P3 |
+| `gpu/vk/vk_replay.cpp` | in `option(id)`: `if (id == HOS_OPT_AP_DOWN) return ap::channel_take_down(); if (id == HOS_OPT_AP_ACTIVE) return ap::channel_active();` | P3 |
+| `gpu/vk/vk_menu.cpp` | `menu_option_set`: `if (id == HOS_OPT_AP_UP) { ap::channel_put_up(value); return; }`; tab entry `kArchipeliaTab = 97` and page `kArchipeliaPage = 12`; draw_tabs `entry[TAB_COUNT+3]`, entry after the last regular tab and before Debug; nav (around 9308/9317) and hits (9451/10649) know the entry; page tick/draw hand-off beside `mods_tick` (10619); `ap_notice_draw` beside `draw_ach_notice`; `mods_keyboard` split into `menu_keyboard_draw/menu_keyboard_key` with parameters (Mods keeps its behaviour); `menu_text_wanted()` also true while `ap_page_text_wanted()`; fill `ApMenuHost`; existing tab tests updated | P3 |
+| `gpu/vk/vk_menu_i18n.cpp`, `vk_menu_keys.h` | tab name "Archipelia"; nothing new in keys unless the tab needs a label key | P3 |
+| `gpu/vk/vk_menu.h` | nothing (ap_page.h is the interface) | - |
+| `nx2/build.py` | section 3 | P4 |
+| `launcher/Logic/Randomizer/Ootrr.cs` | the pin (P4) | P4 |
+| `launcher/Logic/Game.cs` | `Play`: env `ARCHIPELIA_OOTRR_EXE=<full path of the pinned ootrr exe>` beside `HOS_LOG_FILE` | P4 |
+
+`host/hos_update.c` (our release feed) is the release item, not in these packages.
+
+## 2. Interfaces
+
+### 2a. Host game I/O (P1)
+
+`host/archipelia/oot_gamedata.h` (P1 writes it first, verbatim):
+
+```c
+/* Archipelia: game-data helpers defined in host/hos_main.c */
+#pragma once
+#include <stdint.h>
+#include "../hos.h"
+#ifndef OOT_GAMEDATA_SLOT
+#define OOT_GAMEDATA_SLOT 0x84c9e180ULL
+#define OOT_EVENTMGR_SLOT 0x84c9e090ULL
+#endif
+uint64_t oot_singleton(Ctx *c, uint64_t slot);            /* 0 when not loaded */
+uint32_t oot_murmur3(const char *text);                    /* == OOTRR murmur3_32(name, 0) */
+uint64_t oot_gd_bool(Ctx *c, uint64_t mgr, uint32_t hash); /* entry address (24 bytes, value byte at +22), 0 none */
+uint64_t oot_gd_int(Ctx *c, uint64_t mgr, uint32_t hash);  /* entry address (0x28 bytes, value u32 at +0x1c), 0 none */
+int oot_gd_set(Ctx *c, uint64_t mgr, uint32_t hash, uint32_t value, int is_bool); /* game's setter; 1 called */
+int oot_gamedata_bool(Ctx *c, uint32_t hash, int *value);
+struct ApGameData;
+void ap_gamedata_oot(Ctx *c, struct ApGameData *out);     /* ap_gamedata_oot.c: the real table for this tick */
+```
+
+`host/archipelia/ap_gamedata.h`:
+
+```c
+#pragma once
+#include <stdint.h>
+typedef struct ApGameData {
+    void *self;
+    int (*ready)(void *self);                          /* 1: GameDataMgr loaded and Sequence_IsLoadingBanc false */
+    int (*get_bool)(void *self, uint32_t hash);        /* 1, 0, -1 no such flag */
+    int (*set_bool)(void *self, uint32_t hash, int v); /* 1 when the game's setter ran */
+    int64_t (*get_int)(void *self, uint32_t hash);     /* value, INT64_MIN no such Int */
+    int (*set_int)(void *self, uint32_t hash, int32_t v);
+    int (*collected)(void *self, uint64_t object_key); /* 1, 0, -1 table unreadable */
+    int (*event_playing)(void *self);                  /* EventMgr +104 non-zero */
+} ApGameData;
+#define AP_HASH_LIFE 0x31ab5580u
+#define AP_HASH_LOADING_BANC 0xef2b60c2u
+```
+
+`ap_gamedata_oot.c`: collected table at `mgr + 0xc58` (OOTRR's GDM+0xdc0 minus 0x168; unverified): u32 count at +0,
+u64 pointer at +8 (as OOTRR's gdm.rs reads it), entries 16 bytes {u64 key, u64 flags}, collected = `flags & 0x100000000`.
+Any out-of-range count (> 1<<20) or null pointer returns -1 and logs once. Object keys arrive as decimal u64 strings.
+
+`host/archipelia/ap_link.h`:
+
+```c
+#pragma once
+#include <stdint.h>
+#include "../hos.h"
+void hos_archipelia_tick(Ctx *c, int64_t now_ns); /* game thread, under Link's update */
+void hos_archipelia_start(const char *image_path); /* before hos_mods_init: ap_modswitch */
+```
+
+Tick, in order: `rx_option(HOS_OPT_AP_ACTIVE, 0)` 0 means return at once; read down bytes (`rx_option(HOS_OPT_AP_DOWN,0)`,
+stop at 0 or 16384 bytes this tick, lines at most `AP_WIRE_LINE_MAX`, longer lines dropped with an `I` line); dispatch
+whole lines to `ap_session`; then, when `ready`, run watch (every 500 ms), deliver, deathlink; then write queued up
+bytes with `rx_option_set(HOS_OPT_AP_UP, byte)`. Names the host builds: `OOTRR.AP.Recv.<k>`, `.Got.<k>`, `.Open.<k>`,
+`OOTRR.AP.Pending`, `OOTRR.AP.Busy`, `OOTRR.Seed.<seed_key>`, `OOTRR.Goal.<seed_key>`, hashed with `oot_murmur3`.
+
+Logic ported from OOTRR `client.py` (constants in seconds: POLL 1.0 for deliver, RETRY 8, NUDGE 2, TRIES 5, ASIDE 60,
+CUT_OFF 120, CONFIRM 10, CRASHES 2):
+
+- **Watch**: each location has flag hashes and object keys; found when any flag is true or any key collected, on two
+  reads in a row. A found location goes into `unsent` and up as `C`; `A` removes it. Dropped flags (the client drops
+  them before sending `L`): prefixes `HavePlayedGetEvent.`, `IsGet_SmallKey_GerudoFortress.`, `IsGoldSkullDead.`, and
+  flags shared by more than one location.
+- **Deliver**: when Got turns true, the record's tries reset and `T` goes up. Nothing asked while Pending. A record
+  with Recv already set is nudged (Open again) after NUDGE. Otherwise the first record with Got false is asked
+  (Recv true, Open true), retried every RETRY; after TRIES it is set aside for ASIDE. Asking a quiet record also asks
+  every other quiet record not yet got. Busy set past CUT_OFF: write Got false, Open false, Busy false (that order),
+  `B` up. A Recv flag that does not exist goes up as `M` and the record is skipped. `P 1` pauses, `Z`/`G` skip/unskip.
+- **Goal**: `OOTRR.Goal.<seed_key>` true goes up as `W` until the roomfile's `goal_due` is cleared by `A 0` (see 2b).
+- **DeathLink out**: Life (Int) falling from >0 to 0 sends `Y` once per death. **In**: `K` sets Life to 0 through
+  `set_int` when no event plays and not loading; after 30 s without a chance, dropped; answers `k 1|0|2` (2: already 0).
+- **Seed state**: `get_bool(Seed)` -1 `nomod`, 0 `unlinked`, 1 `linked`; sent as `H` on every change. `N keep` sets Got
+  on every known record, then Seed true; `N fresh` sets Seed true.
+
+Room file (`ap_roomfile`): `<save dir>/archipelia-<seed_key>.txt` from `hos_save_files_dir(&first)`; when that returns
+NULL, `hos_game_path_a("archipelia/rooms/<seed_key>.txt")`. Text, one key per line, written to `.tmp` then renamed:
+`version 1`, `unsent <id>,<id>...`, `goal_due 0|1`, `paused 0|1`, `skipped <key>,<key>...`, `crashes <n>`,
+`delivering <key>|-`. A `delivering` key found at start counts a crash for that record; CRASHES reached skips it
+(`I` line says so).
+
+```c
+typedef struct ApRoomFile { int goal_due, paused, crashes; char delivering[13];
+    int64_t *unsent; int n_unsent; char (*skipped)[13]; int n_skipped; } ApRoomFile;
+int ap_roomfile_load(const char *path, ApRoomFile *out); /* 1 read, 0 none (fresh) */
+int ap_roomfile_save(const char *path, const ApRoomFile *in);
+void ap_roomfile_free(ApRoomFile *f);
+```
+
+Mod switch: `<game>/archipelia/next-mod.txt` holds one folder name (`~Archipelia <seed_key>`). At start, in the
+folder `hos_mods_init` indexes, every other folder whose name starts with `~Randomizer` or `~Archipelia` is renamed
+with a leading `-`, the named one loses a leading `-` if it has one, and the file is deleted. Renames only, logged.
+
+### 2b. Host<->renderer channel
+
+Ids (P3 adds to `gpu/vk/vk_api.h`): `HOS_OPT_AP_UP = 600` (host `option_set(600, byte)`, one byte 1..255 of a host
+line), `HOS_OPT_AP_DOWN = 601` (host `option(601)` returns the next renderer byte, 0 none),
+`HOS_OPT_AP_ACTIVE = 602` (host `option(602)`: 1 while a service session wants the host side running).
+
+`host/archipelia/ap_wire.h` (P1 writes first, verbatim; header-only, C99 and C++ both):
+
+```c
+#pragma once
+#include <stddef.h>
+#include <string.h>
+#define AP_WIRE_VERSION 1
+#define AP_WIRE_LINE_MAX 4096   /* bytes including '\n' */
+#define AP_WIRE_FIELDS_MAX 8
+#define AP_WIRE_SEP '\t'
+typedef struct ApWireLine { char kind; int n; const char *field[AP_WIRE_FIELDS_MAX]; } ApWireLine;
+/* split in place: line without its '\n'; kind is line[0]; fields follow, each after one '\t'. 0 malformed */
+static inline int ap_wire_split(char *line, ApWireLine *out);
+/* write kind, fields and '\n' into out; returns bytes written, 0 when too long or a field holds '\t', '\n' or '\0' */
+static inline size_t ap_wire_format(char *out, size_t cap, char kind, int n, const char *const *field);
+```
+
+Lines, renderer to host (down). Lists inside a field are comma separated.
+
+| Kind | Fields | Meaning |
+|---|---|---|
+| `S` | seed_key, version | start a session for this seed (host loads its room file, answers `H`) |
+| `L` | location_id, flags, object_keys | one watched location (empty list fields allowed) |
+| `E` | - | end of the watch list; watching starts |
+| `D` | record_key, quiet 0/1 | a record to deliver, in received order |
+| `A` | ids | locations the server has (0 alone = goal acknowledged) |
+| `R` | - | resync: host resends `H`, every unsent `C`, `W` if goal_due |
+| `K` | source | DeathLink in |
+| `P` | 0/1 | pause delivery |
+| `Z` / `G` | record_key | skip / unskip |
+| `N` | keep/fresh | link this save to the seed |
+| `X` | - | end session; room file saved |
+
+Host to renderer (up):
+
+| Kind | Fields | Meaning |
+|---|---|---|
+| `H` | version, state | state: `title` (no game data), `nomod`, `unlinked`, `linked` |
+| `C` | location_id | location found |
+| `W` | - | goal reached |
+| `T` | record_key | record got |
+| `B` | record_key | Busy cut-off applied while delivering it |
+| `M` | record_key | no Recv flag for it in this mod |
+| `Y` | - | Link died |
+| `k` | 0/1/2 | DeathLink-in result |
+| `I` | text | log line for the console |
+
+Threading: the host side is the game thread only. `ap_channel` keeps two queues under one mutex: down bytes (service
+pushes whole lines, game thread pops bytes), up lines (game thread pushes bytes, a `'\n'` completes a line, service
+pops lines). `channel_reset()` on session end clears both. A session starts with `S`; the service sends nothing else
+until it has seen `H`. The host never blocks; at most 16 KiB down per tick, up is unbounded but small.
+
+```cpp
+// gpu/vk/archipelia/ap_channel.h (P3 writes first, verbatim)
+#pragma once
+#include <string>
+namespace ap {
+int channel_take_down();                       // game thread: next byte 1..255, 0 none
+void channel_put_up(int byte);                 // game thread
+int channel_active();                          // game thread: 0/1
+void channel_set_active(bool on);              // service thread
+void channel_send(const std::string& line);    // service thread: one line without '\n'
+bool channel_take_line(std::string& line);     // service thread: next whole host line without '\n'
+void channel_reset();                          // service thread
+}
+```
+
+### 2c. Client side (P2)
+
+```cpp
+// gpu/vk/archipelia/ap_service.h (P2 writes first, verbatim)
+#pragma once
+#include <string>
+#include <vector>
+namespace ap {
+enum class Mode { Lobby, Server };
+enum class Stage { Unavailable, Options, Browsing, Joining, Waiting, Ready, Fetching, Building, Restart,
+                   Connecting, Linking, Playing, Failed };
+struct LobbyRow { std::string name, url, host; int players = 0; bool lan = false; };
+struct HintRow { std::string finder, receiver, item, location, entrance; bool found = false; };
+struct ApSettings { Mode mode = Mode::Server; std::string server, slot, password, lobby_url, preset, settings_string;
+                    bool deathlink = false, auto_connect = true; };
+struct ApView {
+    Stage stage = Stage::Options; std::string status, error;   // status: one line for the page header
+    std::string room, slot, seed_key, game_state;               // game_state: H's state
+    int checked = 0, total = 0; bool goal = false, paused = false;
+    std::vector<std::string> console, notices;                  // notices: taken by the toast
+    std::vector<HintRow> hints; std::vector<LobbyRow> lobbies;
+    std::vector<std::string> patches, presets;                  // Server mode .apootrr names; preset ids
+    std::string build_log; bool approval_needed = false;
+};
+bool available();                              // false on Linux and when ARCHIPELIA_OOTRR_EXE is unset
+void start(const std::string& game_folder, const std::string& mods_folder);   // once, from ap_page_open
+void stop();                                   // DLL unload
+ApView view();                                 // copy under the service mutex
+std::vector<std::string> take_notices();
+ApSettings settings(); void set_settings(const ApSettings& s);   // saved to settings.ini
+void browse(bool on); void join(const std::string& url_or_code); void ready(bool on); void leave();
+void pick_patch(const std::string& name); void connect(); void disconnect();
+void build(); void link(bool keep); void say(const std::string& text);
+void pause(bool on); void skip(const std::string& record_key, bool on); void deathlink(bool on);
+}
+```
+
+Commands post to the service thread's queue and return at once. The service thread loop (20 ms): drain commands,
+`APClient::poll()`, lobby client poll, `channel_take_line` dispatch through `ap_bridge`, publish `ApView`.
+
+- **AP client** (`ap_client`): apclientpp `APClient(uuid, "OOTRR", uri)`, items_handling `0b101`, tags `DeathLink`
+  when on. The game name is the constant `kGameName` in `ap_client.h` (one place) until the owner decides the AP game
+  identity. On slot connected: `ap_slotdata` refuses a room whose slot_data has no `detect` ("not an OOTRR Archipelago
+  room"); then `S seed_key`, wait `H`; `nomod` leads to Building (patch known) or an error; `unlinked` to Linking
+  (`link(keep)`); `linked`: `L` for each missing location with flags/keys from detect (after the drop rules), `E`,
+  `D` for every received record, `A` for checked. Received items: `received_entries` as OOTRR (location >= 0:
+  `record_key(player, location)`; -2: `record_key("start", n)`; -1: n-th `spare[item]`, else a console line).
+  `record_key(parts...)` = first 12 hex of sha256 of the parts' decimal/text forms joined by `"\0"`. Quiet = record
+  key in slot_data `quiet`. `C` -> LocationChecks; `W` -> StatusUpdate GOAL, then `A 0`; `Y` -> DeathLink bounce;
+  DeathLink bounce in -> `K`. Reconnect -> `R`. `I` lines and PrintJSON go to the console (last 200 lines).
+- **Lobby** (`lobby/`): our SoH lobby code ported (port 38290, path `/archipelia/lobby`, chunk 262144, beacon UDP
+  38291), client id `triforce-archipelia`, game from `kGameName`. The seat uploads the player YAML from
+  `options/opt_playeryaml` (`name`, `game`, and under the game `preset`, `settings_string`, `ootrr_plando: {}`). On
+  `lobby.started`, our slot's `files[]` entry whose name ends `.apootrr` is fetched by `lobby_files` (`file.get`,
+  `file.chunk` base64 at offset, `file.done`), checked against `StartedFile.sha256` and `size`, written to
+  `<game>/archipelia/patches/<name>`, then Building, then connect to the room's server with the slot name.
+- **Server mode**: the player copies a `.apootrr` into `<game>/archipelia/patches/` (a room on archipelago.gg lists
+  it); `patches` lists them; `pick_patch` then `build`.
+- **Options**: presets come from the pinned OOTRR's `presets.json` (P4 records its path in `ap_paths`); missing file
+  is an error shown on the page and only the settings string is offered. Settings string pasted (paste arrives as
+  typed characters). `settings.ini` keys: `mode, server, slot, lobby_url, preset, settings_string, deathlink,
+  auto_connect` (password never written). `seats.json`: the lobby seats as our SoH code keeps them.
+- **Seed build** (`ap_build`): `CreateProcessW` without a window, the exe from env `ARCHIPELIA_OOTRR_EXE`, args
+  `ap-build "<patch>" "<game>/romfs" "<mods folder>" "~Archipelia <seed_key>" --host nx2navi`, stdout/stderr to
+  `build_log` and the host log. Exit 0: write `next-mod.txt`, stage Restart; the page offers Restart (host callback).
+  After restart, `auto_connect` with the saved settings and seat reconnects.
+- **Transport** (`net/`): `ws_conn` loads `winhttp.dll` at run time as `vk_mods.cpp` does; Schannel with the system
+  store; `pin_sha256` for lobby hosts that use a self-signed certificate, TOFU through a callback the page answers.
+  `net/wswrap.hpp` defines `_WSWRAP_HPP`, `WSWRAP_VERSION 10200`, `WSWRAP_SEND_EXCEPTIONS`, and `wswrap::WS` with
+  the constructor `(uri, onopen, onclose, onmessage(const std::string&), onerror(const std::string&), const
+  std::string& cert_store)`, `send(const std::string&)` (throws when not open), `poll()` (runs queued callbacks on the
+  caller), `get_ok_connect_interval()`. The constructor throws on a bad URI or immediate failure (apclientpp then tries
+  `wss://`). No permessage-deflate (WinHTTP has none); see risks.
+
+### 2d. Menu tab (P3)
+
+```cpp
+// gpu/vk/archipelia/ap_page.h (P3 writes first, verbatim)
+#pragma once
+#include <string>
+#include "../vk_ui.h"
+namespace ap {
+struct Kbd { int row = 0, col = 0; bool open = false; };
+enum { KEY_NONE = 0, KEY_SPACE = -1, KEY_DELETE = -2, KEY_CLEAR = -3, KEY_ACTION = -4 };
+struct MenuHost {
+    void (*keyboard_draw)(ui::Ctx& c, Kbd& k, const char* action_label); // the Mods keyboard, last wide key renamed
+    int  (*keyboard_key)(Kbd& k, const bool* press, bool mouse, int mx, int my); // a char, or a KEY_* value
+    std::string (*take_typed)();     // typed/pasted characters since last call (HOS_OPT_TEXT_CHAR)
+    void (*restart)();               // the menu's Restart (save, cache, orderly end, WM_APP+9)
+    void (*sound)(int which);        // 0 move, 1 accept, 2 back
+    std::string game_folder, mods_folder;
+};
+struct Input { const bool* press; bool tab_left, tab_right, mouse, moved; int mx, my; }; // press as mods_tick's
+void page_set_host(const MenuHost* h);   // once, at menu init
+void page_open();                         // tab chosen: starts the service if needed
+bool page_tick(const Input& in);          // true when something changed (redraw)
+void page_draw(ui::Ctx& c);
+bool page_text_wanted();                  // ORed into menu_text_wanted()
+void notice_draw(ui::Ctx& c);             // toasts from take_notices()
+}
+```
+
+Screens. Lobby mode: Options -> Join (LAN list + URL/code) -> Waiting for host approval -> Ready -> Fetching/Building
+-> Restart -> Playing. Server mode: Options -> Patch pick -> Building -> Restart -> Connect -> Playing. Linking shows
+two buttons (keep progress / fresh). Playing: status line (room, slot, checked/total, game state), console with a
+say box, hints list read only (status changes deferred), Pause, Skip on a stuck record, DeathLink toggle. Linux and no
+OOTRR exe: one line "not available yet" (as the Mods page). Text fields use `Kbd` and `take_typed`.
+
+## 3. Third-party libraries and build
+
+| Library | Licence | Version | Use |
+|---|---|---|---|
+| apclientpp | MIT | commit 7f33a3849887983378258c2fe8fc3887f687c430 | AP protocol client, header-only |
+| nlohmann/json | MIT | v3.11.3 | JSON for apclientpp, slot_data, lobby messages |
+| Windows WinHTTP, Schannel, BCrypt, crypt32, ws2_32 | system | - | WebSocket, TLS, SHA-256, cert pin, LAN beacon |
+
+Both are GPL-3.0 compatible; notices in `third_party/ARCHIPELIA_NOTICES.txt` and shipped with the release. Not used:
+wswrap, websocketpp, asio, OpenSSL, valijson (`AP_NO_SCHEMA`). The headers are vendored as files (code, from their
+GitHub repositories at the pinned revisions; P4 checks each file's sha256 into the notices file).
+
+`nx2/build.py` (P4):
+- host sources: also `host/archipelia/*.c` (the listdir at line 1964), and the `host_deps` hash (line 2063) covers
+  that folder.
+- `vk_sources()`: also `os.walk(gpu/vk/archipelia)` `.cpp` files.
+- archipelia renderer sources get `-Ithird_party/apclientpp -Ithird_party/nlohmann/include
+  -Igpu/vk/archipelia/net -DAP_NO_SCHEMA` (C++20 as the rest); `ap_page.cpp`, `ap_screen_*.cpp`, `ap_notice.cpp` join
+  `imgui_users`.
+- renderer link (Windows): add `-lbcrypt -lcrypt32 -lws2_32`. Linux: the archipelia sources build; `available()` is
+  false (net files compile to a stub that reports "not available yet" through `#ifdef _WIN32` inside ws_conn.cpp only).
+
+## 4. Tests without a dump
+
+Each driver `tests/test_archipelia_*.py` follows `tests/test_achievements.py` (`RUN_ALL_ARGS = ["--cc","gcc","--cxx",
+"g++"]`, compiles its fixtures, runs them, exits non-zero on failure).
+
+- **host** (P1): `host_logic_test.c` builds `ap_watch/ap_deliver/ap_deathlink/ap_roomfile/ap_session` with
+  `fake_gamedata.c` (hash table of Bools/Ints, a set of collected keys, settable `ready`/`event_playing`, a fake ns
+  clock the test advances). Covers: two-read confirmation; each Deliverer rule with exact RETRY/NUDGE/TRIES/ASIDE/
+  CUT_OFF timing; quiet group; `M`; pause/skip; goal; DeathLink out once per death and in with the 30 s drop; room file
+  round trip and crash counting; `S` -> `H` state for -1/0/1 seed flag; `N keep` order.
+- **wire** (P1): the same vectors through `wire_test.c` (gcc) and `wire_test.cpp` (g++): split/format round trip,
+  4096 limit, tab/newline refusal, empty fields.
+- **client** (P2): `client_test.cpp`: `record_key` against vectors the driver computes with Python's `hashlib` at run
+  time (no hand-typed hashes); `received_entries` for -2/-1/>=0 and spare overflow; slot_data parse and the `detect`
+  refusal; `ap_bridge` from scripted APClient events to the exact down lines and back; player YAML text.
+- **lobby** (P2): `lobby_test.cpp` runs our lobby session against the lobby-protocol JSON fixtures
+  (`X:/archipelia/packages/lobby-protocol`, path given by env `ARCHIPELIA_PROTOCOL_DIR`; the driver skips with one line
+  when unset) and `lobby_files` (chunks out of order, sha mismatch, size mismatch).
+- **manual integration** (P2, checker runs it on request): `ap_server_smoke.py` starts a local Archipelago
+  `MultiServer.py` on a seed generated from the pinned OOTRR apworld and a dummy second slot, drives the client test
+  binary through connect/items/checks/goal; the Archipelia fake server (`createFakeServer`, node) for a full lobby
+  run including `file.get` of the `.apootrr`.
+
+Needs the dump later (owner's build, hidden run): the collected table at `mgr+0xc58` and its layout; OOTRR's AP mod
+(`ap-build`) loading in Triforce and its mailbox answering; DeathLink-in through the Int setter; the mod switch with
+the launcher's `~Randomizer` folders; the tab in the real menu; one full seed end to end.
+
+## 5. Work packages
+
+Shared headers first, verbatim from this doc, as each package's first commit: P1 `host/archipelia/ap_wire.h`,
+`oot_gamedata.h`, `ap_gamedata.h`, `ap_link.h`; P2 `gpu/vk/archipelia/ap_service.h`; P3 `ap_channel.h`, `ap_page.h`
+and the three ids in `vk_api.h`. Each package may copy the other packages' headers from this doc into its worktree
+to compile against; they merge identical.
+
+**P1 host game I/O.** Files: `host/archipelia/*`, `tests/archipelia/{fake_gamedata.*,host_logic_test.c,wire_test.*}`,
+`tests/test_archipelia_host.py`, `tests/test_archipelia_wire.py`, the `hos_main.c` edits. May stub: nothing in logic;
+`ap_gamedata_oot.c`'s collected table is written as specified and marked unverified in a comment. Acceptance: host and
+wire tests pass; `hos_main.c` diff is only the six `static` removals, one include and two calls, all marked; with
+`HOS_OPT_AP_ACTIVE` 0 the tick does one option call and returns.
+
+**P2 AP and lobby client.** Files: `gpu/vk/archipelia/` except P3's, `net/`, `lobby/`, `options/`,
+`tests/archipelia/{client_test.cpp,lobby_test.cpp,ap_server_smoke.py}`, the two drivers. May stub: `ap_channel` (a
+queue in the test), presets path (until P4 lands, from `ap_paths` reading `ARCHIPELIA_OOTRR_EXE`'s folder). Acceptance:
+client and lobby tests pass; ported files' provenance checked and noted in the commit; no file from
+`Network/Archipelago/`; `ap_service.h` unchanged from this doc.
+
+**P3 menu tab and vk_api channel.** Files: `ap_channel.*`, `ap_page.*`, `ap_screen_*.cpp`, `ap_notice.cpp`,
+`ap_text.*`, the `vk_api.h`, `vk_replay.cpp`, `vk_menu.cpp`, `vk_menu_i18n.cpp` edits. May stub: the service
+(`ap_service.h` functions returning a scripted `ApView`, in a file the P3 worktree does not commit). Acceptance: the
+tab sits before Debug without shifting `TAB_COUNT`/`TAB_MOTION`; existing menu tests updated and passing; Mods'
+keyboard behaves as before; every Triforce edit marked.
+
+**P4 build integration and OOTRR pin.** Files: `nx2/build.py`, `third_party/apclientpp/*`, `third_party/nlohmann/*`,
+`third_party/ARCHIPELIA_NOTICES.txt`, `launcher/Logic/Randomizer/Ootrr.cs`, `launcher/Logic/Game.cs`. The pin: the
+newest OOTRR release (nightly allowed) whose exe has `ap-build` and `ap-bridge` and accepts `--host nx2navi`; set
+`Version`, `Repo` and each `OotrrFile(Name, Size, Sha256)` from the downloaded assets (sha256sum of the file on disk;
+never typed from memory or guessed); record the release URL and the `presets.json` location in the commit message.
+May stub: nothing. Acceptance: a full build with the archipelia sources present links on Windows and Linux (checker);
+the launcher test for the pin passes; `ARCHIPELIA_OOTRR_EXE` set in `Play`.
+
+Merge order: P1, P3, P2, P4 (P4 last turns the sources on in the build; before it the files are not compiled).
+
+## 6. Asks for the Archipelia lead
+
+1. Accept client id `triforce-archipelia` and add a registry client entry (trust `github-attestation`, repo
+   `drizztdourden08/kaeporalia`, release workflow and refs as we publish them) and a game entry once the owner names
+   the AP game (today `OOTRR`, module `oot_remake`/`ootrr` to confirm).
+2. Confirm that `room-files.ts` (`OUTPUT_SLOT`, `SKIPPED_OUTPUT`) passes each slot's `.apootrr` through
+   `lobby.started.slots[].files`, and that our slot's own file is visible to our seat only (or say how it is scoped).
+3. Server-side generation with OOTRR's apworld: it runs `ootrr.exe` for a custom settings string; the lobby host
+   needs the pinned OOTRR (version from our `Ootrr.cs`).
+4. Accept our release's world proof (`WorldProof`) for this client.
