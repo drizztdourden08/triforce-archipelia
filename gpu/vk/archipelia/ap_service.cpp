@@ -26,6 +26,8 @@ void post(std::function<void(Core&)> fn) {
 }
 
 void run(std::string game, std::string mods) {
+    install_host_log();
+    log("service started");
     Paths paths = make_paths(game, env_ootrr_exe());
     Core core(paths, game, mods, make_lobby_port());
     core.init();
