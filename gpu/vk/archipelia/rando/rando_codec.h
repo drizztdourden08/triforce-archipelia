@@ -2,6 +2,7 @@
 // "settings" from the seed file (there is no encode command). Decode: `settings-dump --decode <string> --compact`. Both are
 // synchronous (the service calls them from a worker thread) and keep their last answer per input.
 #pragma once
+#include <atomic>
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -22,19 +23,23 @@ struct DecodeResult {
 
 class Codec {
 public:
-    Codec(std::string ootrr_exe, std::filesystem::path work_dir) : exe_(std::move(ootrr_exe)), work_(std::move(work_dir)) {}
+    // `cancel`, when set, ends a running OOTRR call at once (the service sets it when it stops; the result is then not kept).
+    Codec(std::string ootrr_exe, std::filesystem::path work_dir, const std::atomic<bool>* cancel = nullptr)
+        : exe_(std::move(ootrr_exe)), work_(std::move(work_dir)), cancel_(cancel) {}
     EncodeResult encode(const Schema& s, const json& values);
     DecodeResult decode(const Schema& s, const std::string& text);
 private:
     std::string exe_;
     std::filesystem::path work_;
+    const std::atomic<bool>* cancel_;
     std::string enc_key_, dec_key_;     // what the kept answers are for
     EncodeResult enc_;
     DecodeResult dec_;
 };
 
-// Runs `<exe> settings-dump --compact` (30 s at most) and gives its output. Blocks. False (error set) when it could not be run or failed.
-bool dump_settings(const std::string& exe, std::string& output, std::string& error);
+// Runs `<exe> settings-dump --compact` (30 s at most, or until `cancel`) and gives its output. Blocks. False (error set) when it
+// could not be run, failed or was cancelled.
+bool dump_settings(const std::string& exe, std::string& output, std::string& error, const std::atomic<bool>* cancel = nullptr);
 
 // The pure parts.
 std::string settings_json_text(const Schema& s, const json& values);   // the file generate takes (for_ootrr, indented)

@@ -25,6 +25,7 @@ Service::~Service() { stop(); }
 void Service::start() { worker_ = std::thread([this] { run(); }); }
 
 void Service::stop() {
+    cancel_ = true;
     { std::lock_guard<std::mutex> l(mu_); quit_ = true; }
     cv_.notify_all();
     if (worker_.joinable()) worker_.join();
@@ -32,14 +33,14 @@ void Service::stop() {
 
 bool Service::load(std::string& error) {
     std::string out;
-    if (!dump_settings(exe_, out, error)) return false;
+    if (!dump_settings(exe_, out, error, &cancel_)) return false;
     const size_t a = out.find('{'), b = out.rfind('}');
     json root = a != std::string::npos && b != std::string::npos && b > a ? json::parse(out.substr(a, b - a + 1), nullptr, false) : json();
     if (root.is_discarded() || !root.is_object()) { error = "The randomizer's settings could not be read."; return false; }
     Schema schema;
     if (!parse_schema(root, schema, error)) return false;
     std::vector<MenuPage> menu = parse_menu(root.contains("menu") ? root["menu"] : json());
-    codec_ = std::make_unique<Codec>(exe_, root_ / "rando-work");
+    codec_ = std::make_unique<Codec>(exe_, root_ / "rando-work", &cancel_);
 
     const std::filesystem::path file = root_ / "randomizer.json";
     Stored stored;

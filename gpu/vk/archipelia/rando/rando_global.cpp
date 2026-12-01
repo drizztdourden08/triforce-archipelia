@@ -22,6 +22,7 @@ void service_start(const std::string& game_folder, const std::string& ootrr_exe)
 
 void service_stop() {
     std::lock_guard<std::mutex> l(g_mu);
+    page_set_view(nullptr);   // (the page holds the view: it lets go before the service goes)
     g_service.reset();
 }
 

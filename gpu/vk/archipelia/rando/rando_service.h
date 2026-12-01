@@ -2,6 +2,7 @@
 // <archipelia>/randomizer.json, and makes the settings string in the background (about a second after the last change). The page
 // reads snapshot() (a copy) and calls the actions, which return at once. Everything is behind one mutex.
 #pragma once
+#include <atomic>
 #include <condition_variable>
 #include <chrono>
 #include <filesystem>
@@ -56,6 +57,7 @@ private:
     std::filesystem::path root_;
     std::string exe_, old_preset_, old_string_;
     std::unique_ptr<Codec> codec_;                 // (the worker's alone)
+    std::atomic<bool> cancel_{false};              // set by stop(): ends a running OOTRR call, so closing never waits on it
 
     mutable std::mutex mu_;
     std::condition_variable cv_;

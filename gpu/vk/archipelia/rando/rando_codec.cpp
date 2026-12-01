@@ -9,10 +9,10 @@
 namespace ap::rando {
 namespace fs = std::filesystem;
 namespace {
-struct Run { bool started = false, finished = false; int exit = -1; std::string output, error; };
+struct Run { bool started = false, finished = false, cancelled = false; int exit = -1; std::string output, error; };
 
-// Runs the program to its end (up to `seconds`); the output is stdout and stderr as one text.
-Run run_to_end(const std::string& exe, const std::vector<std::string>& args, int seconds) {
+// Runs the program to its end (up to `seconds`, or until `cancel`: the child is then ended); the output is stdout and stderr as one text.
+Run run_to_end(const std::string& exe, const std::vector<std::string>& args, int seconds, const std::atomic<bool>* cancel) {
     Run r;
     auto p = Process::spawn(exe, args, r.error);
     if (!p) { r.error = "The randomizer could not be started: " + r.error; return r; }
@@ -21,6 +21,7 @@ Run run_to_end(const std::string& exe, const std::vector<std::string>& args, int
     for (;;) {
         r.output += p->read();
         if (p->finished(r.exit)) { r.output += p->read(); r.finished = true; return r; }
+        if (cancel && cancel->load()) { r.cancelled = true; r.error = "The randomizer was stopped."; return r; }
         if (std::chrono::steady_clock::now() > until) { r.error = "The randomizer took too long."; return r; }
         std::this_thread::sleep_for(std::chrono::milliseconds(20));
     }
@@ -77,8 +78,8 @@ bool parse_decode_output(const Schema& s, const std::string& output, DecodeResul
     return true;
 }
 
-bool dump_settings(const std::string& exe, std::string& output, std::string& error) {
-    Run run = run_to_end(exe, {"settings-dump", "--compact"}, 30);
+bool dump_settings(const std::string& exe, std::string& output, std::string& error, const std::atomic<bool>* cancel) {
+    Run run = run_to_end(exe, {"settings-dump", "--compact"}, 30, cancel);
     if (!run.finished) { error = run.error; return false; }
     if (run.exit != 0) { error = error_of(run); return false; }
     output = run.output;
@@ -93,7 +94,7 @@ EncodeResult Codec::encode(const Schema& s, const json& values) {
     std::error_code ec;
     fs::remove(seed, ec);
     if (!write_text_atomic(file, text)) { r.error = "The randomizer's work folder could not be written."; return r; }
-    Run run = run_to_end(exe_, {"generate", file.string(), "check", seed.string()}, 180);
+    Run run = run_to_end(exe_, {"generate", file.string(), "check", seed.string()}, 180, cancel_);
     if (!run.finished) { r.error = run.error; return r; }   // could not be run: not kept, asked again next time
     if (run.exit != 0) { r.refused = true; r.error = error_of(run); }
     else {
@@ -112,7 +113,7 @@ DecodeResult Codec::decode(const Schema& s, const std::string& raw) {
     DecodeResult r;
     if (!shape.empty()) { r.error = shape; return r; }
     if (dec_key_ == text) return dec_;
-    Run run = run_to_end(exe_, {"settings-dump", "--decode", text, "--compact"}, 60);
+    Run run = run_to_end(exe_, {"settings-dump", "--decode", text, "--compact"}, 60, cancel_);
     if (!run.finished) { r.error = run.error; return r; }
     if (run.exit != 0) r.error = error_of(run);
     else parse_decode_output(s, run.output, r);
