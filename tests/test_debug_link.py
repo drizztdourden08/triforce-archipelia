@@ -28,7 +28,7 @@ from pathlib import Path
 RUN_ALL_ARGS = ["--cc", "gcc"]
 
 ROOT = Path(__file__).resolve().parents[1]
-CUT = ("static uint64_t oot_singleton(", "static int64_t oot_gd_lookup(", "static uint64_t oot_gd_bool(", "static int oot_gd_set(",
+CUT = ("uint64_t oot_singleton(", "static int64_t oot_gd_lookup(", "uint64_t oot_gd_bool(", "int oot_gd_set(",   # Archipelia: three of these are not static now
        "static void oot_link_say(", "static char oot_flag_state(", "static int oot_flag_set(", "static int oot_start_event(",
        "static void oot_link_tick(")
 

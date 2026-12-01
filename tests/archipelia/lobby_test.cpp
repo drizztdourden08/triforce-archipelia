@@ -1,0 +1,251 @@
+// Archipelia lobby port (gpu/vk/archipelia/lobby, options): the pure parts, against the lobby-protocol fixtures.
+// Written for this repository; not run by the author of the port (no build was allowed). Driver: tests/test_archipelia_lobby.py.
+//
+//   lobby_test <fixtures-dir>     the fixtures dir is ARCHIPELIA_PROTOCOL_DIR/fixtures (X:/archipelia/packages/lobby-protocol)
+//
+// 1. every server frame of every fixture parses (placeholders of the fixture format replaced by plausible values);
+// 2. lobby.started of file-download.jsonl lists the file, and FileFetch takes the fixture's chunks to the 5 bytes;
+// 3. FileFetch refuses a wrong sha, a wrong size, a gap, and takes chunks out of order;
+// 4. addresses, lobby codes, the file.get frame; the OOTRR player YAML.
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <string>
+#include <vector>
+
+#include "../../gpu/vk/archipelia/lobby/lobby_address.h"
+#include "../../gpu/vk/archipelia/lobby/lobby_files.h"
+#include "../../gpu/vk/archipelia/lobby/lobby_messages.h"
+#include "../../gpu/vk/archipelia/lobby/lobby_server_messages.h"
+#include "../../gpu/vk/archipelia/lobby/lobby_zip.h"
+#include "../../gpu/vk/archipelia/net/base64.h"
+#include "../../gpu/vk/archipelia/net/sha256.h"
+#include "../../gpu/vk/archipelia/options/opt_ootrr.h"
+
+namespace L = Archipelia::Lobby;
+using json = nlohmann::json;
+
+static int gFails = 0;
+
+static void Check(bool ok, const std::string& what) {
+    if (!ok) {
+        std::printf("FAIL: %s\n", what.c_str());
+        gFails++;
+    }
+}
+
+// The fixture placeholders -> values the parser accepts. {"$has": X} inside a list stands for an item like X.
+static json Fill(const json& in) {
+    if (in.is_string()) {
+        const std::string s = in.get<std::string>();
+        if (s == "$any_int") return 1;
+        if (s == "$any_num") return 0.5;
+        if (s == "$any_tls") return "auto";
+        if (s == "$any_str") return "x";
+        if (s == "$token") return std::string(43, 'T');
+        if (s == "$member") return "m_1";
+        return in;
+    }
+    if (in.is_array()) {
+        json out = json::array();
+        for (const json& item : in) {
+            out.push_back(Fill(item.is_object() && item.contains("$has") ? item.at("$has") : item));
+        }
+        return out;
+    }
+    if (in.is_object()) {
+        json out = json::object();
+        for (auto it = in.begin(); it != in.end(); ++it) {
+            out[it.key()] = Fill(it.value());
+        }
+        return out;
+    }
+    return in;
+}
+
+static std::vector<json> Lines(const std::filesystem::path& file) {
+    std::vector<json> out;
+    std::ifstream in(file);
+    std::string line;
+    while (std::getline(in, line)) {
+        const json j = json::parse(line, nullptr, false);
+        if (j.is_object()) {
+            out.push_back(j);
+        }
+    }
+    return out;
+}
+
+static void ParseAllFixtures(const std::filesystem::path& dir) {
+    int frames = 0;
+    for (const auto& entry : std::filesystem::directory_iterator(dir)) {
+        if (entry.path().extension() != ".jsonl") continue;
+        for (const json& line : Lines(entry.path())) {
+            if (line.value("dir", "") != "s2c" || !line.contains("msg") || !line.at("msg").is_object()) continue;
+            const json frame = Fill(line.at("msg"));
+            const L::ParseOutcome out = L::ParseServerMessage(frame);
+            frames++;
+            Check(out.kind != L::ParseOutcome::Kind::Invalid,
+                  entry.path().filename().string() + ": " + frame.value("type", "?") + " is not read (" + out.problem + ")");
+        }
+    }
+    Check(frames > 100, "the fixtures gave only " + std::to_string(frames) + " server frames");
+}
+
+static const std::string kPatch = "patch";
+static const std::string kPatchSha = "a4895eb44afc336fecbba6e520cd67e178dace0276655d102fceffa8e5f70570";
+
+static json Chunk(int seq, int offset, const std::string& bytes) {
+    return { { "type", "file.chunk" }, { "re", seq }, { "fileId", "f_1" }, { "offset", offset }, { "data", ap::base64_encode(bytes) } };
+}
+
+static json Done(int seq, const std::string& sha) {
+    return { { "type", "file.done" }, { "re", seq }, { "fileId", "f_1" }, { "sha256", sha } };
+}
+
+static L::StartedFile Announced(int64_t size, const std::string& sha) {
+    return { "f_1", "Link.apootrr", size, sha };
+}
+
+static void FileDownloadFixture(const std::filesystem::path& dir) {
+    std::vector<json> lines = Lines(dir / "file-download.jsonl");
+    L::StartedFile file;
+    bool found = false;
+    for (const json& line : lines) {
+        if (line.value("dir", "") == "s2c" && line.at("msg").value("type", "") == "lobby.started") {
+            const L::ParseOutcome out = L::ParseServerMessage(Fill(line.at("msg")));
+            Check(out.kind == L::ParseOutcome::Kind::Message, "lobby.started of file-download is not read");
+            if (out.kind == L::ParseOutcome::Kind::Message) {
+                const auto& started = std::get<L::StartedMsg>(out.message);
+                Check(started.slots.size() == 1 && started.slots[0].files.size() == 1, "lobby.started lists no file");
+                if (started.slots.size() == 1 && started.slots[0].files.size() == 1) {
+                    file = started.slots[0].files[0];
+                    found = true;
+                }
+            }
+        }
+    }
+    Check(found, "no file in lobby.started");
+    if (!found) return;
+    Check(file.name == "Link.aprotp" && file.size == 5 && file.sha256 == kPatchSha, "the announced file is not as the fixture says");
+    L::FileFetch fetch(file, 2);
+    const json request = fetch.Request();
+    Check(request.value("type", "") == "file.get" && request.value("seq", 0) == 2 && request.value("fileId", "") == "f_1",
+          "file.get frame");
+    for (const json& line : lines) {
+        if (line.value("dir", "") == "s2c") {
+            const std::string type = line.at("msg").value("type", "");
+            if (type == "file.chunk" || type == "file.done") fetch.Feed(line.at("msg").dump());
+        }
+    }
+    Check(fetch.state() == L::FileFetch::State::Done && fetch.bytes() == kPatch, "the fixture's chunks do not give the file: " + fetch.error());
+}
+
+static void FetchRules() {
+    {   // chunks out of order
+        L::FileFetch f(Announced(5, kPatchSha), 7);
+        f.Feed(Chunk(7, 3, "ch").dump());
+        f.Feed(Chunk(7, 0, "pat").dump());
+        f.Feed(Done(7, kPatchSha).dump());
+        Check(f.state() == L::FileFetch::State::Done && f.bytes() == kPatch, "out-of-order chunks");
+    }
+    {   // another request's frames are not ours
+        L::FileFetch f(Announced(5, kPatchSha), 7);
+        f.Feed(Chunk(8, 0, "XXXXX").dump());
+        f.Feed(Chunk(7, 0, kPatch).dump());
+        f.Feed(Done(7, kPatchSha).dump());
+        Check(f.state() == L::FileFetch::State::Done, "a frame of another request was taken");
+    }
+    {   // wrong bytes: sha mismatch
+        L::FileFetch f(Announced(5, kPatchSha), 7);
+        f.Feed(Chunk(7, 0, "patcX").dump());
+        f.Feed(Done(7, kPatchSha).dump());
+        Check(f.state() == L::FileFetch::State::Failed && f.bytes().empty(), "a wrong sha was accepted");
+    }
+    {   // short: size mismatch
+        L::FileFetch f(Announced(5, kPatchSha), 7);
+        f.Feed(Chunk(7, 0, "pat").dump());
+        f.Feed(Done(7, kPatchSha).dump());
+        Check(f.state() == L::FileFetch::State::Failed, "a short file was accepted");
+    }
+    {   // gap
+        L::FileFetch f(Announced(5, kPatchSha), 7);
+        f.Feed(Chunk(7, 0, "pa").dump());
+        f.Feed(Chunk(7, 3, "ch").dump());
+        f.Feed(Done(7, kPatchSha).dump());
+        Check(f.state() == L::FileFetch::State::Failed, "a gap was accepted");
+    }
+    {   // more than announced
+        L::FileFetch f(Announced(5, kPatchSha), 7);
+        f.Feed(Chunk(7, 0, "patch!").dump());
+        Check(f.state() == L::FileFetch::State::Failed, "extra bytes were accepted");
+    }
+    {   // an error answering our request
+        L::FileFetch f(Announced(5, kPatchSha), 7);
+        f.Feed(json({ { "type", "error" }, { "re", 7 }, { "code", "not-found" }, { "message", "gone" } }).dump());
+        Check(f.state() == L::FileFetch::State::Failed, "an error frame did not fail the fetch");
+    }
+}
+
+static void SmallThings() {
+    const auto a = L::ParseLobbyAddress("example.org");
+    Check(a && a->host == "example.org" && a->port == 38290 && a->scheme.empty(), "bare address");
+    const auto b = L::ParseLobbyAddress("wss://[::1]:4000/x");
+    Check(b && b->host == "::1" && b->port == 4000 && b->scheme == "wss", "wss v6 address");
+    Check(!L::ParseLobbyAddress("host:99999"), "port out of range");
+    Check(L::IsLoopbackHost("127.0.0.1") && L::IsLoopbackHost("localhost") && !L::IsLoopbackHost("example.org"), "loopback");
+    const auto code = L::NormalizeLobbyCode("k7qm4xt2");
+    Check(code && *code == "K7QM-4XT2", "lobby code");
+    Check(!L::NormalizeLobbyCode("nope"), "bad lobby code");
+    Check(ap::sha256_hex(kPatch) == kPatchSha, "sha256 of 'patch'");
+
+    std::string error;
+    const std::string yaml = Archipelia::BuildOotrrPlayerYaml("Link", "OOTRR", "default", "S1:AbCd", error);
+    Check(!yaml.empty(), "ootrr yaml: " + error);
+    Check(yaml.find("name: Link") != std::string::npos && yaml.find("game: OOTRR") != std::string::npos &&
+              yaml.find("preset: default") != std::string::npos && yaml.find("settings_string") != std::string::npos &&
+              yaml.find("ootrr_plando") != std::string::npos,
+          "ootrr yaml content:\n" + yaml);
+    const std::string bad = Archipelia::BuildOotrrPlayerYaml("", "OOTRR", "", "", error);
+    Check(bad.empty() && !error.empty(), "an empty slot name was accepted");
+}
+
+static std::string ReadAll(const std::filesystem::path& file) {
+    std::ifstream in(file, std::ios::binary);
+    return std::string((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+}
+
+// Zips written by the Python test: a stored entry, a deflated one, and a few KB of varied text (dynamic Huffman).
+static void ZipManifests(const std::filesystem::path& dir) {
+    for (const char* name : {"stored", "deflated", "dynamic"}) {
+        const std::string bytes = ReadAll(dir / (std::string(name) + ".apworld"));
+        L::WorldManifest m;
+        std::string error;
+        const bool ok = L::ReadWorldManifest(bytes, &m, &error);
+        Check(ok, std::string(name) + " apworld: " + error);
+        Check(ok && m.game == "OOTRR" && m.worldVersion == "1.2.3" && m.module == "ootrr", std::string(name) + " manifest fields");
+    }
+    const std::string deflated = ReadAll(dir / "deflated.apworld");
+    L::WorldManifest m;
+    std::string error;
+    Check(!L::ReadWorldManifest(deflated.substr(0, deflated.size() / 2), &m, &error) && !error.empty(), "a cut zip was accepted");
+    std::string damaged = deflated;
+    // the central directory (last copy of the name) is what the reader lists: its entry is no longer <package>/archipelago.json
+    damaged[damaged.rfind("archipelago.json") - 1] = 'x';
+    Check(!L::ReadWorldManifest(damaged, &m, &error), "a zip without the manifest was accepted");
+}
+
+int main(int argc, char** argv) {
+    if (argc < 2) {
+        std::printf("usage: lobby_test <fixtures-dir>\n");
+        return 2;
+    }
+    const std::filesystem::path dir = argv[1];
+    ParseAllFixtures(dir);
+    FileDownloadFixture(dir);
+    FetchRules();
+    SmallThings();
+    ZipManifests(argv[2]);
+    std::printf(gFails == 0 ? "lobby_test: ok\n" : "lobby_test: %d failed\n", gFails);
+    return gFails == 0 ? 0 : 1;
+}

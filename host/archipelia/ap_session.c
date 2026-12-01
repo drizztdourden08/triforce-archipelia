@@ -1,0 +1,155 @@
+/* Archipelia: one connected seed (see ap_session.h) */
+#include "ap_session.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include "ap_csv.h"
+#include "ap_names.h"
+
+static const char *const state_names[] = {"title", "nomod", "unlinked", "linked"};
+
+void ap_session_init(ApSession *s, ApRoomPathFn room_path, void *room_user) {
+    memset(s, 0, sizeof *s);
+    s->room_path = room_path;
+    s->room_user = room_user;
+    ap_out_init(&s->sh.out);
+    ap_watch_init(&s->watch);
+    ap_deliver_init(&s->deliver);
+    ap_deathlink_init(&s->dl);
+}
+
+static void save_room(ApSession *s) {
+    if (!s->sh.room_dirty) return;
+    s->sh.room_dirty = 0;
+    if (s->path[0] && !ap_roomfile_save(s->path, &s->sh.room)) ap_out_info(&s->sh.out, "the room file %s could not be written", s->path);
+}
+
+void ap_session_end(ApSession *s) {
+    if (!s->active) return;
+    s->sh.room.delivering[0] = 0;   /* (a clean end is not a crash: the game stays open) */
+    s->sh.room.crashes = 0;
+    s->sh.room_dirty = 1;
+    save_room(s);
+    s->active = 0;
+    ap_roomfile_free(&s->sh.room);
+    ap_watch_begin(&s->watch, "000000000000");
+    ap_deliver_begin(&s->deliver, &s->sh);
+}
+
+void ap_session_free(ApSession *s) {
+    ap_session_end(s);
+    ap_watch_free(&s->watch);
+    ap_deliver_free(&s->deliver);
+    ap_out_free(&s->sh.out);
+}
+
+int ap_session_pop(ApSession *s) { return ap_out_pop(&s->sh.out); }
+
+/* -2 title (no game data), -1 nomod, 0 unlinked, 1 linked */
+static int seed_state(const ApSession *s, const ApGameData *gd) {
+    if (!gd->ready(gd->self)) return -2;
+    return gd->get_bool(gd->self, s->h_seed);
+}
+
+static void send_state(ApSession *s, int state) {
+    char version[16];
+    snprintf(version, sizeof version, "%d", AP_WIRE_VERSION);
+    const char *fields[2] = {version, state_names[state + 2]};
+    ap_out_line(&s->sh.out, 'H', 2, fields);
+    s->state = state;
+}
+
+static void start(ApSession *s, const ApGameData *gd, const ApWireLine *w) {
+    ap_session_end(s);
+    if (w->n < 2 || !ap_key_ok(w->field[0]) || atoi(w->field[1]) != AP_WIRE_VERSION) {
+        ap_out_info(&s->sh.out, "S refused: needs a seed key and wire version %d", AP_WIRE_VERSION);
+        return;
+    }
+    memcpy(s->sh.seed_key, w->field[0], 13);
+    s->path[0] = 0;
+    if (!s->room_path || !s->room_path(s->room_user, s->sh.seed_key, s->path, sizeof s->path)) {
+        s->path[0] = 0;
+        ap_out_info(&s->sh.out, "no place for this seed's room file: unsent checks are kept only while the game runs");
+    } else if (!ap_roomfile_load(s->path, &s->sh.room)) {
+        memset(&s->sh.room, 0, sizeof s->sh.room);
+    }
+    s->active = 1;
+    s->h_seed = AP_HASH_SEED(s->sh.seed_key);
+    ap_watch_begin(&s->watch, s->sh.seed_key);
+    ap_deliver_begin(&s->deliver, &s->sh);
+    ap_deathlink_init(&s->dl);
+    s->next_state_ns = 0;
+    send_state(s, seed_state(s, gd));
+    save_room(s);
+}
+
+static void acknowledge(ApSession *s, const char *ids) {
+    if (!strcmp(ids, "0")) {
+        ap_watch_goal_acked(&s->watch, &s->sh);
+        return;
+    }
+    char text[AP_WIRE_LINE_MAX], *cursor = text, *item;
+    snprintf(text, sizeof text, "%s", ids);
+    while ((item = ap_csv_next(&cursor))) {
+        const int64_t id = strtoll(item, NULL, 10);
+        if (ap_roomfile_unsent_del(&s->sh.room, id)) s->sh.room_dirty = 1;
+        ap_watch_ack(&s->watch, id);
+    }
+}
+
+static void link_save(ApSession *s, const ApGameData *gd, const char *how) {
+    const int keep = !strcmp(how, "keep");
+    if (seed_state(s, gd) != 0) {
+        ap_out_info(&s->sh.out, "N refused: this save is not waiting to be linked");
+    } else if (!keep && strcmp(how, "fresh")) {
+        ap_out_info(&s->sh.out, "N needs keep or fresh");
+    } else {
+        const int marked = keep ? ap_deliver_mark_got(&s->deliver, gd) : 0;   /* (Got first, then Seed) */
+        if (gd->set_bool(gd->self, s->h_seed, 1)) ap_out_info(&s->sh.out, "the save is linked (%d records marked as got). Save the game now to keep it linked", marked);
+        else ap_out_info(&s->sh.out, "the save could not be linked: the game has no flag for this seed");
+    }
+}
+
+void ap_session_line(ApSession *s, const ApGameData *gd, char *line, int64_t now) {
+    ApWireLine w;
+    if (!ap_wire_split(line, &w)) {
+        ap_out_info(&s->sh.out, "a malformed line from the menu was dropped");
+        return;
+    }
+    if (w.kind == 'S') {
+        start(s, gd, &w);
+        return;
+    }
+    if (!s->active) return;
+    const char *a = w.n > 0 ? w.field[0] : "";
+    switch (w.kind) {
+    case 'L': if (w.n >= 1) ap_watch_add(&s->watch, &s->sh, strtoll(a, NULL, 10), w.n > 1 ? w.field[1] : "", w.n > 2 ? w.field[2] : ""); break;
+    case 'E': ap_watch_start(&s->watch, &s->sh, now); break;
+    case 'D': ap_deliver_add(&s->deliver, &s->sh, a, w.n > 1 && w.field[1][0] == '1'); break;
+    case 'A': acknowledge(s, a); break;
+    case 'R': send_state(s, seed_state(s, gd)); ap_watch_resend(&s->watch, &s->sh, now); break;
+    case 'K': ap_deathlink_kill(&s->dl, now); break;
+    case 'P': ap_deliver_pause(&s->deliver, &s->sh, a[0] == '1'); break;
+    case 'Z': case 'G': ap_deliver_skip(&s->deliver, &s->sh, a, w.kind == 'Z'); break;
+    case 'N': link_save(s, gd, a); break;
+    case 'X': ap_session_end(s); return;
+    default: ap_out_info(&s->sh.out, "an unknown line '%c' from the menu was dropped", w.kind);
+    }
+    save_room(s);
+}
+
+void ap_session_tick(ApSession *s, const ApGameData *gd, int64_t now) {
+    if (!s->active) return;
+    if (now >= s->next_state_ns) {
+        s->next_state_ns = now + AP_STATE_EVERY_NS;
+        const int state = seed_state(s, gd);
+        if (state != s->state) send_state(s, state);
+    }
+    if (s->state == 1) {   /* (only a linked save is read or written) */
+        ap_watch_tick(&s->watch, &s->sh, gd, now);
+        ap_deliver_tick(&s->deliver, &s->sh, gd, now);
+        ap_deathlink_tick(&s->dl, &s->sh, gd, now);
+    } else {
+        ap_watch_forget(&s->watch);
+    }
+    save_room(s);
+}

@@ -472,7 +472,7 @@ def main():
           "dim_page: the dim is not the whole window's over the page and its header, under the Full panel")
     for head, dim in (("void draw_ask(ui::Ctx& c) {", "dim_page(c, ui::rgba(8, 5, 2, c.over_game ? 215 : 110));"),   # ((11-26) darker over the game's own screen
                       ("void mods_dialog(ui::Ctx& c, const char* title,", "dim_page(c, ui::rgba(8, 5, 2, 120));"),
-                      ("void mods_keyboard(ui::Ctx& c) {", "dim_page(c, ui::rgba(8, 5, 2, 120));")):
+                      ("void menu_keyboard_draw(ui::Ctx& c, int kbd_row,", "dim_page(c, ui::rgba(8, 5, 2, 120));")):
         body = block(menu, head)
         check(dim in body and "AddRectFilled(ImVec2(0, 0), ImVec2(c.w, c.h)" not in body,
               head + " its dim is the column's alone, under the header and the Full panel inside the game's Options screen")

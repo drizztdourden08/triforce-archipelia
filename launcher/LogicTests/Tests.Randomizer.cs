@@ -207,6 +207,11 @@ static partial class Tests
         var r = Randomizer.RandomSeed();
         Check(r.Length == 8 && r.All(c => char.IsAsciiLetterUpper(c) || char.IsAsciiDigit(c)), "a random seed: eight letters and digits");
         var o = new Ootrr(Ctx(root));
+        // Archipelia: the pin
+        Equal("0.9.0-nightly.20261130.35", Ootrr.Version, "pinned version");
+        Equal(new OotrrFile("OOTRR-0.9.0-nightly.20261130.35-windows-x64-portable.zip", 6153075, "425e887c2989b71a410b7f524341a3e058a35496c8be1049745a9e334c05055d"), Ootrr.Windows, "pinned Windows file");
+        Equal(new OotrrFile("OOTRR-0.9.0-nightly.20261130.35-linux-x86_64.tar.gz", 6027104, "012dbe68bf4f5687084f2b906588901e77f4eea704b73af3fc48eed9f67a92de"), Ootrr.Linux, "pinned Linux file");
+        Equal("https://github.com/drizztdourden08/triforce-archipelia/releases/download/ootrr-0.9.0-nightly.20261130.35/" + o.File.Name, o.Url, "downloads come from our mirror");
         Equal("ootrr.exe", o.KeptName("OOTRR-0.8.2-windows-x64-portable/ootrr.exe"), "the program, one folder down");
         Equal("LICENSE", o.KeptName("OOTRR-0.8.2-windows-x64-portable/LICENSE"), "its licence");
         Equal(null, o.KeptName("OOTRR/../ootrr.exe"), "a name that climbs out");
