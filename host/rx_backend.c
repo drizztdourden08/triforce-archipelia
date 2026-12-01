@@ -64,6 +64,7 @@ int hos_prompts_live_parts(void);   /* ((Triforce) 23: prompts.c) */
 int hos_reset_binding(int button);   /* ((Triforce) 23: nn_hid.c, the Controls page's per-control reset) */
 int hos_rebind_control(int set, int button, int slot, int code, uint64_t approved, uint64_t *conflicts);
 int hos_binding_is_default(int button);
+void hos_restart_now(void);   /* display.c: the menu's Restart now */
 void hos_bind(int set, int button, int slot, int code);
 int hos_prompts_face(void);         /* prompts.c */
 int hos_prompts_pad_face(void);
@@ -341,6 +342,7 @@ static const MkwVkHost vk_host = {
     hos_mic_test,
     hos_prompts_live_parts,   /* ((Triforce) 23: the button prompts' live part, host/prompts.c) */
     hos_reset_binding, hos_rebind_control, hos_binding_is_default,   /* ((Triforce) 23: the Controls page, host/nn_hid.c) */
+    hos_restart_now,   /* the menu's Restart now, host/display.c */
 };
 
 static const MkwVkRenderer *vk;   /* the Vulkan back end, when it was chosen and started */

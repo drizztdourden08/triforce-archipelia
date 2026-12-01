@@ -530,6 +530,8 @@ typedef struct MkwVkHost {
     int (*reset_binding)(int button);
     int (*rebind_control)(int set, int button, int slot, int code, uint64_t approved, uint64_t *conflicts);
     int (*binding_is_default)(int button);
+    /* the menu's "Restart now" (host/display.c hos_restart_now): the window's restart, or at once with no window */
+    void (*restart_now)(void);
 } MkwVkHost;
 
 /* ((Triforce, version 22) one completed temporal upscale's camera jitter sample: the scene's width and height and the jitter

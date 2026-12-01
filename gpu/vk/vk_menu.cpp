@@ -123,9 +123,12 @@
 #define HOOKSHOT_VERSION "unknown"
 #endif
 
-extern "C" void hos_restart_now(void);   // (host/display.c: the window's restart, or at once with no window)
-
 namespace mkwvk {
+/// Restart the game: through the host (host/display.c hos_restart_now: the window's restart, or at once with no window);
+/// the back end is its own DLL, so the host's function comes through its table
+static void hos_restart_now() {
+    if (host && host->restart_now) host->restart_now();
+}
 bool texpack_prepare_text(char* out, size_t cap);   // ((Triforce, 11-28) vk_texture.cpp: the texture pack's prepare, at the foot of the screen
 HWND app_window();
 int texture_detail_auto();   // (vk_texture.cpp: what the video memory gives this card, -1 before the first texture)
@@ -10055,7 +10058,7 @@ void menu_tick() {
         press[5] |= pad(pad_back), press[7] |= pad(pad_confirm);
     }
     int script_tab = 0;   // (a test's TABL or TABR: on the game's own tab too, where Q and E are not ours)
-    {   // RX_VK_MENU_SCRIPT (test runs, which never have the focus): timed menu keys, "<seconds>:<INS|UP|DOWN|LEFT|RIGHT|ESC|ENTER|TABL|TABR>,...";
+    {   // RX_VK_MENU_SCRIPT (test runs, which never have the focus): timed menu keys, "<seconds>:<INS|UP|DOWN|LEFT|RIGHT|ESC|ENTER|TABL|TABR|APPLY|PGUP|PGDN>,...";
         // and the gamepad's face buttons by position, PADS PADE PADW PADN (bottom, right, left, top), as a controller's press
         static const char* next = getenv("RX_VK_MENU_SCRIPT");
         static const int64_t start = prof_now();
@@ -10066,6 +10069,7 @@ void menu_tick() {
             static const char* names[] = {"INS", "UP", "DOWN", "LEFT", "RIGHT", "ESC", "", "ENTER", "", "", "TABL", "TABR"};
             for (int i = 0; i < 12; i++) press[i] |= *names[i] && !strcmp(key, names[i]);
             if (!strcmp(key, "APPLY")) apply_press = true;   // ((Triforce, 11-26) the options' Apply, as its key)
+            press[13] |= !strcmp(key, "PGUP"), press[14] |= !strcmp(key, "PGDN");   // (Page Up and Page Down: the long lists' pages, the Randomizer page's sections)
             script_tab = !strcmp(key, "TABL") ? -1 : !strcmp(key, "TABR") ? 1 : 0;
             static const char* pads[] = {"PADS", "PADE", "PADW", "PADN"};
             for (int p = 0; p < 4; p++)
