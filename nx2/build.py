@@ -2233,7 +2233,7 @@ def main():
                        "-DIMGUI_DISABLE_WIN32_FUNCTIONS", "-DIMGUI_DISABLE_DEMO_WINDOWS", "-DIMGUI_DISABLE_DEBUG_TOOLS"]
         imgui_deps = b"".join(open(os.path.join(d, f), "rb").read() for d in (imgui, os.path.join(imgui, "backends"), zstd)
                               for f in sorted(os.listdir(d)) if f.endswith(".h"))
-        imgui_users = ("vk_imgui.cpp", "vk_menu.cpp", "vk_salesman.cpp", "ap_page.cpp", "ap_notice.cpp",
+        imgui_users = ("vk_imgui.cpp", "vk_menu.cpp", "vk_salesman.cpp", "ap_page.cpp", "ap_page_draw.cpp", "ap_text.cpp", "ap_notice.cpp",
                        "ap_screen_options.cpp", "ap_screen_join.cpp", "ap_screen_seed.cpp", "ap_screen_play.cpp")   # (vk_salesman.cpp: the game's files through vk_game_font.h) Archipelia: the ap_* files
         # Archipelia: the client's own includes (apclientpp, nlohmann/json, its net/ folder); no JSON schema validator
         ap_root = os.path.normpath(os.path.join(kit.HERE, "..", "third_party"))
