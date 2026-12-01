@@ -305,7 +305,7 @@ Commands post to the service thread's queue and return at once. The service thre
 - **AP client** (`ap_client`): apclientpp `APClient(uuid, "OOTRR", uri)`, items_handling `0b101`, tags `DeathLink`
   when on. The game name is the constant `kGameName` in `ap_client.h` (one place) until the owner decides the AP game
   identity. On slot connected: `ap_slotdata` refuses a room whose slot_data has no `detect` ("not an OOTRR Archipelago
-  room"); then `S seed_key`, wait `H`; `nomod` leads to Building (patch known) or an error; `unlinked` to Linking
+  room"); then `S seed_key`, wait `H`; `title` (no save loaded yet, the only time before one is loaded) with the patch known and `mods/~Archipelia <seed_key>` missing leads to Building at once, so no unrelated save has to be loaded to get the mod built; `nomod` (a save is loaded, the mod is not) leads to Building (patch known) or an error; `unlinked` to Linking
   (`link(keep)`); `linked`: `L` for each missing location with flags/keys from detect (after the drop rules), `E`,
   `D` for every received record, `A` for checked. Received items: `received_entries` as OOTRR (location >= 0:
   `record_key(player, location)`; -2: `record_key("start", n)`; -1: n-th `spare[item]`, else a console line).

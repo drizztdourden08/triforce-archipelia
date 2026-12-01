@@ -13,6 +13,7 @@ std::string build_folder_name(const std::string& seed_key);               // "Ar
 std::string mod_folder_name(const std::string& seed_key);                 // "~Archipelia <seed_key>": what the mod switch knows
 std::vector<std::string> build_args(const std::string& patch, const std::string& game_folder,
                                     const std::string& mods_folder, const std::string& seed_key);
+bool mod_installed(const std::string& mods_folder, const std::string& seed_key);   // its "~Archipelia <seed_key>" folder is in the mods folder
 std::string seed_key_of_patch(const std::string& patch_name);             // the file stem of "<seed_key>.apootrr"
 
 class Build {

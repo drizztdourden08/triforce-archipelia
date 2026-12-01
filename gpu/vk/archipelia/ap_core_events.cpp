@@ -1,4 +1,5 @@
 // Archipelia: what the bridge and the AP client tell the service (Core's two callback interfaces).
+#include "ap_build.h"
 #include "ap_channel.h"   // P3
 #include "ap_core.h"
 #include "ap_errors.h"
@@ -30,6 +31,7 @@ void Core::game_state(const std::string& state) {   // H
     if (v_.stage == Stage::Failed || v_.stage == Stage::Restart || v_.stage == Stage::Building) return;
     if (state == "linked") set_stage(Stage::Playing, "");
     else if (state == "unlinked") set_stage(Stage::Linking, "Link this save to the seed: keep its progress or start fresh.");
+    else if (state == "title" && !picked_patch_.empty() && !seed_key_.empty() && !mod_installed(mods_, seed_key_)) build();   // (the game reports a missing mod only once a save is loaded, so the title screen is the time to build)
     else if (state == "nomod") {
         if (picked_patch_.empty()) fail("This seed's mod is not installed. Put its .apootrr patch in " + paths_.patches.string() + ", pick it, and connect again.");
         else build();

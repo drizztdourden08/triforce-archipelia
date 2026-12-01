@@ -16,6 +16,10 @@ std::vector<std::string> build_args(const std::string& patch, const std::string&
             "--host", "nx2navi"};
 }
 
+bool mod_installed(const std::string& mods_folder, const std::string& seed_key) {
+    std::error_code ec;
+    return fs::is_directory(fs::path(mods_folder) / mod_folder_name(seed_key), ec);
+}
 std::string seed_key_of_patch(const std::string& name) { return fs::path(name).stem().string(); }
 
 bool Build::start(const Paths& paths, const std::string& patch_file, const std::string& game_folder,
