@@ -2493,6 +2493,13 @@ def main():
         if os.path.exists(sdl3) and (not os.path.exists(sdl3_dst) or os.path.getsize(sdl3_dst) != os.path.getsize(sdl3)):
             import shutil
             shutil.copyfile(sdl3, sdl3_dst)
+        # (Archipelia) libusb-1.0.dll beside SDL3.dll: SDL loads it by name for the Switch 2 controllers' USB start
+        # (docs/archipelia/prebuilt-dlls.md)
+        usb = os.path.join(kit.HERE, "..", "third_party", "sdl2", "libusb-1.0.dll")
+        usb_dst = os.path.join(out, "libusb-1.0.dll")
+        if os.path.exists(usb) and (not os.path.exists(usb_dst) or os.path.getsize(usb_dst) != os.path.getsize(usb)):
+            import shutil
+            shutil.copyfile(usb, usb_dst)
         copy_renhdrum(out, "renhdrum.dll")
     if vk_prebuilt and a.standalone and not a.only:
         import shutil
