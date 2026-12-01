@@ -16,6 +16,7 @@ struct MenuHost {
 };
 struct Input { const bool* press; bool tab_left, tab_right, mouse, moved; int mx, my; }; // press as mods_tick's
 void page_set_host(const MenuHost* h);   // once, at menu init
+void page_boot();                         // game start: starts the service when a reconnect after a restart is pending
 void page_open();                         // tab chosen: starts the service if needed
 bool page_tick(const Input& in);          // true when something changed (redraw)
 void page_draw(ui::Ctx& c);

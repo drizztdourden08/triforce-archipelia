@@ -287,7 +287,7 @@ struct ApView {
     std::string build_log; bool approval_needed = false;
 };
 bool available();                              // false on Linux and when ARCHIPELIA_OOTRR_EXE is unset
-void start(const std::string& game_folder, const std::string& mods_folder);   // once, from ap_page_open
+void start(const std::string& game_folder, const std::string& mods_folder);   // once, from ap_page_boot (a reconnect is pending) or ap_page_open
 void stop();                                   // DLL unload
 ApView view();                                 // copy under the service mutex
 std::vector<std::string> take_notices();
@@ -357,6 +357,7 @@ struct MenuHost {
 };
 struct Input { const bool* press; bool tab_left, tab_right, mouse, moved; int mx, my; }; // press as mods_tick's
 void page_set_host(const MenuHost* h);   // once, at menu init
+void page_boot();                         // game start (menu_init): starts the service when resume.txt is there
 void page_open();                         // tab chosen: starts the service if needed
 bool page_tick(const Input& in);          // true when something changed (redraw)
 void page_draw(ui::Ctx& c);

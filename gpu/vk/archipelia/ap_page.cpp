@@ -86,6 +86,11 @@ void rows_for(State& s, const ApView& v) {
     }
 }
 
+void page_boot() {
+    if (!g_host || g_started || !available() || !reconnect_pending(g_host->game_folder)) return;
+    start(g_host->game_folder, g_host->mods_folder), g_started = true;
+}
+
 void page_open() {
     if (!g_host || !available()) return;
     if (!g_started) start(g_host->game_folder, g_host->mods_folder), g_started = true;
