@@ -1,84 +1,76 @@
 # Kaeporalia plan
 
-Goal: play the Switch 2 Ocarina of Time remake on PC as an Archipelago multiworld game, with
-the randomizer built into the port, joinable from Archipelia like SoH. Written 2026-11-30 from
-first research. Everything here is a starting point: phase 0 checks it, and the board takes over.
+Goal: play the Switch 2 Ocarina of Time remake on PC, in the Triforce Project port, as a
+randomizer and as a multiworld game: Archipelago by default, and Archipelia lobbies too, the
+same as our SoH fork. The owner asked for the whole thing to be built unattended
+(2026-11-30). This plan is the starting point; the board takes over.
 
-## What exists today (from web research, not yet verified by hand)
+## Decisions already made (owner, 2026-11-30)
 
-| Piece | Candidate | Notes |
-|---|---|---|
-| Randomizer to fork | Kaepora (`Kaepora-HQ/kaepora`) | C++20/Qt6/CMake, MIT, logic adapted from SoH, writes a mod for the Lichii emulator, has a tracker, no Archipelago. |
-| Alternative / reference | OotrR (`Mozencaz/OotrR`) | Python, MIT, already builds `oot_remake.apworld` and has a memory and save-file client. Early, partly untested in play. |
-| PC port | Hookshot (`NotRexed/Hookshot`) | Built locally from the user's own dump. Needs mesh shaders. RomFS mods use the emulator folder layout. |
-| PC port | NX2navi (`tangerineturtle1/NX2navi`) | Windows only, early but playable. |
-| Our own prior art | `X:/archipelia-soh` | Archipelia tab, lobby client, ported AP client, rebase routine. |
+- **Base:** a fork of the Triforce Project (`https://git.triforceproject.com/triforce/source`,
+  GPL-3.0-or-later). Formerly NX2navi.
+- **Randomizer:** built into the port. Kaepora (C++, SoH-derived logic) and OotrR (Python, has
+  `oot_remake.apworld` and a memory client) are inspirations, not bases. Triforce already
+  runs OOTRR, so start from that integration.
+- **Multiworld:** Archipelago and Archipelia both. Support what the SoH fork supports
+  (`X:/archipelia-soh`), the way it does it.
+- **Repo:** `drizztdourden08/kaeporalia` on GitHub, public. The fork carries Triforce's
+  history, with `upstream` pointing at the Forgejo repo.
 
-## Phase 0: confirm the ground (research only, no code)
+## Phase 0: read the ground (sub-agents, read only)
 
-1. Read Kaepora's source: its layout, how it builds and how it writes the mod. Also check
-   whether its item and location model can map to Archipelago ids.
-2. Compare Hookshot and NX2navi. For each, check:
-   - license and build recipe
-   - whether it has a code-mod or hook API, or only RomFS mods
-   - whether we can read and write game memory or call game functions (item give, save flags)
-   - activity, and Windows support
+1. **Triforce source:** layout (builder, gpu, host, launcher, nx2, setup), how the build
+   runs, how the OOTRR randomizer is wired in, how mods and exefs patches are applied, the
+   in-game Options tabs, and where game memory and functions can be reached from host code
+   (giving items, reading flags, save data).
+2. **SoH integration:** read `X:/archipelia-soh`: its docs, the Archipelia tab, the lobby
+   client, the AP client, options, the release entry for Archipelia, the CI and
+   `docs/REBASE.md`. Output: a checklist of every feature and behaviour Kaeporalia must
+   match, and how each was built there.
+3. **Kaepora and OotrR:** logic, item and location tables, settings, memory addresses,
+   the apworld, licenses. Decide what to reuse (with credit) and what to rewrite.
+4. **The owner's dump and toolchain:** find whether a Triforce setup and dump already exist
+   on this machine. Never download one. If none is found, ask the owner once where the dump
+   is, and carry on with everything that does not need it.
 
-   Pick one port, and record the decision.
-3. Read OotrR's apworld and client: its item and location tables, the memory addresses, the
-   item delivery path, and its license. Decide: write our own apworld modelled on `oot_soh`,
-   or build on OotrR's `oot_remake`. Two apworlds for one game would split players, so lean
-   toward contributing upstream if theirs is sound.
-4. List which SoH-fork pieces carry over: the Archipelia tab, the lobby client and the AP
-   client.
-5. Ask the owner (one `coord ask` each):
-   - the GitHub repo names for the forks
-   - which port to use, if the evidence is close
-
-Output: `docs/phase0-findings.md` and the decisions on the board.
+Output: `docs/phase0-findings.md`, plus the SoH parity checklist as board items.
 
 ## Phase 1: fork and build
 
-- Fork Kaepora into this repo as a clean fork with upstream as a remote. Our additions go in
-  their own folders. Write `docs/REBASE.md`.
-- Get the port building from the owner's own dump (the owner runs the dump step, and we never
-  fetch game data).
-- Add a build script that produces the randomizer and the port together, with a hidden smoke
-  test: generate a seed, apply it, boot headless or hidden, and log that the seed loaded.
+- Clone Triforce, add the `upstream` remote, create the public GitHub repo and push.
+- Our additions go in their own folders (for example `kaeporalia/`). Write `docs/REBASE.md`.
+- A hidden build and smoke test script: build from the owner's dump, boot hidden, and log
+  that the game reached the title screen.
 
-## Phase 2: randomizer inside the port
+## Phase 2: randomizer in the port
 
-- Make the port load a Kaepora seed natively: options UI in the port's menus, seed generation
-  in-process, and no separate emulator step. Keep Kaepora's standalone app working.
-- Make Lichii output optional, so upstream behaviour stays intact.
+- Extend the built-in randomizer, taking ideas from Kaepora and OotrR: settings in the
+  in-game Options, seed generation, spoiler, and one item and location table that the
+  apworld shares.
+- Item give and location-check hooks in host code, tested with a debug seed.
 
 ## Phase 3: Archipelago
 
-- apworld for the remake (from phase 0's decision), with item and location ids shared with
-  Kaepora's tables from one source.
-- An in-game client in the port that connects, sends checks when locations are collected,
-  receives and gives items, handles deathlink and goal completion, and resyncs on reconnect.
-  Port the SoH AP client's structure.
-- Test against a local Archipelago server with two slots (two hidden instances, or one remake
-  slot plus a SoH or generic text client).
+- The apworld for the remake: build on OotrR's `oot_remake` if it is sound (one apworld per
+  game keeps players together), otherwise our own modelled on `oot_soh`.
+- An in-game client that connects to an AP server, sends checks, receives and gives items,
+  and handles deathlink, goal and reconnect resync. Its structure follows the SoH fork's
+  client.
+- Tests against a local AP server with two hidden slots.
 
 ## Phase 4: Archipelia
 
-- In-game Archipelia tab: join a lobby, or connect to a plain AP server, with the randomizer
-  options built in, the same as SoH.
-- On the Archipelia side, add the game entry, options and YAML through `client-kit`. That is
-  the Archipelia lead's work: send it the request (`coord lead archipelia`).
-- Test the lobby client against `createFakeServer`, then end to end with the Archipelia app.
+- An in-game Archipelia tab: join a lobby or connect to a plain AP server, with the
+  randomizer options built in, the same as SoH.
+- The game entry, options and YAML on the Archipelia side: ask the Archipelia lead
+  (`coord lead archipelia`).
+- The lobby client tested against `createFakeServer`, then end to end with the Archipelia
+  app.
 
 ## Phase 5: release
 
-- Release builds ship code and patches only, never game data. Write a README covering: dump
-  your game, build the port, run Kaeporalia.
-- The owner tests a visible build. Publish only when the owner approves.
-
-## Open questions for the owner
-
-- Which port, Hookshot or NX2navi? Phase 0 recommends one.
-- Fork Kaepora (the plan's default) or build on OotrR?
-- The GitHub repo name and visibility.
-- The Kaepora/Kaeporalia name closeness: credit upstream clearly in the README.
+- GitHub releases ship code and patches only, never game data. A README covers how to set
+  up Triforce with your own dump and add Kaeporalia, with credits to Triforce, Kaepora,
+  OotrR and Archipelago.
+- The Archipelia release entry, like SoH's.
+- The owner gets a visible test build at the end.
