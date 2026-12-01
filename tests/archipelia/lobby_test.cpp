@@ -127,7 +127,7 @@ static void FileDownloadFixture(const std::filesystem::path& dir) {
     }
     Check(found, "no file in lobby.started");
     if (!found) return;
-    Check(file.name == "Link.apootrr" && file.size == 5 && file.sha256 == kPatchSha, "the announced file is not as the fixture says");
+    Check(file.name == "Link.aprotp" && file.size == 5 && file.sha256 == kPatchSha, "the announced file is not as the fixture says");
     L::FileFetch fetch(file, 2);
     const json request = fetch.Request();
     Check(request.value("type", "") == "file.get" && request.value("seq", 0) == 2 && request.value("fileId", "") == "f_1",
@@ -230,7 +230,8 @@ static void ZipManifests(const std::filesystem::path& dir) {
     std::string error;
     Check(!L::ReadWorldManifest(deflated.substr(0, deflated.size() / 2), &m, &error) && !error.empty(), "a cut zip was accepted");
     std::string damaged = deflated;
-    damaged[damaged.find("archipelago.json") - 1] = 'x'; // the entry is no longer <package>/archipelago.json
+    // the central directory (last copy of the name) is what the reader lists: its entry is no longer <package>/archipelago.json
+    damaged[damaged.rfind("archipelago.json") - 1] = 'x';
     Check(!L::ReadWorldManifest(damaged, &m, &error), "a zip without the manifest was accepted");
 }
 
