@@ -7,6 +7,7 @@
 #ifndef _WIN32
 namespace ap { namespace net {
 struct WsConn::Impl {};
+bool ws_supported() { return false; }
 WsConn::WsConn(const std::string&, const WsOptions&) { throw std::runtime_error("not available yet"); }
 WsConn::~WsConn() {}
 bool WsConn::poll(WsEvent&) { return false; }
@@ -149,6 +150,8 @@ struct WsConn::Impl {
         if (!stop) push(WsEvent::Closed);
     }
 };
+
+bool ws_supported() { return true; }
 
 WsConn::WsConn(const std::string& uri, const WsOptions& options) : impl_(new Impl) {
     Api& a = api();

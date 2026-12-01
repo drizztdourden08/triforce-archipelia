@@ -20,6 +20,8 @@ struct WsEvent {
     std::string text;                                        // Text: the message; Error: the reason
 };
 
+bool ws_supported();   // false where WinHTTP does not exist (everything but Windows)
+
 class WsConn {
 public:
     WsConn(const std::string& uri, const WsOptions& options);   // throws std::runtime_error: bad URI, no WinHTTP
