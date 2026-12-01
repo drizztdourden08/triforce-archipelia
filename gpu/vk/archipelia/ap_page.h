@@ -3,6 +3,7 @@
 #include <string>
 #include "../vk_ui.h"
 namespace ap {
+namespace ui = ::mkwvk::ui;   // the Triforce UI is mkwvk::ui; the page code says ui:: as vk_menu.cpp does
 struct Kbd { int row = 0, col = 0; bool open = false; };
 enum { KEY_NONE = 0, KEY_SPACE = -1, KEY_DELETE = -2, KEY_CLEAR = -3, KEY_ACTION = -4 };
 struct MenuHost {
@@ -20,4 +21,5 @@ bool page_tick(const Input& in);          // true when something changed (redraw
 void page_draw(ui::Ctx& c);
 bool page_text_wanted();                  // ORed into menu_text_wanted()
 void notice_draw(ui::Ctx& c);             // toasts from take_notices()
+bool notice_showing();                    // a toast is up (the overlay must draw this frame): added to the doc's list
 }

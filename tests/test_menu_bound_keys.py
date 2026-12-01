@@ -266,7 +266,7 @@ def main():
           "ui_ctx does not take the labels from the bindings the menu takes")
     check("const bool typing = menu_mods_typing();" in ctx and "int vk = typing ? 0 : menu_bound_key(buttons[b], 0);" in ctx,
           "the guides name the bound keys while the Mods search takes them as text")
-    check("bool menu_mods_typing() { return open_now.load() && page == kModsPage && mods_text_wanted.load(" in menu,
+    check("bool menu_mods_typing() {\n    return open_now.load() && ((page == kModsPage && mods_text_wanted.load(" in menu,
           "menu_mods_typing is not the Mods screen's search taking text")
     tabs = function(menu, "void draw_tabs(")
     check("(i ? c.key_tab_r : c.key_tab_l)" in tabs and "!c.pad && sel < 0 && can_bind()" in tabs,
