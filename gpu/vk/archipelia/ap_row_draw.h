@@ -1,0 +1,19 @@
+// Archipelia: the row both pages (Archipelia, Randomizer) draw, and the text-entry overlay they share
+#pragma once
+#include <string>
+#include "ap_page.h"
+#include "ap_text.h"
+namespace ap {
+/// A row of a list: a line of text, a button, a field typed into, a switch, or a value stepped with Left and Right
+struct Row {
+    enum Kind { Info, Button, Field, Toggle, Cycle } kind = Info;
+    std::string label, value;
+    bool on = false;   // (Toggle: its state)
+    bool dim = false;  // (a button that does nothing now; a setting held at a value)
+    int id = 0;        // (what it does: the screen's own number)
+};
+/// One row over a..b (pixels); sel: the cursor is on it
+void draw_row(ui::Ctx& c, const Row& r, ImVec2 a, ImVec2 b, bool sel);
+/// A field being typed into: the on-screen keyboard (the host's), else a plate with the text
+void draw_edit(ui::Ctx& c, const Edit& e, const Kbd& k);
+}
