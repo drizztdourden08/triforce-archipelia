@@ -2238,7 +2238,8 @@ def main():
         # Archipelia: the client's own includes (apclientpp, nlohmann/json, its net/ folder); no JSON schema validator
         ap_root = os.path.normpath(os.path.join(kit.HERE, "..", "third_party"))
         ap_flags = ["-I" + os.path.join(ap_root, "apclientpp"), "-I" + os.path.join(ap_root, "nlohmann", "include"),
-                    "-I" + os.path.join(vk, "archipelia", "net"), "-DAP_NO_SCHEMA"]
+                    "-I" + os.path.join(vk, "archipelia", "net"), "-DAP_NO_SCHEMA",
+                    "-DAP_NO_DEFAULT_DATA_PACKAGE_STORE"]  # Archipelia: ap_datapackage.cpp is the store
         ap_deps = b"".join(open(os.path.join(ap_root, *f), "rb").read()
                            for f in (("apclientpp", "apclient.hpp"), ("nlohmann", "include", "nlohmann", "json.hpp")))
         for f in ("imgui.cpp", "imgui_draw.cpp", "imgui_tables.cpp", "imgui_widgets.cpp", "backends/imgui_impl_vulkan.cpp"):

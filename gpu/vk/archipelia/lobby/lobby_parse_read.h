@@ -125,6 +125,7 @@ inline Limits ReadLimits(const json& o) {
 // One reader per server message type
 // ---------------------------------------------------------------------------------------------------------------------
 
+OpenSeats ReadOpenSeats(const json& o, const std::string& where);
 InfoReply ReadInfoReply(const json& j);
 ErrorMsg ReadError(const json& j);
 BrowseReply ReadBrowseReply(const json& j);

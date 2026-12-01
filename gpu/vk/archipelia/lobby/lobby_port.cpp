@@ -19,6 +19,7 @@
 #include "lobby_address.h"
 #include "lobby_browser.h"
 #include "lobby_discovery.h"
+#include "lobby_files.h"
 #include "lobby_mode.h"
 
 namespace ap {
