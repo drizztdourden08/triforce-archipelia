@@ -4672,7 +4672,9 @@ void draw_tabs(ui::Ctx& c, int sel, bool game, bool hit) {
     entry[tabs++] = kRandoTab;   // Archipelia
     entry[tabs++] = kArchipeliaTab;   // Archipelia
     if (debug_shown()) entry[tabs++] = TAB_DEBUG;
-    const float ty = ui::at(c, 0, 998).y, step = ui::lu(c, tabs > 7 ? 320 : tabs > 6 ? 350 : tabs > 5 ? 400 : 460), tpx = ui::lu(c, 54 * ui::kType);
+    const float ty = ui::at(c, 0, 998).y, step = ui::lu(c, tabs > 7 ? 320 : tabs > 6 ? 350 : tabs > 5 ? 400 : 460), tpx0 = ui::lu(c, 54 * ui::kType);
+    float tpx = tpx0;   // Archipelia: the label size shrinks until the longest (Randomizer) leaves a gap of 40 units inside its step
+    while (tpx > ui::lu(c, 34) && ui::size_of(c.f.strong, tpx, "Randomizer").x > step - ui::lu(c, 40)) tpx -= 0.5f * s;   // Archipelia
     const float tx0 = c.w * 0.5f - step * (tabs - 1) * 0.5f;
     for (int i = 0; i < tabs; i++) {
         const int tab = entry[i];   // (-1: the game's own)
@@ -7500,6 +7502,7 @@ void draw_menu(ui::Ctx& c, bool perf_under) {
         if (page == kFilesPage) files_columns(k, &cx0, &cx1);   // ((Triforce, 11-25) the game's Load list: one column, in the middle)
         // (over the game's own Options screen its column is under ours: only our opaque middle, over its list, so its soft
         // edges stay as the game draws them, once)
+        if (page == kRandoPage) cx1 = ui::at(k, 1850, 0).x;   // Archipelia: the Randomizer page's controls reach 1800, so its backdrop does
         ui::column_bg(k, cx0, cx1, k.over_game);
     }
     if (row) {   // (the entries: drawn above; Quit's dialog over them, and its Out; its dim the window's)
