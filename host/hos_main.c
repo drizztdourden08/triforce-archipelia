@@ -562,6 +562,22 @@ static int env_line_allowed(const char *name, const char *value) {
     const int drive = ((value[0] | 0x20) >= 'a' && (value[0] | 0x20) <= 'z' && value[1] == ':');
     return !strpbrk(value, "/\\") && !drive && value[0] != '~' && strcmp(value, ".") && strcmp(value, "..");
 }
+/* (Kaeporalia) one line of any length (a settings string or a path is longer than a fixed buffer, and a cut line is a wrong
+   value without a word): *buf grows as needed. Returns the length read, or -1 at the end of the file or when memory is out */
+static long env_read_line(FILE *f, char **buf, size_t *cap) {
+    size_t n = 0;
+    for (;;) {
+        if (n + 2 > *cap) {
+            size_t c = *cap ? *cap * 2 : 1024;
+            char *b = (char *)realloc(*buf, c);
+            if (!b) return -1;
+            *buf = b, *cap = c;
+        }
+        if (!fgets(*buf + n, (int)(*cap - n), f)) return n ? (long)n : -1;
+        n += strlen(*buf + n);
+        if (n && (*buf)[n - 1] == 10) return (long)n;
+    }
+}
 static void load_hookshot_env(void) {
     char path[MAX_PATH + 32];
     const char *other = getenv("HOS_ENV_FILE");
@@ -576,8 +592,9 @@ static void load_hookshot_env(void) {
     if (!f) return;
     char set_names[256][64];   /* ((Triforce) the names the file set so far: its later lines replace them) */
     int set_n = 0;
-    char line[512];
-    while (fgets(line, sizeof line, f)) {
+    char *line = NULL;
+    size_t line_cap = 0;
+    while (env_read_line(f, &line, &line_cap) >= 0) {
         char *s = line;
         if ((unsigned char)s[0] == 0xEF && (unsigned char)s[1] == 0xBB && (unsigned char)s[2] == 0xBF) s += 3;   /* (Notepad's BOM) */
         while (*s == ' ' || *s == 9) s++;
@@ -617,6 +634,7 @@ static void load_hookshot_env(void) {
         setenv(s, eq + 1, 1);
 #endif
     }
+    free(line);
     fclose(f);
 }
 
