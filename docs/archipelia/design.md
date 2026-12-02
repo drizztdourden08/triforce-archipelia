@@ -330,7 +330,16 @@ Commands post to the service thread's queue and return at once. The service thre
 - **Seed build** (`ap_build`): `CreateProcessW` without a window, the exe from env `ARCHIPELIA_OOTRR_EXE`, args
   `ap-build "<patch>" "<game>/romfs" "<mods folder>" "Archipelia <seed_key>" --host nx2navi` (OOTRR refuses a "~" in the name), stdout/stderr to
   `build_log` and the host log. Exit 0: rename the folder to `~Archipelia <seed_key>` (replacing an old one), write `next-mod.txt`, stage Restart; the page offers Restart (host callback).
-  After restart, `auto_connect` with the saved settings and seat reconnects.
+  After the restart the service always rejoins (resume.txt is the marker, whatever `auto_connect` is): the saved lobby seat in lobby mode,
+  the saved server and slot in server mode (`archipelia: rejoining the saved lobby seat after the restart`). `auto_connect` (the
+  Options row "Reconnect when the game starts", default on, as SoH's CVAR_AP_AUTO_CONNECT) governs a plain launch: `page_boot` starts the
+  service when resume.txt is there or a `~Archipelia <seed_key>` folder is in the mods folder (`active_seed_key`), and `Core::init`
+  rejoins when the option is on and a seat (or server and slot) is saved; the log says `reconnecting at game start ...` or
+  `not reconnecting at game start: ...`. While a seed is on and no room is connected the Options page shows a "Not connected to the
+  multiworld room" line with a Rejoin (lobby) or Connect (server) button, and the service gives one notice line (`Core::warn_offline`).
+  Checks made while not connected: the host watch reads a set flag at its first read after the link (`ap_watch_start`), so every
+  location the room lacks is reported, and `Core::location_checks` keeps what a dropped link could not send (`pending_`) and sends it
+  when the slot connects.
   Lobby mode rejoins the seat saved in `seats.json` (its address and lobby code, `LobbyPort::saved_seat`), not the Lobby address
   field, which holds an address alone when the code was typed on the tab. With no saved seat that has a code the resume logs
   `archipelia: cannot rejoin the lobby after the restart: ...` and stays on the Options tab. The Restart button and the Mods page's

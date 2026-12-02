@@ -25,7 +25,7 @@ public:
     void set_settings(const ApSettings& s);
 
     void browse(bool on); void join(const std::string& url_or_code); void leave();
-    void pick_patch(const std::string& name); void connect(); void disconnect();
+    void pick_patch(const std::string& name); void rejoin(); void connect(); void disconnect();
     void build(); void link(bool keep); void say(const std::string& text);
     void pause(bool on); void skip(const std::string& key, bool on); void deathlink(bool on);
 
@@ -55,6 +55,10 @@ private:
     void pump_lobby();
     void try_join();
     void resume_lobby();
+    bool can_rejoin() const;
+    void rejoin_saved();
+    void warn_offline();
+    void send_pending(const std::set<int64_t>& server_checked);
     void pump_build();
     void start_connect(const std::string& server, const std::string& slot, const std::string& password);
     void refresh_lists();
@@ -77,5 +81,8 @@ private:
     int closing_ = 0;                                       // ticks left before the host side is switched off (it must read X)
     int ticks_ = 0;
     std::deque<std::string> notices_;
+    std::string active_seed_;                               // the seed key of the seed mod on at start ("" when none)
+    bool warned_offline_ = false;                           // the "not connected" notice was given for this stretch
+    std::set<int64_t> pending_;                             // checks the game made while no slot was connected: sent when one is
 };
 }

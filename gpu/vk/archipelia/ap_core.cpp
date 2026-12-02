@@ -23,6 +23,7 @@ void Core::fail(const std::string& text) {
     if (bridge_.started()) bridge_.end();
     closing_ = 10;
     building_ = false;
+    warn_offline();
 }
 
 void Core::refresh_lists() { v_.patches = list_patches(paths_.patches); }
@@ -34,26 +35,18 @@ void Core::init() {
     set_stage(Stage::Options, "Not connected");
     std::error_code ec;
     const fs::path& resume = paths_.resume;
-    if (fs::exists(resume, ec)) {       // a build ended with a restart: connect again with the saved settings
+    active_seed_ = active_seed_key(mods_);
+    if (fs::exists(resume, ec)) {       // a build ended with a restart: part of the session the player started, so it always rejoins (whatever auto_connect is)
         fs::remove(resume, ec);
-        if (st_.auto_connect) {
-            if (st_.mode == Mode::Server && !st_.server.empty() && !st_.slot.empty()) connect();
-            else if (st_.mode == Mode::Lobby) resume_lobby();
-        }
+        log(st_.mode == Mode::Lobby ? "rejoining the saved lobby seat after the restart" : "reconnecting to the saved server and slot after the restart");
+        rejoin_saved();
+    } else if (!active_seed_.empty()) {   // a plain launch with a seed mod on: Reconnect when the game starts
+        if (!st_.auto_connect) log("not reconnecting at game start: the option is off");
+        else if (!can_rejoin()) log("not reconnecting at game start: no saved lobby seat, or no saved server and slot");
+        else log("reconnecting at game start (Reconnect when the game starts is on)"), rejoin_saved();
     }
+    if (v_.stage == Stage::Options) warn_offline();
     v_.loaded = true;
-}
-
-/// A restart rejoins the seat it was in: the address and code saved with the seat, not the Lobby address field (that is
-/// an address alone when the code was typed on the tab)
-void Core::resume_lobby() {
-    const std::string target = lobby_ ? lobby_->saved_seat() : std::string();
-    if (target.empty()) {
-        log("cannot rejoin the lobby after the restart: no saved seat with a lobby code in " + paths_.seats_json.string());
-        return;
-    }
-    log("rejoining the saved lobby seat");
-    join(target);
 }
 
 void Core::set_settings(const ApSettings& s) {
@@ -83,6 +76,8 @@ void Core::tick() {
 void Core::update_counts() {
     v_.checked = bridge_.checked(); v_.total = bridge_.total(); v_.goal = bridge_.goal_reached();
     v_.game_state = bridge_.game_state();
+    v_.seed_offline = !active_seed_.empty() && v_.stage == Stage::Options;
+    v_.can_rejoin = can_rejoin();
     if (v_.stage == Stage::Playing)
         v_.status = v_.room + " | " + v_.slot + " | " + std::to_string(v_.checked) + "/" + std::to_string(v_.total) + " | " + v_.game_state;
 }

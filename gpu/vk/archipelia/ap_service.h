@@ -18,6 +18,8 @@ struct ApView {
     std::vector<HintRow> hints; std::vector<LobbyRow> lobbies;
     std::vector<std::string> patches;                           // Server mode .apootrr names
     std::string build_log; bool approval_needed = false;
+    bool seed_offline = false;                                  // a seed mod is on and no room is connected: its checks wait
+    bool can_rejoin = false;                                    // a saved lobby seat (lobby mode) or a saved server and slot (server mode)
     bool loaded = false;                                        // Core::init ran: settings.ini is read, settings() is true
 };
 bool available();                              // false on Linux and when ARCHIPELIA_OOTRR_EXE is unset
@@ -27,7 +29,7 @@ ApView view();                                 // copy under the service mutex
 std::vector<std::string> take_notices();
 ApSettings settings(); void set_settings(const ApSettings& s);   // saved to settings.ini
 void browse(bool on); void join(const std::string& url_or_code); void leave();
-void pick_patch(const std::string& name); void connect(); void disconnect();
+void pick_patch(const std::string& name); void rejoin(); void connect(); void disconnect();
 void build(); void link(bool keep); void say(const std::string& text);
 void pause(bool on); void skip(const std::string& record_key, bool on); void deathlink(bool on);
 }

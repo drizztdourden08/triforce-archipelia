@@ -25,6 +25,10 @@ void options_rows(State& s, const ApView& v) {
     s.rows.clear(), s.side.clear(), s.side_title.clear();
     std::string rando_problem;
     const bool lobby = s.st.mode == Mode::Lobby;
+    if (v.seed_offline) {   // a seed is on and no room is connected: its checks wait
+        add(s, Row::Info, "Not connected to the multiworld room: your checks are sent when you rejoin", "", 0);
+        add(s, Row::Button, lobby ? "Rejoin the saved seat" : "Connect with the saved server", "", OPT_REJOIN, false, !v.can_rejoin);
+    }
     add(s, Row::Cycle, "Connect through", lobby ? "Archipelia lobby" : "Archipelago server", OPT_MODE);
     if (lobby) {
         add(s, Row::Field, "Lobby address", s.st.lobby_url, OPT_LOBBY);
@@ -39,7 +43,7 @@ void options_rows(State& s, const ApView& v) {
         add(s, Row::Cycle, "Patch", v.patches.empty() ? "None found" : v.patches[s.patch], OPT_PATCH);
     }
     add(s, Row::Toggle, "DeathLink", "", OPT_DEATHLINK, s.st.deathlink);
-    add(s, Row::Toggle, "Connect after the restart", "", OPT_AUTO, s.st.auto_connect);
+    add(s, Row::Toggle, "Reconnect when the game starts", "", OPT_AUTO, s.st.auto_connect);
     if (lobby) add(s, Row::Button, "Find games", "", OPT_FIND);
     else {
         add(s, Row::Button, "Build the seed", "", OPT_BUILD, false, v.patches.empty());
@@ -70,6 +74,7 @@ void options_act(State& s, const ApView& v, int id, int dir) {
         else pick_patch(v.patches[s.patch]), build();
         break;
     case OPT_CONNECT: connect(); break;
+    case OPT_REJOIN: rejoin(); break;
     default: break;
     }
 }
