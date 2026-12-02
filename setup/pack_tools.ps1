@@ -69,7 +69,11 @@ if (Test-Path (Join-Path $rhMingw 'bin\x86_64-w64-mingw32-clang.exe')) {
 # 2. the dependencies
 foreach ($d in 'python', 'cpm', 'wgpu-native', 'llvm-mingw', 'third_party') {
     $src = Join-Path $Deps $d
-    if (Test-Path $src) { robocopy $src (Join-Path $tools $d) /E /NFL /NDL /NJH /NJS /NP | Out-Null; "deps: $d" }
+    if (Test-Path $src) {
+        robocopy $src (Join-Path $tools $d) /E /NFL /NDL /NJH /NJS /NP | Out-Null
+        if ($LASTEXITCODE -ge 8) { throw "robocopy of $d failed ($LASTEXITCODE)" }  # Archipelia: 0 to 7 is success
+        "deps: $d"
+    }
 }
 
 # 3. the speed profile (hot functions, link order, play profile, chunk list) and the Triforce icon for the game's exe
@@ -89,7 +93,10 @@ if (Test-Path $states) {
 } elseif (-not $AllowNoStateList) {
     throw "no work\pipeline_states.bin: players would compile every pipeline in play. Make it with nx2/pipeline_states.py --out (or -AllowNoStateList)"
 }
-if (Test-Path (Join-Path $repo 'work\image')) { robocopy (Join-Path $repo 'work\image') (Join-Path $work 'image') /E /NFL /NDL /NJH /NJS /NP | Out-Null }
+if (Test-Path (Join-Path $repo 'work\image')) {
+    robocopy (Join-Path $repo 'work\image') (Join-Path $work 'image') /E /NFL /NDL /NJH /NJS /NP | Out-Null
+    if ($LASTEXITCODE -ge 8) { throw "robocopy of work\image failed ($LASTEXITCODE)" }  # Archipelia
+}
 
 Add-Type -AssemblyName System.Drawing
 $crest = [System.Drawing.Image]::FromFile((Join-Path $repo 'assets\triforce.png'))
@@ -180,3 +187,5 @@ Write-ToolsZip (Join-Path $Out 'Triforce-Tools.zip') $all
 Write-ToolsZip (Join-Path $Out 'Triforce-Tools-code.zip') ($all | Where-Object { -not (Test-InBase $_) })
 Write-ToolsZip (Join-Path $Out 'Triforce-Tools-base.zip') ($all | Where-Object { Test-InBase $_ })
 Remove-Item -Recurse -Force $stage
+# Archipelia: robocopy leaves 1 ("files copied") in $LASTEXITCODE, which a CI step reads as failure; failures throw above
+exit 0

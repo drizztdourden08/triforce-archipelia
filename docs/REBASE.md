@@ -23,7 +23,8 @@ and our additions under `third_party/`. They do not exist upstream, so they shou
 
 Upstream files we touch, each change marked `// Archipelia` (design: `docs/phase0/mod-vs-fork.md` section 5):
 `host/hos_main.c`, `host/oot_gamedata.h`, `gpu/vk/vk_api.h`, `gpu/vk/vk_menu.cpp`, `gpu/vk/vk_menu_i18n.cpp`,
-`gpu/vk/vk_menu_keys.h`, `nx2/build.py`, `host/hos_update.c`, `launcher/Logic/Randomizer/Ootrr.cs`.
+`gpu/vk/vk_menu_keys.h`, `nx2/build.py`, `host/hos_update.c`, `launcher/Logic/Randomizer/Ootrr.cs`,
+`setup/pack_tools.ps1` (robocopy's exit codes, `# Archipelia`).
 
 Keep this list true. A new touched file is added here in the same commit as the change.
 
