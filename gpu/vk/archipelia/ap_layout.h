@@ -2,6 +2,7 @@
 #pragma once
 #include "../vk_ui.h"
 namespace ap {
+namespace ui = ::mkwvk::ui;   // (as ap_page.h: the Triforce UI is mkwvk::ui)
 /// Pixels. The backdrop is the dark column; everything else lies inside it, padded on both sides
 struct Bounds {
     float back0, back1;   // the backdrop's columns (its soft edges are inside these, not drawn on)
