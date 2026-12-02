@@ -21,7 +21,8 @@ void page_boot();                         // game start: starts the service when
 void page_open();                         // tab chosen: starts the service if needed
 bool page_tick(const Input& in);          // true when something changed (redraw)
 void page_draw(ui::Ctx& c);
-bool page_text_wanted();                  // ORed into menu_text_wanted()
+bool page_back_taken();                   // the last tick used Back itself (a step back, a typed text dropped): the menu must not leave the tab
+bool page_text_wanted();                 // ORed into menu_text_wanted()
 void notice_draw(ui::Ctx& c);             // toasts from take_notices()
 bool notice_showing();                    // a toast is up (the overlay must draw this frame): added to the doc's list
 }

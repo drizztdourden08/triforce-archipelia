@@ -7,9 +7,11 @@ namespace ap {
 /// A row of a list: a line of text, a button, a field typed into, a switch, or a value stepped with Left and Right
 struct Row {
     enum Kind { Info, Button, Field, Toggle, Cycle } kind = Info;
+    enum Place { List, Top, Action } place = List;   // where the Archipelia page puts it (the Randomizer page keeps List)
     std::string label, value;
     bool on = false;   // (Toggle: its state)
     bool dim = false;  // (a button that does nothing now; a setting held at a value)
+    bool danger = false;   // (an Action button that ends a session: drawn red)
     int id = 0;        // (what it does: the screen's own number)
 };
 /// One row over a..b (pixels); sel: the cursor is on it

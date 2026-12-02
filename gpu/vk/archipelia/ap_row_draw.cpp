@@ -13,6 +13,8 @@ void draw_row(ui::Ctx& c, const Row& r, ImVec2 a, ImVec2 b, bool sel) {
     }
     if (r.kind == Row::Button) {
         ui::button(c, a, b, r.label.c_str(), sel);
+        if (r.place == Row::Action && (r.dim || r.danger))   // (a button that does nothing now: dark; one that ends a session: red)
+            c.d->AddRectFilled(a, b, r.dim ? ui::rgba(12, 8, 4, 140) : ui::rgba(190, 40, 30, 90), ui::lu(c, 24));
         if (!r.value.empty()) {
             ui::fit_text(r.value.c_str(), c.f.body, px * 0.7f, (b.x - a.x) * 0.4f, &t);
             ui::text_mid_right(c, c.f.body, px * 0.7f, b.x - pad, mid, ui::kSoft, t.c_str());

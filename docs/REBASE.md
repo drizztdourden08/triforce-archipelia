@@ -61,6 +61,8 @@ Conflicts happen only in the files listed above. Rule: **keep upstream's new cod
 - `gpu/vk/vk_menu.cpp`: `TAB_ARCHIPELIA` stays before `TAB_COUNT`. Upstream's new tabs go where they put them. The
   tests that count tabs are updated to the new count. `vk_menu_i18n.cpp` and `vk_menu_keys.h`: our tab name is
   added for every language upstream has.
+- `gpu/vk/vk_menu.cpp` (Archipelia page's Back): the line `if (press[5] && !editing && !ap::page_back_taken())` after
+  `ap::page_tick(in)` in the `kArchipeliaPage` branch. If upstream moved that branch, keep the `page_back_taken()` test.
 - `nx2/build.py`: keep upstream's build steps; re-add our two folders and the third-party deps.
 - `host/hos_update.c`: keep our release URL; take upstream's logic around it.
 - `launcher/Logic/Randomizer/Ootrr.cs`: take upstream's changes, keep our pin (next sections).
