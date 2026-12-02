@@ -9,7 +9,7 @@
 
 // Phase transitions (the phase after the message, when it is not the one before):
 //   OnConnected   Idle/any -> Info (fresh join with preflight) or Hello (resume, or no preflight)
-//   lobby.info.reply   Info -> Hello (engine.ap equals ours) or Failed version-mismatch
+//   lobby.info.reply   Info -> Hello (engine.ap is in the world range: it is declared, with the newest tested build not newer than it) or Failed version-mismatch
 //   welcome       Hello -> Uploading (files in `need`) | Pending (nothing to send, not approved) | Ready (approved)
 //                 Ready needs every own slot `ok` (lobby.state members.slots): while one is `waiting-consent` or
 //                 `checking` (or still `uploading`, or `refused`) the phase stays Pending.

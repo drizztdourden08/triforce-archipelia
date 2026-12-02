@@ -74,7 +74,7 @@ Settings > Variables. Unset or any other value than `true` means off.
 | `CI_RELEASE_WINDOWS` | `true`: on a tag, the Windows `release` job uploads new parts to `windows-parts` and the four files to the release | `true` once the first run works (one-time steps) |
 | `EXPECT_LINUX` | space-separated asset names the Linux pipeline uploads; empty means not expected | `triforce-linux.txt` |
 | `EXPECT_WINDOWS` | the same for the Windows pipeline | `TriforceSetup.exe Triforce-Tools.zip Triforce-Tools-code.zip Triforce-Tools-base.zip` |
-| `EXPECT_ARCHIPELIA` | the same for the Archipelia pipeline | default: `ootrr.apworld ootrr.apworld.json ootrr.apworld.sigstore.json archipelia.json archipelia.json.sigstore.json` |
+| `EXPECT_ARCHIPELIA` | the same for the Archipelia pipeline | default: `ootrr.apworld ootrr.apworld.json ootrr.apworld.sigstore.json ootrr-ap0.6.7.apworld ootrr-ap0.6.7.apworld.sigstore.json ootrr-ap0.6.8.apworld ootrr-ap0.6.8.apworld.sigstore.json archipelia.json archipelia.json.sigstore.json` |
 
 The AppImage's name holds the tag, and a variable cannot. Name `triforce-linux.txt` in `EXPECT_LINUX` (it is
 uploaded with the AppImage); name the AppImage too only if you update the variable at each release.

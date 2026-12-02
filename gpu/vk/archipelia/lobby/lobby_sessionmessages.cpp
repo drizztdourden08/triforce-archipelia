@@ -2,13 +2,39 @@
 #include "lobby_session_internal.h"
 
 #include <algorithm>
+#include <memory>
+#include <optional>
 #include <utility>
+
+#include "lobby_versions.h"
 
 // Transitions for the connection and lobby messages. The upload messages are in lobby_sessionuploads.cpp.
 
 namespace Archipelia::Lobby::Detail {
 
 namespace {
+
+// Why the plan cannot join a lobby whose engine is `engine`, or no value when it can: the world's version is a minimum
+// (and a maximum only when the manifest declares one), the builds are the versions it was tested on.
+std::optional<Problem> EngineProblem(const HelloData& plan, const std::string& engine) {
+    std::string why;
+    if (!plan.minimumAp.empty() && CompareVersions(engine, plan.minimumAp) < 0) {
+        why = "needs Archipelago " + plan.minimumAp + " or newer";
+    } else if (!plan.maximumAp.empty() && CompareVersions(engine, plan.maximumAp) > 0) {
+        why = "needs Archipelago " + plan.maximumAp + " or older";
+    } else if (PickBuild(plan.builds, engine) == plan.builds.end()) {
+        why = "has no build for Archipelago " + engine;
+    } else {
+        return std::nullopt;
+    }
+    Problem p;
+    p.code = "version-mismatch";
+    p.lobbyAp = engine;
+    p.field = "archipelago.version";
+    p.message = "This lobby runs Archipelago " + engine + ". " + plan.client.name + " " + plan.client.version + " " + why +
+                ". Switch the lobby to a version in that range and join again.";
+    return p;
+}
 
 // The lobby failed to generate or host the multiworld. This is not the end of the session: the host can fix the cause
 // and start again (the lobby goes back to locked, then generating), so the failure is only recorded in
@@ -41,13 +67,26 @@ void OnInfoReply(Step& s, const InfoReply& m) {
     st.serverPhase = m.phase;
     st.limits = m.limits;
     const HelloData& plan = *st.plan;
-    if (m.engineAp != plan.archipelagoVersion) {
+    if (!plan.builds.empty()) {
+        if (std::optional<Problem> problem = EngineProblem(plan, m.engineAp)) {
+            Fail(s, std::move(*problem), false, false);
+            return;
+        }
+        // declare the lobby's own version, with the client entry and world of the newest build not newer than it
+        const auto build = PickBuild(plan.builds, m.engineAp);
+        auto settled = std::make_shared<HelloData>(plan);
+        settled->archipelagoVersion = m.engineAp;
+        settled->client = build->second.client;
+        settled->worlds = build->second.worlds;
+        settled->builds.clear();
+        st.plan = std::move(settled);
+    } else if (m.engineAp != plan.archipelagoVersion) {
         Problem p;
         p.code = "version-mismatch";
         p.lobbyAp = m.engineAp;
         p.field = "archipelago.version";
         p.message = "This lobby runs Archipelago " + m.engineAp + ". " + plan.client.name + " " + plan.client.version +
-                    " runs Archipelago " + plan.archipelagoVersion + ". Switch to Archipelago " + m.engineAp +
+                    " is joined on Archipelago " + plan.archipelagoVersion + ". Switch to Archipelago " + plan.archipelagoVersion +
                     " and join again.";
         Fail(s, std::move(p), false, false);
         return;

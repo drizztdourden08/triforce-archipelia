@@ -8,6 +8,7 @@
 
 #include "lobby_mode_internal.h"
 #include "lobby_seat.h"
+#include "lobby_versions.h"
 #include "lobby_worldproof.h"
 
 namespace Archipelia::Lobby::LobbyMode {
@@ -55,19 +56,28 @@ void SyncSeat() {
     }
 }
 
-// The plan of the hello for this request, or an empty pointer with `error` set.
-std::shared_ptr<HelloData> BuildPlan(const JoinRequest& request, const LobbyRef& lobby, const LoadedWorld& world,
+// The plan of the hello for this request, or an empty pointer with `error` set. Every tested build goes to `builds`; the
+// version and the build are chosen when lobby.info.reply names the engine (lobby_sessionmessages.cpp), so the declared
+// version starts as the newest build's, a placeholder.
+std::shared_ptr<HelloData> BuildPlan(const JoinRequest& request, const LobbyRef& lobby, const LoadedBuilds& loaded,
                                      const UploadFile& yamlFile, std::string* error) {
     auto plan = std::make_shared<HelloData>();
     plan->lobbyCode = lobby.code;
     plan->joinToken = lobby.joinToken;
     plan->seat = request.seat;
-    plan->client = BuildClientInfo(request, world.hasProof);
     plan->displayName = request.displayName.empty() ? request.slot : request.displayName;
-    plan->archipelagoVersion = request.archipelagoVersion;
     plan->capabilities = { "slots.yaml", "worlds.upload" };
-    plan->worlds.push_back(world.entry);
     plan->slots.push_back({ request.slot, request.game, yamlFile.sha256, yamlFile.size });
+    plan->minimumAp = loaded.minimumAp;
+    plan->maximumAp = loaded.maximumAp;
+    for (const auto& entry : loaded.worlds) {
+        const LoadedWorld& world = entry.second;
+        plan->builds[entry.first] = { BuildClientInfo(request, world.hasProof), { world.entry } };
+    }
+    const auto newest = PickBuild(plan->builds, "999.999.999");
+    plan->archipelagoVersion = newest->first;
+    plan->client = newest->second.client;
+    plan->worlds = newest->second.worlds;
     *error = ValidateHello(*plan);
     return error->empty() ? plan : nullptr;
 }
@@ -107,18 +117,21 @@ bool Start(const JoinRequest& request) {
         return false;
     }
 
-    const LoadedWorld world = LoadBundledWorld(request.archipeliaDir, request.archipelagoVersion,
-                                               request.manifestName.empty() ? std::string(kDefaultBuildsManifest) : request.manifestName);
-    if (!world.found) {
-        s.error = world.error;
+    const LoadedBuilds loaded = LoadBundledBuilds(request.archipeliaDir, request.manifestName.empty()
+                                                                             ? std::string(kDefaultBuildsManifest)
+                                                                             : request.manifestName);
+    if (loaded.worlds.empty()) {
+        s.error = loaded.error;
         return false;
     }
-    if (world.entry.game != request.game) {
-        s.error = "The bundled apworld is for " + world.entry.game + ", not " + request.game + ".";
-        return false;
+    for (const auto& entry : loaded.worlds) {
+        if (entry.second.entry.game != request.game) {
+            s.error = "The bundled apworld is for " + entry.second.entry.game + ", not " + request.game + ".";
+            return false;
+        }
     }
     const UploadFile yamlFile = MakeUploadFile(UploadKind::Yaml, request.yaml);
-    const std::shared_ptr<HelloData> plan = BuildPlan(request, lobby, world, yamlFile, &s.error);
+    const std::shared_ptr<HelloData> plan = BuildPlan(request, lobby, loaded, yamlFile, &s.error);
     if (!plan) {
         return false;
     }
@@ -126,7 +139,10 @@ bool Start(const JoinRequest& request) {
     LobbyClient::Config config;
     config.address = request.address;
     config.plan = plan;
-    config.files = { world.file, yamlFile };
+    for (const auto& entry : loaded.worlds) { // the lobby asks for the file by sha256: any build's world can be sent
+        config.files.push_back(entry.second.file);
+    }
+    config.files.push_back(yamlFile);
     config.preflight = true;
     // A saved seat for this very lobby is resumed (hello.resume): no lobby.info, no new member.
     const Seat::SavedSeat seat = Seat::Matching(request.address, seatKey);

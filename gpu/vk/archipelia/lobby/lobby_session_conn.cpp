@@ -41,7 +41,8 @@ Step OnConnected(const LobbyState& in) {
     st.ownReady = false;
     st.reconnecting = false;
     st.forgetToken = false;
-    if (st.preflight && st.token.empty()) {
+    // lobby.info first for a new member, and for a resume whose Archipelago version is still open (plan->builds)
+    if (st.preflight && (st.token.empty() || !st.plan->builds.empty())) {
         Emit(s, EncodeLobbyInfo(*st.plan, Seq(st)));
         st.phase = LobbyPhase::Info;
     } else {

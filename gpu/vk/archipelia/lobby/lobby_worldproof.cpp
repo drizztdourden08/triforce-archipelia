@@ -120,4 +120,43 @@ LoadedWorld LoadBundledWorld(const fs::path& archipeliaDir, const std::string& a
     return world;
 }
 
+LoadedBuilds LoadBundledBuilds(const fs::path& archipeliaDir, const std::string& manifestName) {
+    LoadedBuilds out;
+    std::string indexText;
+    if (!ReadFile(archipeliaDir / manifestName, &indexText) || indexText.empty()) {
+        out.error = "The builds manifest " + manifestName + " is missing from " + archipeliaDir.string() +
+                    ". Reinstall the game or its archipelia folder.";
+        return out;
+    }
+    const nlohmann::json index = nlohmann::json::parse(indexText, nullptr, false);
+    if (!index.is_object()) {
+        out.error = "The builds manifest " + manifestName + " is not valid JSON.";
+        return out;
+    }
+    out.minimumAp = StringField(index, "minimumAp");
+    out.maximumAp = StringField(index, "maximumAp");
+    if (!index.contains("builds") || !index.at("builds").is_array()) {
+        out.error = "The builds manifest lists no builds.";
+        return out;
+    }
+    for (const nlohmann::json& build : index.at("builds")) {
+        const std::string version = build.is_object() ? StringField(build, "archipelagoVersion") : std::string();
+        if (version.empty()) {
+            continue;
+        }
+        LoadedWorld world = LoadBundledWorld(archipeliaDir, version, manifestName);
+        if (world.found) {
+            out.worlds.emplace(version, std::move(world));
+        } else if (out.error.empty()) {
+            out.error = world.error;
+        }
+    }
+    if (!out.worlds.empty()) {
+        out.error.clear();
+    } else if (out.error.empty()) {
+        out.error = "The builds manifest lists no usable build.";
+    }
+    return out;
+}
+
 } // namespace Archipelia::Lobby

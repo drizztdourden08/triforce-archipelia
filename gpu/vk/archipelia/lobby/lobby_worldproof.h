@@ -9,6 +9,7 @@
 #ifdef __cplusplus
 
 #include <filesystem>
+#include <map>
 #include <string>
 
 #include "lobby_messages.h"
@@ -34,6 +35,18 @@ struct LoadedWorld {
 // when that file exists (else the world is unproven). Missing manifest, build or file set `error`.
 LoadedWorld LoadBundledWorld(const std::filesystem::path& archipeliaDir, const std::string& archipelagoVersion,
                              const std::string& manifestName = kDefaultBuildsManifest);
+
+// Every build of the manifest that loads, by its Archipelago version, with the manifest's range: `minimumAp` (the floor of
+// the world) and `maximumAp` (empty unless the manifest declares one). The builds are the versions tested; the client
+// joins any engine in the range and sends the newest build not newer than it (lobby_versions.h). `error` is set when
+// the manifest is unusable or no build loads (the first build's error).
+struct LoadedBuilds {
+    std::string error;
+    std::string minimumAp, maximumAp;
+    std::map<std::string, LoadedWorld> worlds;
+};
+LoadedBuilds LoadBundledBuilds(const std::filesystem::path& archipeliaDir,
+                               const std::string& manifestName = kDefaultBuildsManifest);
 
 } // namespace Archipelia::Lobby
 
