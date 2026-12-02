@@ -12,7 +12,6 @@ std::string hint_line(const HintRow& h) {
 }
 
 void play_rows(State& s, const ApView& v) {
-    s.rows.clear(), s.side.clear(), s.side_title.clear();
     add(s, Row::Info, v.room.empty() ? v.slot : v.room + "  as  " + v.slot, "", 0);
     add(s, Row::Info, "Checks " + std::to_string(v.checked) + " of " + std::to_string(v.total) + (v.goal ? "  (goal done)" : ""), "", 0);
     if (!v.game_state.empty()) add(s, Row::Info, "Game: " + v.game_state, "", 0);
@@ -20,7 +19,6 @@ void play_rows(State& s, const ApView& v) {
     add(s, Row::Toggle, "DeathLink", "", PLAY_DEATHLINK, s.st.deathlink);
     add(s, Row::Field, "Say", "", PLAY_SAY);
     add(s, Row::Field, "Skip a stuck record", "", PLAY_SKIP);
-    add(s, Row::Button, "Disconnect", "", PLAY_DISCONNECT);
     s.side_title = "Console";
     const size_t first = v.hints.size() > 8 ? v.hints.size() - 8 : 0;   // (read only: a hint's status changes are not followed here)
     for (size_t i = first; i < v.hints.size(); i++) s.side.push_back("Hint  " + hint_line(v.hints[i]));
@@ -33,7 +31,6 @@ void play_act(State& s, const ApView& v, int id, int) {
     case PLAY_DEATHLINK: s.st.deathlink = !s.st.deathlink, save_settings(s), deathlink(s.st.deathlink); break;
     case PLAY_SAY: begin_edit(s, id, "", false); break;
     case PLAY_SKIP: begin_edit(s, id, "", false); break;
-    case PLAY_DISCONNECT: disconnect(); break;
     default: break;
     }
 }

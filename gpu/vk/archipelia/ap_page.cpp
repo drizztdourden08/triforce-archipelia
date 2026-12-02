@@ -1,6 +1,7 @@
-// Archipelia: the menu tab's page: its state, opening, and one tick of input (drawing: ap_page_draw.cpp)
+// Archipelia: the menu tab's page: its state, opening, and one tick of input (drawing: ap_page_draw.cpp, rows: ap_page_rows.cpp)
 #include "ap_paths.h"
 #include "ap_screens.h"
+#include "ap_stepper_draw.h"
 #include <atomic>
 
 namespace ap {
@@ -21,23 +22,11 @@ int next(const State& s, int from, int dir) {
     return from;
 }
 
-void done(State& s, const ApView& v) {
-    switch (s.edit.id / 100) {
-    case 1: options_done(s, v); break;
-    case 2: join_done(s, v); break;
-    case 4: play_done(s, v); break;
-    default: break;
-    }
-}
-
-void act(State& s, const ApView& v, int id, int dir) {
-    switch (id / 100) {
-    case 1: options_act(s, v, id, dir); break;
-    case 2: join_act(s, v, id, dir); break;
-    case 3: seed_act(s, v, id, dir); break;
-    case 4: play_act(s, v, id, dir); break;
-    default: break;
-    }
+/// The first row a step rests on: the first of its own rows, else the first row
+int first_choice(const State& s) {
+    for (int i = 0; i < (int)s.rows.size(); i++)
+        if (s.rows[i].place != Row::Top && s.rows[i].kind != Row::Info) return i;
+    return next(s, -1, 1);
 }
 
 /// A field being typed into: the characters typed, the on-screen keyboard's keys, Confirm to keep the text, Back to drop it
@@ -50,7 +39,31 @@ void tick_edit(State& s, const ApView& v, const Input& in, const std::string& ty
         else if (k != KEY_NONE && edit_key(s.edit, k)) sound(0);
     } else if (!cancel && !s.kbd.open && in.press[7]) finish = true;
     if (finish) done(s, v);
-    if (finish || cancel) s.edit.on = false, g_text.store(false, std::memory_order_relaxed), sound(finish ? 1 : 2);
+    if (finish || cancel) {
+        s.edit.on = false, s.back_taken = cancel, g_text.store(false, std::memory_order_relaxed), sound(finish ? 1 : 2);
+    }
+}
+
+/// The step follows the view; the Join step is browsed in lobby mode; a failed join puts the page on the Join step
+void follow_view(State& s, const ApView& v) {
+    if (v.join_failed && !s.prev_failed) s.pre_join = Pre::Join;
+    s.prev_failed = v.join_failed;
+    s.info = step_of(s.st.mode, v, s.pre_join);
+    const bool want = s.st.mode == Mode::Lobby && s.info.step == 2 && !s.info.in_session;
+    if (want != s.browsing) s.browsing = want, browse(want);
+}
+
+/// Left and Right on an action button go to its neighbour; elsewhere they step a value
+bool step_value(State& s, const ApView& v, int dir) {
+    const Row& r = s.rows[s.sel];
+    if (r.place == Row::Action) {
+        const int to = s.sel + dir;
+        if (to >= 0 && to < (int)s.rows.size() && s.rows[to].place == Row::Action && s.rows[to].kind != Row::Info) s.sel = to, sound(0);
+        return true;
+    }
+    if (r.kind != Row::Cycle && r.kind != Row::Toggle) return false;
+    act(s, v, r.id, dir), sound(0);
+    return true;
 }
 }
 
@@ -59,6 +72,7 @@ const MenuHost* host() { return g_host; }
 void sound(int which) { if (g_host && g_host->sound) g_host->sound(which); }
 void page_set_host(const MenuHost* h) { g_host = h; }
 bool page_text_wanted() { return g_text.load(std::memory_order_relaxed); }
+bool page_back_taken() { return g_state.back_taken; }
 bool page_started() { return g_started; }
 
 void add(State& s, Row::Kind kind, const std::string& label, const std::string& value, int id, bool on, bool dim) {
@@ -75,18 +89,6 @@ void begin_edit(State& s, int id, const std::string& now, bool secret) {
     g_text.store(true, std::memory_order_relaxed);
 }
 
-void rows_for(State& s, const ApView& v) {
-    switch (v.stage) {
-    case Stage::Options: options_rows(s, v); break;
-    case Stage::Browsing: case Stage::Joining: case Stage::Waiting: case Stage::Ready: join_rows(s, v); break;
-    case Stage::Fetching: case Stage::Building: case Stage::Restart: case Stage::Connecting: case Stage::Linking: case Stage::Failed:
-        seed_rows(s, v);
-        break;
-    case Stage::Playing: play_rows(s, v); break;
-    default: s.rows.clear(), s.side.clear(), s.side_title.clear(); break;
-    }
-}
-
 void page_boot() {
     if (!g_host || g_started || !available(g_host->game_folder) || !reconnect_pending(g_host->game_folder)) return;
     start(g_host->game_folder, g_host->mods_folder), g_started = true;
@@ -96,23 +98,33 @@ void page_open() {
     if (!g_host || !available(g_host->game_folder)) return;
     if (!g_started) start(g_host->game_folder, g_host->mods_folder), g_started = true;
     g_take_settings = true;
-    g_state.sel = 0, g_state.edit.on = false, g_state.failed_note.clear();
+    g_state.sel = 0, g_state.first = 0, g_state.shown_step = 0, g_state.edit.on = false, g_state.failed_note.clear();
+    g_state.browsing = false;   // (the Join step asks for browsing again)
     g_text.store(false, std::memory_order_relaxed);
 }
 
 bool page_tick(const Input& in) {
     State& s = g_state;
+    s.back_taken = false;
     if (!g_host || !g_started) return false;
     const ApView v = view();
     s.loading = !v.loaded;
     if (s.loading) return s.rows.clear(), s.side.clear(), s.edit.on = false, true;   // Archipelia: nothing to show or save before settings.ini is read
     if (g_take_settings) s.st = settings(), g_take_settings = false;
     const std::string typed = g_host->take_typed ? g_host->take_typed() : std::string();
+    follow_view(s, v);
     rows_for(s, v);
     const int n = (int)s.rows.size();
     if (!n) return true;
     if (s.edit.on) return tick_edit(s, v, in, typed), true;
-    if (s.sel < 0 || s.sel >= n || s.rows[s.sel].kind == Row::Info) s.sel = next(s, -1, 1);
+    const int step_key = s.info.step * 2 + (int)s.st.mode;
+    if (step_key != s.shown_step) s.shown_step = step_key, s.sel = first_choice(s), s.first = 0;   // (a new step: the cursor at its top)
+    if (s.sel < 0 || s.sel >= n || s.rows[s.sel].kind == Row::Info) s.sel = first_choice(s);
+    if (in.press[5] && back_pressed(s, v)) return s.back_taken = true, sound(2), true;
+    if (in.mouse && in.press[7]) {   // (a click on the stepper's step 1 or 2, before a join)
+        const int hit = stepper_hit(s, (float)in.mx, (float)in.my);
+        if (hit) return s.pre_join = hit == 1 ? Pre::Options : Pre::Join, sound(1), true;
+    }
     int under = -1;
     if (in.mouse)   // (the row under the pointer is chosen as it moves or clicks)
         for (int i = 0; i < n && i < (int)s.rects.size(); i++) {
@@ -121,10 +133,10 @@ bool page_tick(const Input& in) {
         }
     if (under >= 0 && under != s.sel) s.sel = under, sound(0);
     if (in.press[1] || in.press[2]) s.sel = next(s, s.sel, in.press[2] ? 1 : -1), sound(0);
-    const Row& r = s.rows[s.sel];
+    const Row r = s.rows[s.sel];   // (a copy: a row's action may rebuild them)
     const int dir = in.press[3] ? -1 : in.press[4] ? 1 : 0;
     if (in.press[7] && (!in.mouse || under >= 0)) act(s, v, r.id, 0), sound(1);
-    else if (dir && (r.kind == Row::Cycle || r.kind == Row::Toggle)) act(s, v, r.id, dir), sound(0);
+    else if (dir) step_value(s, v, dir);
     return true;
 }
 }

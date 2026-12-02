@@ -1,4 +1,4 @@
-// Archipelia: the Options screen (the connection's settings), and the Patch pick of server mode
+// Archipelia: step 1, Options: the Randomizer's settings in one line, DeathLink, Connect after the restart (both modes)
 #include "ap_screens.h"
 #include "rando/rando_global.h"
 
@@ -21,68 +21,25 @@ std::string rando_summary(std::string& problem) {
 }
 }
 
-void options_rows(State& s, const ApView& v) {
-    s.rows.clear(), s.side.clear(), s.side_title.clear();
+void options_rows(State& s, const ApView&) {
     std::string rando_problem;
-    const bool lobby = s.st.mode == Mode::Lobby;
-    add(s, Row::Cycle, "Connect through", lobby ? "Archipelia lobby" : "Archipelago server", OPT_MODE);
-    if (lobby) {
-        add(s, Row::Field, "Lobby address", s.st.lobby_url, OPT_LOBBY);
-        add(s, Row::Field, "Slot name", s.st.slot, OPT_SLOT);
-        add(s, Row::Info, rando_summary(rando_problem), "", 0);
-        add(s, Row::Button, "Open Randomizer tab", "", OPT_RANDO);
-    } else {
-        add(s, Row::Field, "Server", s.st.server, OPT_SERVER);
-        add(s, Row::Field, "Slot name", s.st.slot, OPT_SLOT);
-        add(s, Row::Field, "Password", std::string(s.st.password.size(), '*'), OPT_PASSWORD);
-        if (s.patch >= (int)v.patches.size()) s.patch = 0;
-        add(s, Row::Cycle, "Patch", v.patches.empty() ? "None found" : v.patches[s.patch], OPT_PATCH);
-    }
+    add(s, Row::Info, rando_summary(rando_problem), "", 0);
+    add(s, Row::Button, "Open Randomizer tab", "", OPT_RANDO);
     add(s, Row::Toggle, "DeathLink", "", OPT_DEATHLINK, s.st.deathlink);
     add(s, Row::Toggle, "Connect after the restart", "", OPT_AUTO, s.st.auto_connect);
-    if (lobby) add(s, Row::Button, "Find games", "", OPT_FIND);
-    else {
-        add(s, Row::Button, "Build the seed", "", OPT_BUILD, false, v.patches.empty());
-        add(s, Row::Button, "Connect", "", OPT_CONNECT);
-    }
-    if (!v.error.empty()) s.side_title = "Problem", s.side.push_back(v.error);
-    else if (!rando_problem.empty()) s.side_title = "Randomizer", s.side.push_back(rando_problem);
-    else if (!s.failed_note.empty()) s.side_title = "Note", s.side.push_back(s.failed_note);
+    if (!rando_problem.empty()) s.side_title = "Randomizer", s.side.push_back(rando_problem);
 }
 
-void options_act(State& s, const ApView& v, int id, int dir) {
+void options_act(State& s, const ApView&, int id, int) {
     s.failed_note.clear();
     switch (id) {
-    case OPT_MODE: s.st.mode = s.st.mode == Mode::Lobby ? Mode::Server : Mode::Lobby, save_settings(s); break;
-    case OPT_RANDO: if (host() && host()->open_randomizer) host()->open_randomizer(); break;
-    case OPT_PATCH:
-        if (!v.patches.empty()) s.patch = (s.patch + (dir ? dir : 1) + (int)v.patches.size()) % (int)v.patches.size();
+    case OPT_MODE:   // (held while a session runs)
+        if (!s.info.in_session) s.st.mode = s.st.mode == Mode::Lobby ? Mode::Server : Mode::Lobby, s.pre_join = Pre::Options, save_settings(s);
         break;
+    case OPT_RANDO: if (host() && host()->open_randomizer) host()->open_randomizer(); break;
     case OPT_DEATHLINK: s.st.deathlink = !s.st.deathlink, save_settings(s); break;
     case OPT_AUTO: s.st.auto_connect = !s.st.auto_connect, save_settings(s); break;
-    case OPT_LOBBY: begin_edit(s, id, s.st.lobby_url, false); break;
-    case OPT_SERVER: begin_edit(s, id, s.st.server, false); break;
-    case OPT_SLOT: begin_edit(s, id, s.st.slot, false); break;
-    case OPT_PASSWORD: begin_edit(s, id, s.st.password, true); break;
-    case OPT_FIND: browse(true); break;
-    case OPT_BUILD:
-        if (v.patches.empty()) s.failed_note = "Copy an .apootrr file into the game's archipelia/patches folder first.";
-        else pick_patch(v.patches[s.patch]), build();
-        break;
-    case OPT_CONNECT: connect(); break;
     default: break;
     }
-}
-
-void options_done(State& s, const ApView&) {
-    const std::string& t = s.edit.text;
-    switch (s.edit.id) {
-    case OPT_LOBBY: s.st.lobby_url = t; break;
-    case OPT_SERVER: s.st.server = t; break;
-    case OPT_SLOT: if (t.empty()) { s.failed_note = "The slot name cannot be empty."; return; } s.st.slot = t; break;
-    case OPT_PASSWORD: s.st.password = t; break;
-    default: return;
-    }
-    save_settings(s);
 }
 }
