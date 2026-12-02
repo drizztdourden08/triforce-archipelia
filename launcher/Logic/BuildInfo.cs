@@ -7,14 +7,15 @@ public static partial class BuildInfo
     /// <summary>A local build: never replaces itself from a release (old Setup.cs SetupNewer: Program.Version != "dev").</summary>
     public static bool IsDev => Version == "dev";
 
-    // (11-13: Triforce's own home. Releases are published in triforce/downloads on its Forgejo; the list is asked on the main
-    // domain, which passes /api/v1 on, so the address outlives whatever answers behind it. Forgejo's list has GitHub's
-    // names (tag_name, assets[].name / browser_download_url / size) and takes limit= where GitHub took per_page=.
-    // Up to v0.3.5 this was api.github.com/repos/ruckus7382sfgsgdf/CBeta0.2: those builds ask there and nowhere else)
-    public const string Home = "https://triforceproject.com";
-    public const string ReleaseApi = Home + "/api/v1/repos/triforce/downloads/releases?limit=1";
-    /// <summary>The Forgejo downloads repository (Linux: releases/download/&lt;tag&gt;/triforce-linux.txt).</summary>
-    public const string Downloads = "https://git.triforceproject.com/triforce/downloads";
+    // This fork's releases on GitHub: the ONE place the repository is named (host/hos_update_source.h is the game's own).
+    // /releases/latest is one release object with the names Release.Parse reads (tag_name, assets[].name / browser_download_url /
+    // size); its tags are v0.1.0 and up, this fork's own line. Source and credit links still name the Triforce Project.
+    public const string Repo = "drizztdourden08/triforce-archipelia";
+    /// <summary>The fork's GitHub page (help, "all changes", the uninstall entry's link).</summary>
+    public const string Home = "https://github.com/" + Repo;
+    public const string ReleaseApi = "https://api.github.com/repos/" + Repo + "/releases/latest";
+    /// <summary>The repository the releases' files are under (Linux: releases/download/&lt;tag&gt;/triforce-linux.txt).</summary>
+    public const string Downloads = Home;
 
     /// <summary>The app itself. Every install, shortcut, Apps-list entry and every built game's triforce_version.txt builder=
     /// line names this file: it must keep this name (research/02 2.8 point 7).</summary>

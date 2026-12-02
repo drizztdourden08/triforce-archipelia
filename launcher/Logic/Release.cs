@@ -1,5 +1,5 @@
-// What the newest release offers (old Setup.cs Release): Forgejo's release list at triforceproject.com, newest first,
-// pre-releases included, with GitHub's field names. TRIFORCE_RELEASE_API replaces the address (testing against a local copy).
+// What the newest release offers (old Setup.cs Release): this fork's newest GitHub release (BuildInfo.ReleaseApi), one object
+// (a list's first entry is read too). TRIFORCE_RELEASE_API replaces the address (testing against a local copy).
 using System.Net;
 using System.Text.Json;
 using System.Text.RegularExpressions;
