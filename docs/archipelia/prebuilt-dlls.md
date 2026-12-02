@@ -26,3 +26,8 @@ Before a build, stage them from the tools release (for example `X:/triforce-tool
   - Licences: SDL is zlib, libusb is LGPL-2.1. A release ships libusb's licence and its source link with the DLL.
 - renhdrum from source instead: `scripts/renhdrum.py build` (needs the pinned Rust and llvm-mingw). The staging script
   does not reimplement it.
+- **SDL3 version (decided 2026-12-02, I-52).** The Windows release uses SDL **3.4.20**, as
+  `third_party/sdl2/VERSION.txt` says. Brock's 3.4.14 build is not an official source, so CI builds SDL3 itself from
+  libsdl's release tarball with `scripts/windows/build_sdl3.sh`, with `-DSDL_HIDAPI_LIBUSB=ON` and libusb 1.0.30's
+  official headers and import lib. The result is kept in the `windows-parts` release by its recipe key
+  (`docs/archipelia/release-ci.md`). `stage_prebuilt.py` still pins Brock's 3.4.14 build for local use.

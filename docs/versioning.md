@@ -4,7 +4,7 @@ Hookshot follows [Semantic Versioning 2.0.0](https://semver.org/) and the conven
 [semantic-release](https://semantic-release.org/). The current version is **0.1.0**.
 
 The git tag is the only source of truth. No file carries a version that has to be edited for a release: the game reads
-the tag through `nx2/version.py`, and the builder and the AppImage are stamped from the same tag when they are
+the tag through `nx2/version.py`, and the launcher, the tools and the AppImage are stamped from the same tag when they are
 packaged.
 
 ## The version number
@@ -13,7 +13,7 @@ packaged.
 `v0.1.0`: the `v` belongs to the tag, not to the version. Build metadata is not used in tags.
 
 One version covers the whole project: the game (`hookshot.exe` / `hookshot`), the Vulkan back end, the lift pipeline
-and its scripts, Hookshot Builder and the Linux AppImage. They are built from the same commit and released together,
+and its scripts, the launcher, the tools and the Linux AppImage. They are built from the same commit and released together,
 so they never carry different versions.
 
 The "public" surface the rules protect is the command line of `make_game.py` and the builder, the `RX_` and `HOS_`
@@ -80,11 +80,12 @@ Every push to `main` or `next` runs the [Release workflow](../.github/workflows/
 2. takes the highest bump in the table above;
 3. runs `scripts/changelog.py` to put the new entry at the top of `changelog.txt`;
 4. commits `changelog.txt` as `chore(release): <version> [skip ci] [skip release]`;
-5. tags the release commit. The tag starts the Linux AppImage and Windows builder workflows: the first to finish makes
-   the GitHub release, and each attaches its files (the AppImage; `HookshotBuilder.exe`, the setup, and
-   `hookshot-setup.txt`, with the new parts in the `builder-parts` release). `scripts/release_upload.sh` is shared by both.
-   Each publishes only when its repository variable is `true` (`CI_RELEASE_LINUX`, `CI_RELEASE_WINDOWS`); this fork's
-   settings and why are in [release-ci.md](archipelia/release-ci.md).
+5. tags the release commit. The tag starts three pipelines: the Linux AppImage, the Windows release
+   (`TriforceSetup.exe` and the three `Triforce-Tools` zips) and the Archipelia apworld. The first to finish makes the
+   GitHub release, each attaches its files, and the release becomes "latest" only when all of them are there.
+   `scripts/release_upload.sh` is shared. Each publishes only when its repository variable is `true`
+   (`CI_RELEASE_LINUX`, `CI_RELEASE_WINDOWS`); this fork's settings and why are in
+   [release-ci.md](archipelia/release-ci.md).
 
 A merge with no releasable commit (only docs, chores, and so on) makes no release. A release is never edited by hand,
 never re-tagged and never deleted. Require the *Game-free source regressions* workflow on `main` and `next` (branch
@@ -140,7 +141,8 @@ patch. The project does not keep maintenance branches for older minor versions: 
 | `hookshot_log.txt` and the Insert menu | `nx2/version.py`: `HOOKSHOT_VERSION`, then `VERSION`/`version.txt`, then `git describe --tags --match "v[0-9]*"` |
 | `hookshot_version.txt` in a build | the `VERSION` file written when the tools are packaged (`nx2/make_game.py`) |
 | AppImage file name | `git describe --tags --match "v[0-9]*"` (`scripts/linux/appimage.sh`) |
-| `HookshotBuilder.exe` | the MSBuild `Version` passed at publish time (`dotnet publish -p:Version=<version>`, the Windows builder workflow); the `csproj`'s `0.1.0` is only the default for a local build |
+| `TriforceSetup.exe` | the MSBuild `Version` and `TriforceVersion` passed to `launcher/build.ps1` (the Windows release workflow); the `csproj`'s `0.1.0` is only the default for a local build |
+| `tools/version.txt` in the tools zips | `setup/pack_tools.ps1 -Tag <tag>`; `nx2/version.py` and the game's update check read it |
 
 `nx2/version.py` also appends a fingerprint of the source files, `(source 1a2b3c4d)`. It is not a version: it tells
 two builds of the same release apart, and it is the only identifier a build from a modified checkout has.

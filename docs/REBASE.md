@@ -84,6 +84,11 @@ OOTRR fork (see `docs/phase0/ootrando-ootrr.md` section 5). Rules:
 - A changed pin changes the file name, size and SHA-256 together, and the `docs/archipelia` notes that name it.
 - The game's lift key (`nx2/oot_patches.py`) is not ours. If upstream changed it, a Kaeporalia update recompiles
   the translation once; say so in the log row.
+- `.github/workflows/windows-builder.yml` is deleted in this fork (the Windows release is
+  `windows-release.yml`). If upstream changed it, resolve the conflict as "deleted in the fork".
+- Re-check `scripts/windows/pins.py` against upstream's `Triforce-Tools-base.zip`: read its `tools/base.list` (the
+  central directory and that one file, by HTTP range requests, not the whole zip) and compare the folders and the
+  versions of llvm-mingw, Python, the CPM headers and FFmpeg. A change there changes the base for every player.
 - Re-pin `scripts/archipelia/upstream_profile.py` (URL, size, SHA-256) to the new upstream release's
   `Triforce-Tools-code.zip`.
 
