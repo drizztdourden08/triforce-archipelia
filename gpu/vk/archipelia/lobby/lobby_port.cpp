@@ -80,6 +80,7 @@ LobbyReport LobbyPortImpl::report() const {
     r.scan_error = scan_error_;
     r.scanning = scanning_;
     r.saved_seat = saved_seat_;
+    r.seat_name = seat_name_, r.seat_server = seat_server_;
     if (failure_) {
         r.stage = Stage::Failed;
         r.error = failure_;

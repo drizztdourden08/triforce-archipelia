@@ -24,7 +24,7 @@ StepInfo lobby_step(const ApView& v, StepInfo before) {
 
 StepInfo server_step(const ApView& v, StepInfo before) {
     switch (v.stage) {
-    case Stage::Connecting: return in_step(3);
+    case Stage::Connecting: return in_step(v.room.empty() ? 3 : 4);   // (the slot accepted: the room is joined, the game follows)
     case Stage::Fetching: case Stage::Building: case Stage::Restart: case Stage::Linking: case Stage::Playing: return in_step(4);
     case Stage::Failed: before.step = 3, before.failed = 3; break;
     default: break;

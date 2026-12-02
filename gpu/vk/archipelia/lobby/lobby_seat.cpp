@@ -15,6 +15,7 @@ namespace {
 std::string sFile;
 std::string sSavedToken; // what the file holds now, to write only on a change
 std::string sSavedMemberId;
+std::string sSavedName;
 
 std::string Text(const nlohmann::json& j, const char* key) {
     const auto it = j.find(key);
@@ -36,7 +37,7 @@ SavedSeat Load() {
     if (!j.is_object()) {
         return seat;
     }
-    return { Text(j, "token"), Text(j, "memberId"), Text(j, "address"), Text(j, "code"), Text(j, "joinToken") };
+    return { Text(j, "token"), Text(j, "memberId"), Text(j, "address"), Text(j, "code"), Text(j, "joinToken"), Text(j, "name") };
 }
 
 void Store(const SavedSeat& seat) {
@@ -44,7 +45,7 @@ void Store(const SavedSeat& seat) {
         return;
     }
     nlohmann::json j = { { "token", seat.token }, { "memberId", seat.memberId }, { "address", seat.address }, { "code", seat.code },
-                         { "joinToken", seat.joinToken } };
+                         { "joinToken", seat.joinToken }, { "name", seat.name } };
     std::ofstream out(sFile, std::ios::binary | std::ios::trunc);
     if (out) {
         out << j.dump(2);
@@ -75,12 +76,13 @@ void Remember(const std::string& token, const std::string& memberId) {
 }
 
 void Save(const std::string& token, const std::string& memberId, const std::string& address,
-          const std::string& normalizedCode, const std::string& joinToken) {
-    if (token == sSavedToken && memberId == sSavedMemberId) {
+          const std::string& normalizedCode, const std::string& joinToken, const std::string& name) {
+    if (token == sSavedToken && memberId == sSavedMemberId && name == sSavedName) {
         return;
     }
-    Store({ token, memberId, address, normalizedCode, joinToken });
+    Store({ token, memberId, address, normalizedCode, joinToken, name });
     Remember(token, memberId);
+    sSavedName = name;
 }
 
 void Forget() {
@@ -88,6 +90,7 @@ void Forget() {
         std::remove(sFile.c_str());
     }
     Remember(std::string(), std::string());
+    sSavedName.clear();
 }
 
 } // namespace Archipelia::Lobby::Seat

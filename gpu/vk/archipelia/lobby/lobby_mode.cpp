@@ -49,7 +49,7 @@ void SyncSeat() {
     ModeState& s = S();
     const std::string token = s.client.Token();
     if (!token.empty()) {
-        Seat::Save(token, s.client.View().memberId, s.address, s.seatKey, s.last.lobby.joinToken);
+        Seat::Save(token, s.client.View().memberId, s.address, s.seatKey, s.last.lobby.joinToken, s.client.View().lobbyName);
         s.hadSeat = true;
     } else if (s.client.ForgetToken()) {
         Seat::Forget();

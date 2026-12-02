@@ -23,6 +23,7 @@ struct LobbyReport {
     bool scanning = false;
     LobbyCheckView check;
     bool saved_seat = false;
+    std::string seat_name, seat_server; // the saved seat's lobby name and address (empty when none): a rejoin after a restart shows them at once
     RoomView room;                      // our slots, admission and the others' counts while joined (lobby.state)
 };
 

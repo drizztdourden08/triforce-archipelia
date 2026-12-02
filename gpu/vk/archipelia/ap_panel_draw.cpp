@@ -17,16 +17,26 @@ ImU32 tone_col(PanelLine::Tone t, ImU32 normal) {
     }
 }
 
-/// An Item's height: its plate, taller when the value wraps in its 40 % column
-float item_h(ui::Ctx& c, const PanelLine& l, const Metrics& m) {
-    return std::max(m.item, ui::para(c, c.f.body, m.px, ImVec2(0, 0), ui::kSoft, l.value.c_str(), m.w * 0.4f, false) + ui::lu(c, 40));
+/// An Item's plate: a value that fits beside its label stays on that line (right-aligned); a longer one goes under the label
+/// across the plate's full width
+struct ItemBox {
+    bool beside;
+    float h, vh;   // the plate's height, the value's wrapped height (under the label)
+};
+
+ItemBox item_box(ui::Ctx& c, const PanelLine& l, const Metrics& m) {
+    const float inner = m.w - 2 * ui::lu(c, 36);
+    const float lw = ui::size_of(c.f.body, m.px, l.label.c_str()).x, vw = ui::size_of(c.f.body, m.px, l.value.c_str()).x;
+    if (l.value.empty() || lw + vw + ui::lu(c, 40) <= inner) return {true, m.item, 0};
+    const float vh = ui::para(c, c.f.body, m.px, ImVec2(0, 0), ui::kSoft, l.value.c_str(), inner, false);
+    return {false, m.item * 0.78f + vh + ui::lu(c, 26), vh};
 }
 
 float line_h(ui::Ctx& c, const PanelLine& l, const Metrics& m, bool first) {
     switch (l.kind) {
     case PanelLine::Heading: return (first ? 0 : ui::lu(c, 24)) + m.px * 1.3f;
     case PanelLine::Text: return ui::para(c, c.f.body, m.px, ImVec2(0, 0), ui::kInk, l.label.c_str(), m.w, false) + m.gap;
-    case PanelLine::Item: return item_h(c, l, m) + ui::lu(c, 40);   // (the plate's soft rim is 28 units outside it)
+    case PanelLine::Item: return item_box(c, l, m).h + ui::lu(c, 40);   // (the plate's soft rim is 28 units outside it)
     case PanelLine::Log: return ui::para(c, c.f.body, m.small, ImVec2(0, 0), ui::kSoft, l.label.c_str(), m.w, false) + m.small * 0.35f;
     default: return std::max(m.px * 1.45f, ui::para(c, c.f.body, m.px, ImVec2(0, 0), ui::kInk, l.value.c_str(), m.w - m.w * 0.42f, false) + m.px * 0.45f);   // Fact
     }
@@ -43,14 +53,20 @@ void draw_line(ui::Ctx& c, const PanelLine& l, const Metrics& m, float x, float 
         ui::para(c, c.f.body, m.px, ImVec2(x, y), tone_col(l.tone, ui::kInk), l.label.c_str(), m.w);
         break;
     case PanelLine::Item: {
-        const float ih = item_h(c, l, m);
-        const ImVec2 a(x, y), b(x + m.w, y + ih);
-        ui::plate(c, a, b);
-        const float pad = ui::lu(c, 36), vw = m.w * 0.4f;
-        ui::fit_text(l.label.c_str(), c.f.body, m.px, m.w - vw - 2 * pad, &t);
-        ui::text_mid(c, c.f.body, m.px, x + pad, y + ih * 0.5f, ui::kInk, t.c_str());
-        const float vh = ui::para(c, c.f.body, m.px, ImVec2(0, 0), ui::kSoft, l.value.c_str(), vw, false);
-        ui::para(c, c.f.body, m.px, ImVec2(b.x - pad - vw, y + (ih - vh) * 0.5f), tone_col(l.tone, ui::kSoft), l.value.c_str(), vw);
+        const ItemBox box = item_box(c, l, m);
+        const float pad = ui::lu(c, 36), inner = m.w - 2 * pad;
+        ui::plate(c, ImVec2(x, y), ImVec2(x + m.w, y + box.h));
+        const float row = box.beside ? box.h : m.item;   // (the label's row: the whole plate, or its top)
+        if (box.beside) {   // (the value keeps what it needs; the label gets the rest)
+            const float vw = ui::size_of(c.f.body, m.px, l.value.c_str()).x;
+            ui::fit_text(l.label.c_str(), c.f.body, m.px, inner - vw - ui::lu(c, 40), &t);
+            ui::text_mid(c, c.f.body, m.px, x + pad, y + row * 0.5f, ui::kInk, t.c_str());
+            ui::text_mid_right(c, c.f.body, m.px, x + m.w - pad, y + row * 0.5f, tone_col(l.tone, ui::kSoft), l.value.c_str());
+        } else {
+            ui::fit_text(l.label.c_str(), c.f.body, m.px, inner, &t);
+            ui::text_mid(c, c.f.body, m.px, x + pad, y + row * 0.5f, ui::kInk, t.c_str());
+            ui::para(c, c.f.body, m.px, ImVec2(x + pad, y + m.item * 0.78f), tone_col(l.tone, ui::kSoft), l.value.c_str(), inner);
+        }
         break;
     }
     case PanelLine::Log:

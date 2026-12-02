@@ -34,6 +34,7 @@ RoomView MapRoom(const L::LobbyView& view) {
     RoomView r;
     r.phase = L::ToString(view.serverPhase);
     r.admission = L::ToString(view.admission);
+    r.name = view.lobbyName;
     r.ready = view.phase == L::LobbyPhase::Ready || view.phase == L::LobbyPhase::Started;
     for (const L::OwnSlot& s : view.slots) r.slots.push_back({s.name, s.game, SlotText(s.status), s.reason});
     r.others_approved = view.othersApproved;
