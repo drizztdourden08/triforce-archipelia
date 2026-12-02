@@ -1,5 +1,5 @@
 ﻿// Triforce Setup: the one file players download. It installs itself (per user, no admin), keeps itself and the Triforce tools up to
-// date from the releases at triforceproject.com (triforce/downloads on its Forgejo), turns the player's own game files into a game folder (nx2/make_game.py from
+// date from this fork's GitHub releases, turns the player's own game files into a game folder (nx2/make_game.py from
 // the tools) and starts the game. The game's own update offer (host/hos_update.c) starts it again with --update <folder>.
 //
 // Built for .NET Framework 4.8 (part of Windows 10 and 11): nothing to install, one small exe. setup/build.ps1 compiles it.
@@ -33,12 +33,11 @@ namespace TriforceSetup;
 
 static class Program
 {
-    // (11-13: Triforce's own home. Releases are published in triforce/downloads on its Forgejo; the list is asked on the main
-    // domain, which passes /api/v1 on, so the address outlives whatever answers behind it. Forgejo's list has GitHub's
-    // names (tag_name, assets[].name / browser_download_url / size) and takes limit= where GitHub took per_page=.
-    // Up to v0.3.5 this was api.github.com/repos/ruckus7382sfgsgdf/CBeta0.2: those builds ask there and nowhere else)
-    public const string Home = "https://triforceproject.com";
-    public const string ReleaseApi = Home + "/api/v1/repos/triforce/downloads/releases?limit=1";
+    // This fork's releases on GitHub (/releases/latest is one release object with the names Release reads; tags v0.1.0 and up).
+    // The same repository as launcher/Logic/BuildInfo.cs, which is the launcher's one place for it.
+    public const string Repo = "drizztdourden08/triforce-archipelia";
+    public const string Home = "https://github.com/" + Repo;
+    public const string ReleaseApi = "https://api.github.com/repos/" + Repo + "/releases/latest";
     public const string SetupAsset = "TriforceSetup.exe";
     public const string ToolsAsset = "Triforce-Tools.zip";
     // ((Triforce, 11-18) the tools in two parts (setup/pack_tools.ps1): the base, which does not change from one release to the
@@ -396,7 +395,7 @@ sealed class Release
     public static async Task<Release> Latest(HttpClient http, CancellationToken token)
     {
         var url = Environment.GetEnvironmentVariable("TRIFORCE_RELEASE_API") is { Length: > 0 } o ? o
-            : Program.ReleaseApi;   // (the newest, pre-releases too)
+            : Program.ReleaseApi;   // (the newest release)
         using var ask = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         using var both = CancellationTokenSource.CreateLinkedTokenSource(token, ask.Token);
         using var response = await http.GetAsync(url, both.Token);
