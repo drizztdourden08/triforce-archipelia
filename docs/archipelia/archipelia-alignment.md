@@ -55,17 +55,20 @@ far (e2e8 to e2e12) had **one** client (slot `Link`), a server built from the Ar
 
 Archipelia's side:
 
-1. Release the app with a18596cc, 18b4539e, 5fa87e76 and 185bc7a9 (D-203 / I-183).
-2. The host's UI for an unlisted world (D-203 / I-183).
-3. Log host-tool steps: fetch, size and SHA-256 check, unpack, seeded from `ARCHIPELIA_HOST_TOOLS_DIR`. e2e10 to e2e12
-   (N1) found no log line; only the files proved it happened.
-4. The host-tool **download** from our mirror has not run end to end since the mirror went up (e2e9 got a 404 before
-   it; e2e10 to e2e12 seeded the tool). Please run it once on the release build against `hostTools` (both assets exist
-   on `ootrr-0.9.0-nightly.20261130.35`).
-5. Two OOTRR members, each with its own custom settings string: confirm the host runs `ootrr.exe` once per slot, each in
-   its own work folder, and that two runs at once do not share files.
-6. TLS: our runs used `ARCHIPELIA_TLS_SELF_SIGNED=0`. Tell us what the released app serves by default (wss with a
-   self-signed certificate?) and how a client is meant to trust it. The game tries wss and then falls back to ws.
+1. [ ] Release the app with the Triforce work (D-203 / I-183). Archipelia's local mode deferred 0.4.0; it waits on the
+   Overlord's pass.
+2. [x] The host's UI for an unlisted world exists: SessionBuilder "Joining" has the allow-unlisted toggle, seat cards have
+   Approve and Refuse, and Review opens "Allow this world?" (P-32).
+3. [x] Host-tool log lines landed in 185bc7a9 (our e2e12 ran on an earlier build).
+4. [x] Host-tool download from our mirror passed on Archipelia main 914d4bdb: 6153075 bytes, SHA-256 checked, unpacked,
+   `ootrr.exe` 14511104 bytes (P-34).
+5. [x] One Archipelago generation per lobby, in `<session id>/` (`players/P00.yaml`..., `output/`; `host.yaml` deleted
+   after); the tool folder `host-tools/ootrr/<ver>` is shared (P-31). Our apworld runs `ootrr.exe ap-export` once per
+   OOTRR slot, one after another inside that generation; it writes only `--out`, a file in Archipelago's cache named by the
+   SHA-256 of settings, seed and exe build, so two slots never share a file.
+6. [x] TLS: by default port 38290 serves both wss (self-signed P-256 certificate) and ws on `/archipelia/lobby`; the
+   fingerprint is only in the server log (P-33). The game trusts the certificate on first use and pins its fingerprint
+   for the process (`gpu/vk/archipelia/lobby/lobby_transport.cpp:67`); it falls back to ws only when the handshake fails.
 
 Our side:
 
