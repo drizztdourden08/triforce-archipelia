@@ -3,19 +3,8 @@
 
 namespace ap {
 namespace {
-bool has_rows_of(const State& s, int hundred) {
-    for (const Row& r : s.rows)
-        if (r.id / 100 == hundred) return true;
-    return false;
-}
-
-/// A lobby step's rows: the lobby screen's own; if it left out the seed's or the Playing rows, they are added
-void lobby_step_rows(State& s, const ApView& v) {
-    lobby_rows(s, v, s.info.step);
-    if (has_rows_of(s, 3) || has_rows_of(s, 4)) return;
-    if (v.stage == Stage::Playing) play_rows(s, v);
-    else seed_rows(s, v);
-}
+/// A lobby step's rows: the lobby screen's own (it adds the seed's and the Playing rows itself)
+void lobby_step_rows(State& s, const ApView& v) { lobby_rows(s, v, s.info.step); }
 
 void server_step_rows(State& s, const ApView& v) {
     if (s.info.step == 3) connect_rows(s, v);
