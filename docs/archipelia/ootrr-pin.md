@@ -26,6 +26,6 @@ unpacks anything.
 
 ## Moving the pin
 
-Download the new release files, take size and SHA-256 from the files on disk, update `Ootrr.cs` and its test
+Download the new release files, take size and SHA-256 from the files on disk, update `Ootrr.cs`, `gpu/vk/archipelia/ap_ootrr_pin.h` and the launcher test
 (`Tests.Randomizer.cs`, `RandoNames`), upload the files to a new `ootrr-<version>` release of ours, and update this page.
-`Game.Play` hands the unpacked `ootrr.exe` to the game as `ARCHIPELIA_OOTRR_EXE`.
+`Game.Play` hands the unpacked `ootrr.exe` to the game as `ARCHIPELIA_OOTRR_EXE`. The game also finds it alone: with the variable unset or empty it looks for `<game>/randomizer/ootrr/<version>/ootrr(.exe)` and uses it when its `.triforce-ootrr` stamp holds the pinned SHA-256 for the system (`gpu/vk/archipelia/ap_ootrr.cpp`), so a direct start of Triforce.exe works. The pin is also in `gpu/vk/archipelia/ap_ootrr_pin.h`: change it there too. The launcher installs OOTRR at the end of a game build or update (`Backend.EnsureOotrr`).

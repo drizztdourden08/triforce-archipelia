@@ -88,12 +88,12 @@ void rows_for(State& s, const ApView& v) {
 }
 
 void page_boot() {
-    if (!g_host || g_started || !available() || !reconnect_pending(g_host->game_folder)) return;
+    if (!g_host || g_started || !available(g_host->game_folder) || !reconnect_pending(g_host->game_folder)) return;
     start(g_host->game_folder, g_host->mods_folder), g_started = true;
 }
 
 void page_open() {
-    if (!g_host || !available()) return;
+    if (!g_host || !available(g_host->game_folder)) return;
     if (!g_started) start(g_host->game_folder, g_host->mods_folder), g_started = true;
     g_take_settings = true;
     g_state.sel = 0, g_state.edit.on = false, g_state.failed_note.clear();

@@ -26,7 +26,7 @@ void page_draw(ui::Ctx& c) {
     State& s = state();
     const float sc = c.s, top = ui::banner_height(c) + 18 * sc, bottom = ui::prompt_bar_top(c) - 10 * sc;
     const float x0 = ui::at(c, -1740, 0).x, x1 = ui::at(c, 290, 0).x;
-    const bool unavailable = !available() || !page_started();
+    const bool unavailable = !host() || !available(host()->game_folder) || !page_started();
     if (unavailable) {
         ui::text_mid_centre(c, c.f.body, ui::lu(c, 54 * ui::kType), (x0 + x1) * 0.5f, top + 60 * sc, ui::kSoft, "Archipelia is not available yet");
     } else if (s.loading) {
