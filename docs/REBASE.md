@@ -29,8 +29,12 @@ Keep this list true. A new touched file is added here in the same commit as the 
 
 ## Steps
 
-1. Fetch: `git fetch upstream --tags`. Name the new tag and the tag we last merged (`git tag --merged main` on the
-   upstream tags, or the last row of the log below).
+1. Fetch: `git fetch upstream` (never `--tags`). Upstream's tags land as `upstream/v0.9.1` and so on, because our own
+   releases use plain `v*` tags from `v0.1.0` up and the two numberings overlap. A clone is set up once with
+   `git config remote.upstream.tagOpt --no-tags` and
+   `git config --add remote.upstream.fetch '+refs/tags/*:refs/tags/upstream/*'`. Never `git push --tags`. Name the new
+   tag and the tag we last merged (`git tag --merged main 'upstream/*'`, or the last row of the log below). In the
+   commands below, `<new-tag>` and `<old-tag>` are those `upstream/...` names.
 2. Start clean: `git switch main`, `git status` shows nothing, then `git switch -c merge-<new-tag> main`.
 3. Read what upstream changed in our files before merging:
    `git diff <old-tag> <new-tag> --stat -- <each touched file above>`. Note any file that moved or was split.
