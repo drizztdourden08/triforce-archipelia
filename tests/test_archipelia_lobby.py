@@ -28,6 +28,8 @@ STATIC = ["-static"] if os.name == "nt" else []
 SOURCES = [
     "lobby/lobby_messages.cpp", "lobby/lobby_validate.cpp", "lobby/lobby_parse.cpp", "lobby/lobby_parse_probe.cpp",
     "lobby/lobby_files.cpp", "lobby/lobby_address.cpp", "lobby/lobby_zip.cpp", "lobby/lobby_inflate.cpp",
+    "lobby/lobby_session.cpp", "lobby/lobby_session_conn.cpp", "lobby/lobby_sessionmessages.cpp",
+    "lobby/lobby_sessionuploads.cpp", "lobby/lobby_session_view.cpp",
     "net/base64.cpp", "net/sha256.cpp",
     "options/opt_jscompat.cpp", "options/opt_optioncheck.cpp", "options/opt_optionschema.cpp",
     "options/opt_optionschema_meta.cpp", "options/opt_optionvalues.cpp", "options/opt_playeryaml.cpp",

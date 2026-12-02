@@ -64,8 +64,9 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
         run: npx semantic-release
 
-  # Builds ootrr.apworld from the pinned OOTRR source, attests it and archipelia.json (GitHub artifact attestation, signed
-  # through Sigstore) and uploads them with their bundles to the tag's release. Archipelia's registry trusts this workflow
+  # Builds ootrr.apworld from the pinned OOTRR source, with one per-version copy ootrr-ap<version>.apworld for each Archipelago
+  # version of tools/archipelia/build_apworld.py (ARCHIPELAGO_VERSIONS), attests it and archipelia.json (GitHub artifact
+  # attestation, signed through Sigstore) and uploads them with their bundles to the tag's release. Archipelia's registry trusts this workflow
   # on refs/tags/v*. docs/archipelia/apworld.md, docs/archipelia/ootrr-pin.md.
   archipelia-world:
     name: Release (Archipelia)
@@ -164,5 +165,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           EXPECT_LINUX: ${{ vars.EXPECT_LINUX }}
           EXPECT_WINDOWS: ${{ vars.EXPECT_WINDOWS }}
-          EXPECT_ARCHIPELIA: ${{ vars.EXPECT_ARCHIPELIA || 'ootrr.apworld ootrr.apworld.json ootrr.apworld.sigstore.json archipelia.json archipelia.json.sigstore.json' }}
+          EXPECT_ARCHIPELIA: ${{ vars.EXPECT_ARCHIPELIA || 'ootrr.apworld ootrr.apworld.json ootrr.apworld.sigstore.json ootrr-ap0.6.7.apworld ootrr-ap0.6.7.apworld.sigstore.json ootrr-ap0.6.8.apworld ootrr-ap0.6.8.apworld.sigstore.json archipelia.json archipelia.json.sigstore.json' }}
         run: scripts/archipelia/release_mark_latest.sh "$GITHUB_REF_NAME"

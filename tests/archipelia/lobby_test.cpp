@@ -10,6 +10,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -17,6 +18,8 @@
 #include "../../gpu/vk/archipelia/lobby/lobby_files.h"
 #include "../../gpu/vk/archipelia/lobby/lobby_messages.h"
 #include "../../gpu/vk/archipelia/lobby/lobby_server_messages.h"
+#include "../../gpu/vk/archipelia/lobby/lobby_session.h"
+#include "../../gpu/vk/archipelia/lobby/lobby_versions.h"
 #include "../../gpu/vk/archipelia/lobby/lobby_zip.h"
 #include "../../gpu/vk/archipelia/net/base64.h"
 #include "../../gpu/vk/archipelia/net/sha256.h"
@@ -235,6 +238,75 @@ static void ZipManifests(const std::filesystem::path& dir) {
     Check(!L::ReadWorldManifest(damaged, &m, &error), "a zip without the manifest was accepted");
 }
 
+// A plan with builds tested on 0.6.7 and 0.6.8 (different client ids tell them apart) and the world's minimum 0.6.7.
+static std::shared_ptr<const L::HelloData> TestedPlan(const std::string& maximumAp) {
+    auto plan = std::make_shared<L::HelloData>();
+    plan->lobbyCode = "K7QM-4XT2";
+    plan->displayName = "Link";
+    plan->capabilities = { "slots.yaml", "worlds.upload" };
+    plan->slots.push_back({ "Link", "OOTRR", std::string(64, 'b'), 10 });
+    L::WorldEntry world;
+    world.game = "OOTRR";
+    world.module = "ootrr";
+    world.worldVersion = "0.4.0";
+    world.sha256 = std::string(64, 'a');
+    world.size = 100;
+    L::ClientInfo client = { "triforce-archipelia", "Triforce Archipelia", "0.9.0", "", "windows", "x64", "" };
+    L::ClientInfo old = client;
+    old.id = "triforce-archipelia-unsigned";
+    plan->builds["0.6.7"] = { old, { world } };
+    plan->builds["0.6.8"] = { client, { world } };
+    plan->minimumAp = "0.6.7";
+    plan->maximumAp = maximumAp;
+    plan->archipelagoVersion = "0.6.8";
+    plan->client = client;
+    plan->worlds = { world };
+    return plan;
+}
+
+// What the client does when lobby.info.reply says the engine is `engineAp`: the version and client id of its hello,
+// or empty strings and the failure text.
+static void Reply(const std::string& engineAp, const std::string& maximumAp, std::string* version, std::string* client,
+                  std::string* problem) {
+    L::Step step = L::OnConnected(L::NewSession(TestedPlan(maximumAp), true));
+    L::InfoReply reply;
+    reply.engineAp = engineAp;
+    step = L::Reduce(step.state, L::ServerMessage(reply));
+    version->clear();
+    client->clear();
+    problem->clear();
+    for (const L::Effect& e : step.effects) {
+        if (e.kind == L::Effect::Kind::Send && e.frame.value("type", "") == "hello") {
+            *version = e.frame.at("archipelago").at("version").get<std::string>();
+            *client = e.frame.at("client").at("id").get<std::string>();
+        }
+    }
+    if (step.state.failure) {
+        *problem = step.state.failure->message;
+    }
+}
+
+// The world's version is a minimum: any engine at or above it is declared as itself, with the newest build not newer
+// than it; below the minimum (or above a declared maximum) the join fails and the message names the limit.
+static void VersionRange() {
+    std::string version, client, problem;
+    Reply("0.6.7", "", &version, &client, &problem);
+    Check(version == "0.6.7" && client == "triforce-archipelia-unsigned", "0.6.7 lobby: declares 0.6.7, the 0.6.7 build");
+    Reply("0.6.8", "", &version, &client, &problem);
+    Check(version == "0.6.8" && client == "triforce-archipelia", "0.6.8 lobby: declares 0.6.8, the 0.6.8 build");
+    Reply("0.6.9", "", &version, &client, &problem);
+    Check(version == "0.6.9" && client == "triforce-archipelia", "0.6.9 lobby: declares 0.6.9 with the 0.6.8 build (got " + version + " " + client + ")");
+    Reply("0.7.0", "", &version, &client, &problem);
+    Check(version == "0.7.0" && client == "triforce-archipelia", "0.7.0 lobby: declares 0.7.0 with the 0.6.8 build");
+    Reply("0.6.6", "", &version, &client, &problem);
+    Check(version.empty() && problem.find("0.6.7 or newer") != std::string::npos,
+          "0.6.6 lobby: refused, the message names the minimum 0.6.7 (got: " + problem + ")");
+    Reply("0.7.0", "0.6.9", &version, &client, &problem);
+    Check(version.empty() && problem.find("0.6.9 or older") != std::string::npos,
+          "a manifest maximum 0.6.9: a 0.7.0 lobby is refused (got: " + problem + ")");
+    Check(L::CompareVersions("0.6.10", "0.6.9") > 0 && L::CompareVersions("1.0.0", "0.9.9") > 0, "versions compare by number");
+}
+
 int main(int argc, char** argv) {
     if (argc < 2) {
         std::printf("usage: lobby_test <fixtures-dir>\n");
@@ -245,6 +317,7 @@ int main(int argc, char** argv) {
     FileDownloadFixture(dir);
     FetchRules();
     SmallThings();
+    VersionRange();
     ZipManifests(argv[2]);
     std::printf(gFails == 0 ? "lobby_test: ok\n" : "lobby_test: %d failed\n", gFails);
     return gFails == 0 ? 0 : 1;

@@ -223,5 +223,5 @@ jobs:
         env:
           EXPECT_LINUX: ${{ vars.EXPECT_LINUX }}
           EXPECT_WINDOWS: ${{ vars.EXPECT_WINDOWS }}
-          EXPECT_ARCHIPELIA: ${{ vars.EXPECT_ARCHIPELIA || 'ootrr.apworld ootrr.apworld.json ootrr.apworld.sigstore.json archipelia.json archipelia.json.sigstore.json' }}
+          EXPECT_ARCHIPELIA: ${{ vars.EXPECT_ARCHIPELIA || 'ootrr.apworld ootrr.apworld.json ootrr.apworld.sigstore.json ootrr-ap0.6.7.apworld ootrr-ap0.6.7.apworld.sigstore.json ootrr-ap0.6.8.apworld ootrr-ap0.6.8.apworld.sigstore.json archipelia.json archipelia.json.sigstore.json' }}
         run: scripts/archipelia/release_mark_latest.sh "$GITHUB_REF_NAME"

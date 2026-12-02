@@ -29,9 +29,8 @@ namespace {
 namespace Mode = Archipelia::Lobby::LobbyMode;
 namespace L = Archipelia::Lobby;
 
-// What the lobby must run, and what this build calls itself in hello.client. The Archipelago version is the OOTRR
-// apworld's minimum; the client version is the Triforce build (P4 sets both from the release).
-constexpr const char* kArchipelagoVersion = "0.6.7";
+// What this build calls itself in hello.client: the Triforce build (P4 sets it from the release). The Archipelago
+// version it declares is the lobby's own, within the range of the builds manifest (lobby_versions.h).
 constexpr const char* kClientVersion = "0.9.0";
 constexpr const char* kPatchSuffix = ".apootrr";
 
@@ -143,7 +142,6 @@ public:
         request.slot = settings_.slot;
         request.yaml = yaml;
         request.game = kGameName;
-        request.archipelagoVersion = kArchipelagoVersion;
         request.clientVersion = kClientVersion;
         request.archipeliaDir = std::filesystem::path(patches_).parent_path().string();
         request.seatsFile = seats_;

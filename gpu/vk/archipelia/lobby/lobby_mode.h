@@ -25,7 +25,6 @@ struct JoinRequest {
     LobbyRef lobby;
     std::string slot, yaml, displayName, seat; // displayName empty = the slot name
     std::string game;         // the Archipelago game name of the world (ap::kGameName, "OOTRR")
-    std::string archipelagoVersion; // the version the lobby must run (the apworld's minimum)
     std::string clientVersion, clientBuild; // for hello.client (SemVer; build optional)
     std::string archipeliaDir; // <game>/archipelia: holds the builds manifest, the apworld and its bundle
     std::string manifestName;  // empty = kDefaultBuildsManifest ("ootrr.apworld.json")

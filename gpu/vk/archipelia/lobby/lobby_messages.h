@@ -11,6 +11,7 @@
 #ifdef __cplusplus
 
 #include <cstdint>
+#include <map>
 #include <optional>
 #include <string>
 #include <variant>
@@ -83,13 +84,23 @@ struct LobbyRef {
     bool ByToken() const { return !joinToken.empty(); }
 };
 
-// Everything `hello` and `lobby.info` say about this client. Immutable once a session starts.
+// What `hello` says for one tested build of the world: its client entry and its world.
+struct VersionPlan {
+    ClientInfo client;
+    std::vector<WorldEntry> worlds;
+};
+
+// Everything `hello` and `lobby.info` say about this client. Immutable once a session starts, except that the session
+// settles it when lobby.info.reply names the engine: archipelagoVersion becomes the engine's, client and worlds those of the
+// newest build not newer than it, `builds` is cleared (lobby_sessionmessages.cpp, lobby_versions.h).
 struct HelloData {
     std::string lobbyCode; // "XXXX-XXXX"; empty when joining by joinToken
     std::string joinToken; // set instead of lobbyCode to join a lobby found by lobby.browse
     ClientInfo client;
     std::string displayName;
-    std::string archipelagoVersion; // X.Y.Z, must equal the lobby's engine.ap
+    std::string archipelagoVersion; // X.Y.Z, must equal the lobby's engine.ap (a placeholder while `builds` is not empty)
+    std::map<std::string, VersionPlan> builds; // tested builds by their Archipelago version; empty once settled
+    std::string minimumAp, maximumAp;          // the world's range (maximumAp empty = none); checked while `builds` is not empty
     std::vector<std::string> capabilities;
     std::vector<WorldEntry> worlds;
     std::vector<SlotEntry> slots;
