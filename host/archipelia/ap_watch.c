@@ -75,6 +75,9 @@ static void send_goal(ApWatch *w, ApShared *sh, int64_t now) {
 void ap_watch_start(ApWatch *w, ApShared *sh, int64_t now) {
     w->running = 1;
     w->next_ns = 0;
+    /* Archipelia: the watch starts with a linked save loaded, and only the locations the room lacks are watched: a flag already
+       set counts at the first read (a check made while not connected is sent), not only one seen going from clear to set */
+    for (int i = 0; i < w->n; i++) w->loc[i].seen = 1;
     ap_watch_resend(w, sh, now);
 }
 

@@ -35,7 +35,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="triforce-ap-smoke-") as tmp:
         tmp = Path(tmp)
         exe = tmp / "smoke_client.exe"
-        sources = [AP / n for n in ("ap_core.cpp", "ap_core_lobby.cpp", "ap_core_events.cpp","ap_client.cpp", "ap_bridge.cpp", "ap_records.cpp", "ap_slotdata.cpp",
+        sources = [AP / n for n in ("ap_core.cpp", "ap_core_lobby.cpp", "ap_core_rejoin.cpp", "ap_core_events.cpp","ap_client.cpp", "ap_bridge.cpp", "ap_records.cpp", "ap_slotdata.cpp",
                                     "ap_hints.cpp", "ap_datapackage.cpp", "ap_settings.cpp", "ap_paths.cpp", "ap_build.cpp",
                                     "ap_proc.cpp", "ap_errors.cpp", "ap_log.cpp", "net/ws_conn.cpp", "net/ws_target.cpp", "net/sha256.cpp", "net/base64.cpp")]
         cmd = [a.cxx, "-std=c++20", "-DAP_NO_SCHEMA", "-I" + str(AP), "-I" + str(AP / "net"), "-I" + str(apclient),

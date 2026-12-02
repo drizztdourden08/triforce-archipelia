@@ -21,7 +21,10 @@ void Core::notice(const std::string& text) {
     if (notices_.size() > 50) notices_.pop_front();
 }
 
-void Core::location_checks(const std::vector<int64_t>& ids) { if (client_) client_->location_checks(ids); }
+void Core::location_checks(const std::vector<int64_t>& ids) {
+    if (client_ && client_->slot_connected()) client_->location_checks(ids);
+    else pending_.insert(ids.begin(), ids.end());   // (a dropped link: sent when the slot connects again)
+}
 void Core::goal() { if (client_) client_->goal(); }
 void Core::deathlink_out() { if (client_) client_->deathlink_bounce(""); }
 std::string Core::item_name(int64_t item) { return client_ ? client_->item_name(item) : "item " + std::to_string(item); }
@@ -48,12 +51,15 @@ void Core::on_slot_connected(const nlohmann::json& slot_data, const std::set<int
     v_.room = room_server_; v_.slot = client_ ? client_->alias() : room_slot_; v_.seed_key = sd.seed_key;
     if (in_room_ && bridge_.started() && sd.seed_key == seed_key_) {
         bridge_.on_reconnect(checked);
+        send_pending(checked);
         console("Reconnected.");
         return;
     }
     seed_key_ = sd.seed_key;
     in_room_ = true;
     bridge_.begin(sd, checked, missing);
+    warned_offline_ = false;
+    send_pending(checked);
     set_stage(Stage::Connecting, "Connected. Waiting for the game.");
 }
 

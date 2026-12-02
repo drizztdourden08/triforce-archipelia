@@ -101,6 +101,7 @@ void join(const std::string& u) { post([u](Core& c) { c.join(u); }); }
 void forget_seat() { post([](Core& c) { c.forget_seat(); }); }
 void leave() { post([](Core& c) { c.leave(); }); }
 void pick_patch(const std::string& n) { post([n](Core& c) { c.pick_patch(n); }); }
+void rejoin() { post([](Core& c) { c.rejoin(); }); }
 void connect() { post([](Core& c) { c.connect(); }); }
 void disconnect() { post([](Core& c) { c.disconnect(); }); }
 void build() { post([](Core& c) { c.build(); }); }

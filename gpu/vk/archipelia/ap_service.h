@@ -47,6 +47,8 @@ struct ApView {
     std::string build_log; bool approval_needed = false;
     std::vector<ServerLine> servers; std::string scan_error; bool scanning = false;
     LobbyCheckView check; RoomView lobby_room; bool saved_seat = false; std::string seat_name, seat_server; bool in_lobby = false; bool join_failed = false;
+    bool seed_offline = false;                                  // a seed mod is on and no room is connected: its checks wait
+    bool can_rejoin = false;                                    // a saved lobby seat (lobby mode) or a saved server and slot (server mode)
     bool loaded = false;                                        // Core::init ran: settings.ini is read, settings() is true
 };
 bool available(const std::string& game_folder);   // false without websockets or when no pinned OOTRR is found (ap_ootrr.h: env ARCHIPELIA_OOTRR_EXE, else <game>/randomizer/ootrr)
@@ -61,7 +63,7 @@ void join_lobby(const LobbyTarget& t);
 void join(const std::string& url_or_code); // the restart's resume
 void forget_seat();
 void leave();                              // leaves the lobby and closes the room's Archipelago connection
-void pick_patch(const std::string& name); void connect(); void disconnect();
+void pick_patch(const std::string& name); void rejoin(); void connect(); void disconnect();
 void build(); void link(bool keep); void say(const std::string& text);
 void pause(bool on); void skip(const std::string& record_key, bool on); void deathlink(bool on);
 }

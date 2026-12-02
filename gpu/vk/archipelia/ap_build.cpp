@@ -20,6 +20,15 @@ bool mod_installed(const std::string& mods_folder, const std::string& seed_key) 
     std::error_code ec;
     return fs::is_directory(fs::path(mods_folder) / mod_folder_name(seed_key), ec);
 }
+std::string active_seed_key(const std::string& mods_folder) {
+    const std::string prefix = mod_folder_name("");
+    std::error_code ec;
+    for (const fs::directory_entry& e : fs::directory_iterator(mods_folder, ec)) {
+        const std::string name = e.path().filename().string();
+        if (e.is_directory(ec) && name.size() > prefix.size() && name.compare(0, prefix.size(), prefix) == 0) return name.substr(prefix.size());
+    }
+    return std::string();
+}
 std::string seed_key_of_patch(const std::string& name) { return fs::path(name).stem().string(); }
 
 bool Build::start(const Paths& paths, const std::string& patch_file, const std::string& game_folder,

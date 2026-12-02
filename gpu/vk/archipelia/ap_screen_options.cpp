@@ -34,7 +34,7 @@ void options_rows(State& s, const ApView&) {
     add(s, Row::Info, m.line, "", 0);
     add(s, Row::Button, "Open Randomizer tab", "", OPT_RANDO);
     add(s, Row::Toggle, "DeathLink", "", OPT_DEATHLINK, s.st.deathlink);
-    add(s, Row::Toggle, "Connect after the restart", "", OPT_AUTO, s.st.auto_connect);
+    add(s, Row::Toggle, "Reconnect when the game starts", "", OPT_AUTO, s.st.auto_connect);
     s.panel.title = "Randomizer";
     if (!m.preset.empty()) {
         pan(s, PanelLine::Fact, "Preset", m.preset);

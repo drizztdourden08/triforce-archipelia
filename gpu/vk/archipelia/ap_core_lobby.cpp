@@ -6,18 +6,6 @@
 
 namespace ap {
 
-/// A restart rejoins the seat it was in: the address and code saved with the seat, not the Manual address field (that is
-/// an address alone when the code was typed on the tab)
-void Core::resume_lobby() {
-    const std::string target = lobby_ ? lobby_->saved_seat() : std::string();
-    if (target.empty()) {
-        log("cannot rejoin the lobby after the restart: no saved seat with a lobby code in " + paths_.seats_json.string());
-        return;
-    }
-    log("rejoining the saved lobby seat");
-    join(target);
-}
-
 /// The join waits while the Randomizer page's settings string is being made, and is refused while OOTRR refuses the settings
 void Core::try_join() {
     const rando::PlayerOptions o = rando::player_options();

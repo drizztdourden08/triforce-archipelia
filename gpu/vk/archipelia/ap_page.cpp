@@ -1,4 +1,5 @@
 // Archipelia: the menu tab's page: its state, opening, and one tick of input (drawing: ap_page_draw.cpp, rows: ap_page_rows.cpp)
+#include "ap_build.h"
 #include "ap_paths.h"
 #include "ap_screens.h"
 #include "ap_stepper_draw.h"
@@ -91,7 +92,9 @@ void begin_edit(State& s, int id, const std::string& now, bool secret) {
 }
 
 void page_boot() {
-    if (!g_host || g_started || !available(g_host->game_folder) || !reconnect_pending(g_host->game_folder)) return;
+    // (a restart after a build, or a plain launch with a seed mod on: the service starts so it can rejoin, or say it did not)
+    if (!g_host || g_started || !available(g_host->game_folder)) return;
+    if (!reconnect_pending(g_host->game_folder) && active_seed_key(g_host->mods_folder).empty()) return;
     start(g_host->game_folder, g_host->mods_folder), g_started = true;
 }
 

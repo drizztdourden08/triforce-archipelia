@@ -181,7 +181,7 @@ the seats.
   problem, the console or the build log (`ap_page_draw.cpp:8-22`). No title, no step indicator, no status line (the
   status appears only as an Info row on the seed screens, `ap/ap_screen_seed.cpp:8`).
 - Options (`ap/ap_screen_options.cpp:24-51`): `Connect through` Archipelia lobby / Archipelago server (28); in lobby mode
-  **`Lobby address`** (30), Slot name, the Randomizer summary and link, DeathLink, Connect after the restart, `Find games`
+  **`Lobby address`** (30), Slot name, the Randomizer summary and link, DeathLink, Reconnect when the game starts, `Find games`
   (43); in server mode Server, Slot, Password, Patch, `Build the seed`, `Connect`.
 - `Find games` -> Browsing (`ap/ap_screen_join.cpp:8-18`): one Button row per lobby (`LAN  host  n players`), "No game
   found yet", a field **`Address or code`** (15), `Join` (16), `Back` (17).
@@ -415,7 +415,7 @@ default).
   Action rows at the right, side by side, drawn as `ui::button`. Up/Down walk the List rows then the Action rows in
   order; Left/Right move between Action rows when the cursor is on one.
 - Step contents:
-  - 1 Options (both modes): the Randomizer summary and `Open Randomizer tab`, DeathLink, Connect after the restart.
+  - 1 Options (both modes): the Randomizer summary and `Open Randomizer tab`, DeathLink, Reconnect when the game starts.
     Action `Next: Join lobby` / `Next: Connect`.
   - 2 Join lobby: Lobby on, Detection (dim and held at Manual on Remote), Name; Auto: the server lines (waiting /
     failed / no lobby), the scan error in red, the lobby rows (Button rows, `on` = picked, `dim` = not joinable; value
@@ -585,7 +585,7 @@ line, small; with `panel.log` the newest stay in view. The panel never scrolls t
 1. **Connection.** Two `Choice` rows: "Archipelia lobby" ("Join a lobby on this computer, your network or the internet.
    The host builds the seed.") and "Archipelago server" ("Connect to a running Archipelago room with a seed you were
    given."). The panel explains the one under the cursor, in two or three short paragraphs. Action: `Next`.
-2. **Options.** The Randomizer line, Open Randomizer tab, DeathLink, Connect after the restart. Panel: the Randomizer
+2. **Options.** The Randomizer line, Open Randomizer tab, DeathLink, Reconnect when the game starts. Panel: the Randomizer
    settings in facts (preset, string state) and OOTRR's refusal when there is one. Actions: `Back`, `Next`.
 3. **Join lobby.** Rows: Lobby on, Detection, Name, then a `Heading` "Lobbies" and one `Button` per lobby (name; value
    "2/4 free"), then Refresh (value "scanning" while it scans); Manual: the address and code fields. The seat row under
