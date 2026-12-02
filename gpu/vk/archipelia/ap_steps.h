@@ -7,7 +7,7 @@ namespace ap {
 enum class Pre { Connection = 1, Options = 2, Join = 3 };
 struct StepInfo {
     int step = 1;            // 1-based: Lobby 1 Connection, 2 Options, 3 Join lobby, 4 Host approval, 5 Ready, 6 Playing;
-                             // Server 1 Connection, 2 Options, 3 Connect, 4 Playing
+                             // Server 1 Connection, 2 Options, 3 Connect, 4 Ready, 5 Playing
     bool in_session = false; // a lobby or server session runs: the steps do not follow the buttons then
     int failed = 0;          // the step marked red (0: none)
 };

@@ -548,7 +548,7 @@ changed after.
 | Mode | 1 | 2 | 3 | 4 | 5 | 6 |
 |---|---|---|---|---|---|---|
 | Lobby | Connection | Options | Join lobby | Host approval | Ready | Playing |
-| Server | Connection | Options | Connect | Playing | | |
+| Server | Connection | Options | Connect | Ready | Playing | |
 
 `Pre` is `Connection`, `Options`, `Join` (`ap_steps.h`). Before a session, Back walks 3 → 2 → 1 and the stepper's lines 1
 to 3 are clickable; at step 1 Back leaves the tab. In a session the stepper is not clickable, Back closes the menu (the
@@ -613,5 +613,5 @@ line, small; with `panel.log` the newest stay in view. The panel never scrolls t
 
 The launcher takes a hidden screenshot of every step of both modes, in this order, against a local Archipelia server
 (lobby with host approval, approved through the admin API, the seed built, the game restarted into Playing): Lobby 1, 2, 3
-(empty with no server; listed, Local; listed, LAN), 4 (waiting for approval), 5 (building), 6 (playing); Server 1, 2, 3, 4.
+(empty with no server; listed, Local; listed, LAN), 4 (waiting for approval), 5 (building), 6 (playing); Server 1, 2, 3, 4 (connected, building, restart), 5 (playing).
 The lead looks at every picture before the owner gets the build.

@@ -15,6 +15,7 @@ void say_stage(State& s, const char* stage, const char* next) {
 void panel_build(State& s, const ApView& v) {
     if (v.build_log.empty()) return;
     s.panel.log = true;
+    pan(s, PanelLine::Heading, "Build log");
     std::istringstream in(v.build_log);
     for (std::string line; std::getline(in, line);) pan(s, PanelLine::Log, line);
 }

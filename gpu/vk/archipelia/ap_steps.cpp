@@ -25,7 +25,8 @@ StepInfo lobby_step(const ApView& v, StepInfo before) {
 StepInfo server_step(const ApView& v, StepInfo before) {
     switch (v.stage) {
     case Stage::Connecting: return in_step(v.room.empty() ? 3 : 4);   // (the slot accepted: the room is joined, the game follows)
-    case Stage::Fetching: case Stage::Building: case Stage::Restart: case Stage::Linking: case Stage::Playing: return in_step(4);
+    case Stage::Fetching: case Stage::Building: case Stage::Restart: return in_step(4);
+    case Stage::Linking: case Stage::Playing: return in_step(5);
     case Stage::Failed: before.step = 3, before.failed = 3; break;
     default: break;
     }
@@ -39,18 +40,18 @@ StepInfo step_of(Mode mode, const ApView& v, Pre pre_join) {
     return mode == Mode::Lobby ? lobby_step(v, r) : server_step(v, r);
 }
 
-int step_count(Mode mode) { return mode == Mode::Lobby ? 6 : 4; }
+int step_count(Mode mode) { return mode == Mode::Lobby ? 6 : 5; }
 
 const char* step_label(Mode mode, int step) {
     static const char* const lobby[] = {"Connection", "Options", "Join lobby", "Host approval", "Ready", "Playing"};
-    static const char* const server[] = {"Connection", "Options", "Connect", "Playing"};
+    static const char* const server[] = {"Connection", "Options", "Connect", "Ready", "Playing"};
     if (step < 1 || step > step_count(mode)) return "";
     return mode == Mode::Lobby ? lobby[step - 1] : server[step - 1];
 }
 
 const char* step_title(Mode mode, int step) {
     static const char* const lobby[] = {"Connection", "Options", "Join a lobby", "Waiting for the host", "Getting ready", "Playing"};
-    static const char* const server[] = {"Connection", "Options", "Connect to a server", "Playing"};
+    static const char* const server[] = {"Connection", "Options", "Connect to a server", "Getting ready", "Playing"};
     if (step < 1 || step > step_count(mode)) return "";
     return mode == Mode::Lobby ? lobby[step - 1] : server[step - 1];
 }
