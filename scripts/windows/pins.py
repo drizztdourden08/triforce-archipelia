@@ -3,8 +3,8 @@
 Every url is https and official; size and SHA-256 were measured on the download itself. scripts/windows/fetch_deps.py
 checks both. Change a pin and its size and hash together (a part whose bytes differ stops the build).
 
-Kinds: "file" (used as downloaded), "source" (a source archive to build from), "commit" (the archive of a source
-commit: the commit id is the pin, the archive hash guards the on-demand tarball). The tools' Python wheels are not
+Kinds: "file" (used as downloaded), "source" (a source archive to build from), "git" (a source tree at a commit: repo url and
+commit only, fetched by git and checked against the commit; scripts/windows/fetch_deps.py does not download these). The tools' Python wheels are not
 here: scripts/windows/python-wheels.lock holds their hashes. wgpu-native is not pinned (deferred).
 """
 import importlib.util
@@ -66,20 +66,19 @@ PARTS = {
         kind="source",
         url="https://code.videolan.org/videolan/dav1d/-/archive/%s/dav1d-%s.tar.gz" % (DAV1D_VERSION, DAV1D_VERSION),
         size=1748189, sha256="a1d5b63d2d38ec9bd03acf643caa51fa22edd1e89c5a109c4807717216bbec07"),
-    # (the three cpm headers trees, at the commits windows-builder.yml pinned; "dest" is their place under tools/)
+    # (the three cpm headers trees, at the commits windows-builder.yml pinned; "dest" is their place under tools/. The commit is the
+    # whole pin: scripts/windows/assemble_deps.py fetches it with git and checks rev-parse HEAD; GitHub's archive tarballs are made on
+    # demand, so their bytes can change and cannot be pinned)
     "vulkan-headers": dict(
-        kind="commit", tag="v1.4.345", commit="74d8a6cb930c68ef617b202c3ff3c59d919e086b",
-        url="https://github.com/KhronosGroup/Vulkan-Headers/archive/74d8a6cb930c68ef617b202c3ff3c59d919e086b.tar.gz",
-        size=3029927, sha256="75967a8288ff16044a86d1af462b96d2e75c435937efb75f2bb4102ab0382f29",
+        kind="git", tag="v1.4.345", commit="74d8a6cb930c68ef617b202c3ff3c59d919e086b",
+        url="https://github.com/KhronosGroup/Vulkan-Headers.git",
         dest="cpm/vulkanheaders/v1.4.345"),
     "spirv-headers": dict(
-        kind="commit", tag="vulkan-sdk-1.4.341.0", commit="04f10f650d514df88b76d25e83db360142c7b174",
-        url="https://github.com/KhronosGroup/SPIRV-Headers/archive/04f10f650d514df88b76d25e83db360142c7b174.tar.gz",
-        size=561661, sha256="1b220e3eec1714f0451b0e3652979bd280edf10893f617837b88e6359a804ded",
+        kind="git", tag="vulkan-sdk-1.4.341.0", commit="04f10f650d514df88b76d25e83db360142c7b174",
+        url="https://github.com/KhronosGroup/SPIRV-Headers.git",
         dest="cpm/spirv-headers/vulkan-sdk-1.4.341.0"),
     "vma": dict(
-        kind="commit", tag="v3.3.0", commit="1d8f600fd424278486eade7ed3e877c99f0846b1",
-        url="https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator/archive/1d8f600fd424278486eade7ed3e877c99f0846b1.tar.gz",
-        size=962421, sha256="04b278f5a185ef75a7ea988e0e76ddd0b2f2186bf56dd90625159972a47dcb3b",
+        kind="git", tag="v3.3.0", commit="1d8f600fd424278486eade7ed3e877c99f0846b1",
+        url="https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator.git",
         dest="cpm/vulkanmemoryallocator/v3.3.0"),
 }
