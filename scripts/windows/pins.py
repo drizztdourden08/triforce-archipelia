@@ -55,6 +55,11 @@ PARTS = {
         kind="file",
         url="https://github.com/libusb/libusb/releases/download/v%s/libusb-%s.7z" % (LIBUSB_VERSION, LIBUSB_VERSION),
         size=7484182, sha256="7fb1dfec805b97983763d7d0ae244320da12add1003d4249c96cc4d586398c79"),
+    # (libusb's source release: its COPYING (LGPL-2.1) ships beside libusb-1.0.dll, as the binary 7z has none)
+    "libusb-src": dict(
+        kind="source",
+        url="https://github.com/libusb/libusb/releases/download/v%s/libusb-%s.tar.bz2" % (LIBUSB_VERSION, LIBUSB_VERSION),
+        size=656112, sha256="fea36f34f9156400209595e300840767ab1a385ede1dc7ee893015aea9c6dbaf"),
     "sdl3-src": dict(
         kind="source",
         url="https://github.com/libsdl-org/SDL/releases/download/release-%s/SDL3-%s.tar.gz" % (SDL3_VERSION, SDL3_VERSION),

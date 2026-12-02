@@ -27,12 +27,12 @@ src=$work/src
 mkdir -p "$work/llvm"
 case $part in
     ffmpeg) python3 -I "$here/fetch_deps.py" "$src" llvm-mingw-linux ffmpeg-src dav1d-src ;;
-    sdl3) python3 -I "$here/fetch_deps.py" "$src" llvm-mingw-linux sdl3-src libusb ;;
+    sdl3) python3 -I "$here/fetch_deps.py" "$src" llvm-mingw-linux sdl3-src libusb libusb-src ;;
     *) echo "unknown part: $part" >&2; exit 2 ;;
 esac
 tar -xf "$src"/llvm-mingw-*-ubuntu-22.04-x86_64.tar.xz -C "$work/llvm" --strip-components=1
 case $part in
     ffmpeg) "$here/build_ffmpeg.sh" --dav1d "$src"/dav1d-*.tar.gz --ffmpeg "$src"/ffmpeg-*.tar.xz --llvm-mingw "$work/llvm" --out "$out" ;;
-    sdl3) "$here/build_sdl3.sh" --sdl-tar "$src"/SDL3-*.tar.gz --libusb-7z "$src"/libusb-*.7z --llvm-mingw "$work/llvm" --out "$out" ;;
+    sdl3) "$here/build_sdl3.sh" --sdl-tar "$src"/SDL3-*.tar.gz --libusb-7z "$src"/libusb-*.7z --libusb-src "$src"/libusb-*.tar.bz2 --llvm-mingw "$work/llvm" --out "$out" ;;
 esac
 python3 -I "$here/zip_part.py" "$out" "$work/new/TriforceWin-$part-$key.zip"
