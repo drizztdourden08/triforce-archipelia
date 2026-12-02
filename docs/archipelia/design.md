@@ -400,7 +400,7 @@ GitHub repositories at the pinned revisions; P4 checks each file's sha256 into t
   -Igpu/vk/archipelia/net -DAP_NO_SCHEMA` (C++20 as the rest); `ap_page.cpp`, `ap_screen_*.cpp`, `ap_notice.cpp` join
   `imgui_users`.
 - renderer link (Windows): add `-lbcrypt -lcrypt32 -lws2_32`. Linux: the archipelia sources build; `available()` is
-  false (net files compile to a stub that reports "not available yet" through `#ifdef _WIN32` inside ws_conn.cpp only).
+  false (net files compile to a stub that reports "not available yet" through `#ifdef _WIN32` inside ws_conn.cpp; ws_target.cpp compiles to nothing there).
 
 ## 4. Tests without a dump
 

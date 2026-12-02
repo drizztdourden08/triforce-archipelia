@@ -18,8 +18,11 @@ struct Client::Impl {
     std::string slot, password, hints_key;
     bool deathlink = false, drop = false, connected = false;
     // an address without a scheme: wss:// first, and once ws:// when the secure attempt fails before the room answers (the Archipelago client's rule)
-    std::string bare;
+    std::string bare, uri;
     bool opened = false, fell_back = false, fallback = false;
+    // apclientpp retries a silent server forever without an error: each attempt gets this long for the room to answer
+    static constexpr std::chrono::seconds kAnswerTime{10};
+    std::chrono::steady_clock::time_point deadline;
 
     Impl(ClientEvents& e, const std::filesystem::path& dir) : ev(e), store(make_data_package_store(dir)) {}
 
@@ -32,10 +35,25 @@ struct Client::Impl {
     }
 
     /// Starts an attempt at `uri`; the client it replaces is destroyed here, never inside one of its handlers
-    void open(const std::string& uri) {
-        opened = false;
+    void open(const std::string& to) {
+        opened = false, uri = to, deadline = std::chrono::steady_clock::now() + kAnswerTime;
         ap.reset(new APClient(make_uuid(), kGameName, uri, "", store.get()));
         wire();
+    }
+
+    void socket_error(const std::string& t) {
+        connected = false;
+        if (fallback) return;   // (the plain attempt is queued: poll() starts it)
+        if (!bare.empty() && !fell_back && !opened) { fell_back = fallback = true; log("secure attempt failed (" + t + "), trying ws://"); return; }
+        ev.on_socket_error(t);
+    }
+
+    /// An attempt whose room has not answered by its deadline fails as a socket error does (reported once)
+    void check_answer() {
+        if (drop || opened || fallback || std::chrono::steady_clock::now() < deadline) return;
+        deadline = std::chrono::steady_clock::time_point::max();
+        log("no answer from " + uri + " in " + std::to_string(kAnswerTime.count()) + " s");
+        socket_error("no answer from the server in " + std::to_string(kAnswerTime.count()) + " seconds (check the address and the port)");
     }
 
     void hints_changed(const nlohmann::json& v) { if (ap) ev.on_hints(parse_hints(v, names())); }
@@ -63,12 +81,7 @@ struct Client::Impl {
             log("slot " + slot + " refused: " + why);
             ev.on_refused({r.begin(), r.end()});
         });
-        c->set_socket_error_handler([this](const std::string& t) {
-            connected = false;
-            if (fallback) return;   // (the plain attempt is queued: poll() starts it)
-            if (!bare.empty() && !fell_back && !opened) { fell_back = fallback = true; log("secure attempt failed (" + t + "), trying ws://"); return; }
-            ev.on_socket_error(t);
-        });
+        c->set_socket_error_handler([this](const std::string& t) { socket_error(t); });
         c->set_socket_disconnected_handler([this] { connected = false; ev.on_disconnected(); });
         c->set_items_received_handler([this](const std::list<APClient::NetworkItem>& list) {
             std::vector<ReceivedItem> v;
@@ -124,7 +137,7 @@ void Client::connect(const std::string& uri, const std::string& slot, const std:
 void Client::disconnect() { impl_->drop = true; }   // the client is destroyed at the end of poll(), never inside a handler
 
 void Client::poll() {
-    if (impl_->ap && !impl_->drop) impl_->ap->poll();
+    if (impl_->ap && !impl_->drop) { impl_->ap->poll(); impl_->check_answer(); }
     if (impl_->fallback && !impl_->drop) {
         impl_->fallback = false;
         try { impl_->open("ws://" + impl_->bare); }
