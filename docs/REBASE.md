@@ -63,6 +63,9 @@ Conflicts happen only in the files listed above. Rule: **keep upstream's new cod
   added for every language upstream has.
 - `gpu/vk/vk_menu.cpp` (Archipelia page's Back): the line `if (press[5] && !editing && !ap::page_back_taken())` after
   `ap::page_tick(in)` in the `kArchipeliaPage` branch. If upstream moved that branch, keep the `page_back_taken()` test.
+- `gpu/vk/vk_menu.cpp` (Archipelia page's backdrop): the line `if (page == kArchipeliaPage) ap::page_backdrop(...)` beside the
+  `kRandoPage` one before `ui::column_bg`, and the `#include "archipelia/ap_layout.h"`. Without them the page draws on the
+  menu's narrow column.
 - `nx2/build.py`: keep upstream's build steps; re-add our two folders and the third-party deps.
 - `host/hos_update.c`: keep our release URL; take upstream's logic around it.
 - `launcher/Logic/Randomizer/Ootrr.cs`: take upstream's changes, keep our pin (next sections).
