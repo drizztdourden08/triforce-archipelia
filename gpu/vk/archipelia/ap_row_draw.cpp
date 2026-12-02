@@ -1,14 +1,24 @@
 // Archipelia: the row both pages draw (moved from ap_page_draw.cpp) and the text-entry overlay
+#include <algorithm>
 #include "ap_row_draw.h"
 #include "ap_screens.h"
 
 namespace ap {
+float row_height(ui::Ctx& c, const Row& r, float gap, float width) {
+    const float line = ui::lu(c, 112);
+    if (r.kind == Row::Choice) return 2 * line + gap;
+    if (r.kind == Row::Heading) return ui::lu(c, 76);
+    if (r.kind != Row::Info) return line;
+    const float px = ui::lu(c, 54 * ui::kType), w = width - 2 * ui::lu(c, 50);
+    return std::max(line, ui::para(c, c.f.body, px, ImVec2(0, 0), ui::kSoft, r.label.c_str(), w, false) + ui::lu(c, 40));
+}
+
 void draw_row(ui::Ctx& c, const Row& r, ImVec2 a, ImVec2 b, bool sel) {
     const float s = c.s, px = ui::lu(c, 54 * ui::kType), mid = (a.y + b.y) * 0.5f, pad = ui::lu(c, 50);
     std::string t;
-    if (r.kind == Row::Info) {
-        ui::fit_text(r.label.c_str(), c.f.body, px, b.x - a.x - 2 * pad, &t);
-        ui::text_mid(c, c.f.body, px, a.x + pad, mid, ui::kSoft, t.c_str());
+    if (r.kind == Row::Info) {   // (wrapped, never cut: row_height gave it the lines' height)
+        const float w = b.x - a.x - 2 * pad, h = ui::para(c, c.f.body, px, ImVec2(0, 0), ui::kSoft, r.label.c_str(), w, false);
+        ui::para(c, c.f.body, px, ImVec2(a.x + pad, mid - h * 0.5f), ui::kSoft, r.label.c_str(), w);
         return;
     }
     if (r.kind == Row::Heading) {   // (a gold caption as the Randomizer's section header)
@@ -29,19 +39,23 @@ void draw_row(ui::Ctx& c, const Row& r, ImVec2 a, ImVec2 b, bool sel) {
         return;
     }
     if (r.kind == Row::Button) {
-        ui::button(c, a, b, r.value.empty() ? r.label.c_str() : "", sel);   // (with a value: the label at the left, the value at the right)
+        ui::button(c, a, b, r.value.empty() && !r.on ? r.label.c_str() : "", sel);   // (with a value or chosen: the label at the left)
+        if (r.on) c.d->AddCircleFilled(ImVec2(a.x + pad * 0.75f, mid), ui::lu(c, 18), ui::kGoldHi);   // (the picked one: as a Choice's mark)
         if (r.place == Row::Action && (r.dim || r.danger))   // (a button that does nothing now: dark; one that ends a session: red)
             c.d->AddRectFilled(a, b, r.dim ? ui::rgba(12, 8, 4, 140) : ui::rgba(190, 40, 30, 90), ui::lu(c, 24));
-        if (!r.value.empty()) {
-            ui::fit_text(r.label.c_str(), c.f.body, px, (b.x - a.x) * 0.5f - pad, &t);
-            ui::text_mid(c, c.f.body, px, a.x + pad, mid, ui::kInk, t.c_str());
+        if (!r.value.empty() || r.on) {
+            const float lx = a.x + (r.on ? pad * 1.5f : pad);
+            ui::fit_text(r.label.c_str(), c.f.body, px, (b.x - a.x) * (r.value.empty() ? 0.9f : 0.5f) - pad, &t);
+            ui::text_mid(c, c.f.body, px, lx, mid, r.on ? ui::kGoldHi : ui::kInk, t.c_str());
+            if (r.value.empty()) return;
             ui::fit_text(r.value.c_str(), c.f.body, px * 0.7f, (b.x - a.x) * 0.45f - pad, &t);
             ui::text_mid_right(c, c.f.body, px * 0.7f, b.x - pad, mid, ui::kSoft, t.c_str());
         }
         return;
     }
-    ui::text_mid(c, c.f.body, px, a.x + pad, mid, r.dim ? ui::kSoft : ui::kInk, r.label.c_str());
-    const ImVec2 va(a.x + (b.x - a.x) * 0.52f, a.y + 6 * s), vb(b.x - pad * 0.4f, b.y - 6 * s);
+    const ImVec2 va(a.x + (b.x - a.x) * 0.58f, a.y + 6 * s), vb(b.x - pad * 0.4f, b.y - 6 * s);
+    ui::fit_text(r.label.c_str(), c.f.body, px, va.x - a.x - pad - ui::lu(c, 20), &t);   // (the label ends before the plate)
+    ui::text_mid(c, c.f.body, px, a.x + pad, mid, r.dim ? ui::kSoft : ui::kInk, t.c_str());
     ui::value_plate(c, va, vb, r.kind == Row::Toggle && r.on);
     const std::string shown = r.kind == Row::Toggle ? (r.on ? "On" : "Off") : r.value.empty() ? "-" : r.value;
     ui::fit_text(shown.c_str(), c.f.body, px, vb.x - va.x - 2 * pad * 0.5f, &t);

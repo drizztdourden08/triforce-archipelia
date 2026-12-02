@@ -3,13 +3,6 @@
 #include "ap_content_draw.h"
 
 namespace ap {
-namespace {
-/// A row's height: the Randomizer's line (112 units), a Choice two of them, a Heading the Randomizer's header (76)
-float row_h(const ui::Ctx& c, const Row& r, float gap) {
-    return r.kind == Row::Choice ? 2 * ui::lu(c, 112) + gap : r.kind == Row::Heading ? ui::lu(c, 76) : ui::lu(c, 112);
-}
-}
-
 void content_draw(ui::Ctx& c, State& s, float x0, float x1, float y0, float y1) {
     const float gap = 8 * c.s;
     std::vector<int> at;
@@ -20,7 +13,7 @@ void content_draw(ui::Ctx& c, State& s, float x0, float x1, float y0, float y1) 
     const int pos = p == at.end() ? -1 : (int)(p - at.begin());
     auto fits = [&](int from, int to) {
         float h = 0;
-        for (int k = from; k <= to; k++) h += row_h(c, s.rows[at[k]], gap) + gap;
+        for (int k = from; k <= to; k++) h += row_height(c, s.rows[at[k]], gap, x1 - x0) + gap;
         return h - gap <= y1 - y0;
     };
     s.first = std::max(0, std::min(s.first, std::max(0, n - 1)));
@@ -30,7 +23,7 @@ void content_draw(ui::Ctx& c, State& s, float x0, float x1, float y0, float y1) 
     float y = y0;
     for (int k = s.first; k < n; k++) {
         const Row& r = s.rows[at[k]];
-        const float h = row_h(c, r, gap);
+        const float h = row_height(c, r, gap, x1 - x0);
         if (y + h > y1 + 0.5f) break;
         const ImVec2 a(x0, y), b(x1, y + h);
         if (r.kind != Row::Heading) s.rects[at[k]] = ImVec4(a.x, a.y, b.x, b.y);

@@ -16,6 +16,8 @@ struct Row {
     bool danger = false;   // (an Action button that ends a session: drawn red)
     int id = 0;        // (what it does: the screen's own number)
 };
+/// A row's height at this width: a Choice two lines, a Heading the Randomizer's header, an Info the lines its text wraps to
+float row_height(ui::Ctx& c, const Row& r, float gap, float width);
 /// One row over a..b (pixels); sel: the cursor is on it
 void draw_row(ui::Ctx& c, const Row& r, ImVec2 a, ImVec2 b, bool sel);
 /// A field being typed into: the on-screen keyboard (the host's), else a plate with the text

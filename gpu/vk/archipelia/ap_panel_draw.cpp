@@ -17,20 +17,24 @@ ImU32 tone_col(PanelLine::Tone t, ImU32 normal) {
     }
 }
 
+/// An Item's height: its plate, taller when the value wraps in its 40 % column
+float item_h(ui::Ctx& c, const PanelLine& l, const Metrics& m) {
+    return std::max(m.item, ui::para(c, c.f.body, m.px, ImVec2(0, 0), ui::kSoft, l.value.c_str(), m.w * 0.4f, false) + ui::lu(c, 40));
+}
+
 float line_h(ui::Ctx& c, const PanelLine& l, const Metrics& m, bool first) {
     switch (l.kind) {
     case PanelLine::Heading: return (first ? 0 : ui::lu(c, 24)) + m.px * 1.3f;
     case PanelLine::Text: return ui::para(c, c.f.body, m.px, ImVec2(0, 0), ui::kInk, l.label.c_str(), m.w, false) + m.gap;
-    case PanelLine::Item: return m.item + ui::lu(c, 40);   // (the plate's soft rim is 28 units outside it)
-    case PanelLine::Log: return m.small * 1.35f;
-    default: return m.px * 1.45f;   // Fact
+    case PanelLine::Item: return item_h(c, l, m) + ui::lu(c, 40);   // (the plate's soft rim is 28 units outside it)
+    case PanelLine::Log: return ui::para(c, c.f.body, m.small, ImVec2(0, 0), ui::kSoft, l.label.c_str(), m.w, false) + m.small * 0.35f;
+    default: return std::max(m.px * 1.45f, ui::para(c, c.f.body, m.px, ImVec2(0, 0), ui::kInk, l.value.c_str(), m.w - m.w * 0.42f, false) + m.px * 0.45f);   // Fact
     }
 }
 
 /// One line at y (its height from line_h); the text at x..x + m.w
 void draw_line(ui::Ctx& c, const PanelLine& l, const Metrics& m, float x, float y, float h) {
     std::string t;
-    const float mid = y + h * 0.5f;
     switch (l.kind) {
     case PanelLine::Heading:
         ui::text_mid(c, c.f.strong, m.px, x, y + h - m.px * 0.65f, ui::kGoldHi, l.label.c_str());
@@ -39,25 +43,24 @@ void draw_line(ui::Ctx& c, const PanelLine& l, const Metrics& m, float x, float 
         ui::para(c, c.f.body, m.px, ImVec2(x, y), tone_col(l.tone, ui::kInk), l.label.c_str(), m.w);
         break;
     case PanelLine::Item: {
-        const ImVec2 a(x, y), b(x + m.w, y + m.item);
+        const float ih = item_h(c, l, m);
+        const ImVec2 a(x, y), b(x + m.w, y + ih);
         ui::plate(c, a, b);
         const float pad = ui::lu(c, 36), vw = m.w * 0.4f;
         ui::fit_text(l.label.c_str(), c.f.body, m.px, m.w - vw - 2 * pad, &t);
-        ui::text_mid(c, c.f.body, m.px, x + pad, y + m.item * 0.5f, ui::kInk, t.c_str());
-        ui::fit_text(l.value.c_str(), c.f.body, m.px, vw, &t);
-        ui::text_mid_right(c, c.f.body, m.px, b.x - pad, y + m.item * 0.5f, tone_col(l.tone, ui::kSoft), t.c_str());
+        ui::text_mid(c, c.f.body, m.px, x + pad, y + ih * 0.5f, ui::kInk, t.c_str());
+        const float vh = ui::para(c, c.f.body, m.px, ImVec2(0, 0), ui::kSoft, l.value.c_str(), vw, false);
+        ui::para(c, c.f.body, m.px, ImVec2(b.x - pad - vw, y + (ih - vh) * 0.5f), tone_col(l.tone, ui::kSoft), l.value.c_str(), vw);
         break;
     }
     case PanelLine::Log:
-        ui::fit_text(l.label.c_str(), c.f.body, m.small, m.w, &t);
-        ui::text_mid(c, c.f.body, m.small, x, mid, tone_col(l.tone, ui::kSoft), t.c_str());
+        ui::para(c, c.f.body, m.small, ImVec2(x, y), tone_col(l.tone, ui::kSoft), l.label.c_str(), m.w);
         break;
     default: {   // Fact: the values on one column at the right
         const float col = m.w * 0.42f;
         ui::fit_text(l.label.c_str(), c.f.body, m.px, col - ui::lu(c, 20), &t);
-        ui::text_mid(c, c.f.body, m.px, x, mid, ui::kSoft, t.c_str());
-        ui::fit_text(l.value.c_str(), c.f.body, m.px, m.w - col, &t);
-        ui::text_mid(c, c.f.body, m.px, x + col, mid, tone_col(l.tone, ui::kInk), t.c_str());
+        ui::text_mid(c, c.f.body, m.px, x, y + m.px * 0.725f, ui::kSoft, t.c_str());
+        ui::para(c, c.f.body, m.px, ImVec2(x + col, y + m.px * 0.1f), tone_col(l.tone, ui::kInk), l.value.c_str(), m.w - col);
     }
     }
 }
