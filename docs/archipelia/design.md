@@ -42,6 +42,7 @@ gpu/vk/archipelia/
   ap_service.cpp        P2  the service thread: owns everything below, publishes ApView
   ap_settings.h/.cpp    P2  settings.ini and seats.json read/write
   ap_paths.h/.cpp       P2  <game>/archipelia/{settings.ini,seats.json,patches/,rooms/,next-mod.txt}, ootrr exe
+  ap_ootrr.h/.cpp       P2  finds the pinned ootrr (env, else the launcher install); ap_ootrr_pin.h is the pin
   ap_records.h/.cpp     P2  record_key (sha256, 12 hex) and received_entries, ported from OOTRR client.py
   ap_slotdata.h/.cpp    P2  slot_data parse (seed_key, detect, ids, spare, quiet, app) and validation
   ap_bridge.h/.cpp      P2  APClient events <-> wire lines (S/L/E/D/A/R/K/P/Z/G/N/X out, H/C/W/T/B/M/Y/k/I in)
@@ -288,7 +289,7 @@ struct ApView {
     std::vector<std::string> patches;                           // Server mode .apootrr names
     std::string build_log; bool approval_needed = false;
 };
-bool available();                              // false on Linux and when ARCHIPELIA_OOTRR_EXE is unset
+bool available(const std::string& game_folder);   // false without websockets or when no pinned OOTRR is found (env ARCHIPELIA_OOTRR_EXE, else <game>/randomizer/ootrr, ap_ootrr.h)
 void start(const std::string& game_folder, const std::string& mods_folder);   // once, from ap_page_boot (a reconnect is pending) or ap_page_open
 void stop();                                   // DLL unload
 ApView view();                                 // copy under the service mutex
@@ -327,7 +328,7 @@ Commands post to the service thread's queue and return at once. The service thre
   while the string is being made, is refused with OOTRR's words while it refuses, and sends a preset alone when the values equal one,
   else the settings string (`rando::player_options()`). `settings.ini` keys: `mode, server, slot, lobby_url, deathlink,
   auto_connect` (password never written). The slot name is a row in both modes and defaults to `Link` (SoH's default); an empty name is refused at the edit and never replaces the default when `settings.ini` is read, so it cannot reach the player YAML. `seats.json`: the lobby seats as our SoH code keeps them.
-- **Seed build** (`ap_build`): `CreateProcessW` without a window, the exe from env `ARCHIPELIA_OOTRR_EXE`, args
+- **Seed build** (`ap_build`): `CreateProcessW` without a window, the exe from `ootrr_exe()` (env `ARCHIPELIA_OOTRR_EXE`, else the launcher's install under `<game>/randomizer/ootrr/<pin>/` whose stamp matches the pin), args
   `ap-build "<patch>" "<game>/romfs" "<mods folder>" "Archipelia <seed_key>" --host nx2navi` (OOTRR refuses a "~" in the name), stdout/stderr to
   `build_log` and the host log. Exit 0: rename the folder to `~Archipelia <seed_key>` (replacing an old one), write `next-mod.txt`, stage Restart; the page offers Restart (host callback).
   After restart, `auto_connect` with the saved settings and seat reconnects.

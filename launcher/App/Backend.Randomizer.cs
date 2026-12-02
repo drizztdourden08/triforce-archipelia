@@ -247,6 +247,15 @@ public sealed partial class Backend
         return Task.CompletedTask;
     }
 
+    /// <summary>Archipelia: with the game's install or update, fetches the pinned OOTRR when it is not there. Never fails the build: offline, the Randomizer page offers it later.</summary>
+    async Task EnsureOotrr()
+    {
+        if (Rando.Tool.Have) return;
+        try { await Rando.Tool.InstallAsync(http, null, CancellationToken.None); }
+        catch (Exception e) when (e is OotrrException || e is HttpRequestException || e is IOException || e is UnauthorizedAccessException || e is InvalidOperationException || e is TaskCanceledException || e is NoRoomException || e is InvalidDataException)
+        { Log.Write("randomizer: install with the game: " + e); }
+    }
+
     async Task RandoInstall()
     {
         if (Rando.Tool.Have || Interlocked.CompareExchange(ref randoInstalling, 1, 0) != 0) return;

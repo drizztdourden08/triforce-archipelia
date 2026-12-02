@@ -400,6 +400,7 @@ public sealed partial class Backend
         if (!res.Success) { WorkFailed("The build stopped", res.Failure ?? "It ended without saying why.", null); return; }
         // done
         if (res.Folder != null) { ctx.Settings.GameFolder = res.Folder; UseMedia(res.Folder); }
+        await EnsureOotrr();   // Archipelia: the pinned OOTRR comes with the game, so Play and a direct start both find it
         var took = BuildClock.Span(res.Elapsed);
         var lead = res.ShadersNotPrepared != null ? "The shaders get prepared the first time you play." : "Shaders ready for your graphics card · your controller works out of the box";
         SendState(new JsonObject { ["done"] = new JsonObject { ["eb"] = (req.IsUpdate ? "Built again in " : "Built in ") + took, ["lead"] = "In " + ShortPath(res.Folder) + " · " + lead } });

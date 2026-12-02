@@ -20,7 +20,7 @@ struct ApView {
     std::string build_log; bool approval_needed = false;
     bool loaded = false;                                        // Core::init ran: settings.ini is read, settings() is true
 };
-bool available();                              // false on Linux and when ARCHIPELIA_OOTRR_EXE is unset
+bool available(const std::string& game_folder);   // false without websockets or when no pinned OOTRR is found (ap_ootrr.h: env ARCHIPELIA_OOTRR_EXE, else <game>/randomizer/ootrr)
 void start(const std::string& game_folder, const std::string& mods_folder);   // once, from ap_page_boot (a reconnect is pending) or ap_page_open
 void stop();                                   // DLL unload
 ApView view();                                 // copy under the service mutex

@@ -41,7 +41,7 @@ PlayerOptions player_options() {
 }
 
 void tab_open(const std::string& game_folder, const std::string& mods_folder) {
-    if (!available()) return;
+    if (!available(game_folder)) return;
     start(game_folder, mods_folder);   // (the Archipelia service; it starts this one, and is a no-op when it already runs)
     page_set_view(service_view());
     page_open();

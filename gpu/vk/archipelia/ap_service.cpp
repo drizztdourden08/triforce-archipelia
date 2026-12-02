@@ -3,6 +3,7 @@
 #include "ap_service.h"
 #include "ap_core.h"
 #include "ap_log.h"
+#include "ap_ootrr.h"
 #include "net/ws_conn.h"
 #include "rando/rando_global.h"
 #include <atomic>
@@ -29,7 +30,7 @@ void post(std::function<void(Core&)> fn) {
 void run(std::string game, std::string mods) {
     install_host_log();
     log("service started");
-    Paths paths = make_paths(game, env_ootrr_exe());
+    Paths paths = make_paths(game, ootrr_exe(game));
     Core core(paths, game, mods, make_lobby_port());
     core.init();
     {
@@ -56,17 +57,17 @@ void run(std::string game, std::string mods) {
 }
 }  // namespace
 
-bool available() { return net::ws_supported() && !env_ootrr_exe().empty(); }
+bool available(const std::string& game_folder) { return net::ws_supported() && !ootrr_exe(game_folder).empty(); }   // Archipelia: env or the launcher's install
 
 void start(const std::string& game_folder, const std::string& mods_folder) {
     if (g_started.exchange(true)) return;
-    if (!available()) {
+    if (!available(game_folder)) {
         std::lock_guard<std::mutex> l(g_mu);
         g_view.stage = Stage::Unavailable;
         g_view.status = "Not available yet";
         return;
     }
-    rando::service_start(game_folder, env_ootrr_exe());   // Archipelia: the Randomizer page's values and settings string, which the lobby join takes
+    rando::service_start(game_folder, ootrr_exe(game_folder));   // Archipelia: the Randomizer page's values and settings string, which the lobby join takes
     g_run = true;
     g_thread = std::thread(run, game_folder, mods_folder);
 }
