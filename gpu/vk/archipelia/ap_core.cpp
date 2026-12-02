@@ -112,6 +112,7 @@ void Core::close_room() {
     if (client_) client_->disconnect();
     closing_ = 10;   // the host reads X on its next ticks, then the channel is switched off
     in_room_ = false; building_ = false;
+    v_.room.clear(), v_.slot.clear();   // (the room is closed: the panel no longer shows it)
 }
 
 void Core::disconnect() { close_room(); set_stage(Stage::Options, "Not connected"); }
