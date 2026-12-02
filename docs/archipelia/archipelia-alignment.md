@@ -35,10 +35,10 @@ updates its own column and reads the other's.
 - [x] A current server build to test against (`apps/desktop/dist/server/main.mjs`, a18596cc), run headless with a local
       engine without the auto-install (I-180)
 - [ ] The host's UI for an unlisted world: allow unlisted, approve the member, consent to the world
-- [ ] An offline switch for the headless server: with `ARCHIPELIA_NETWORK=off` and `ARCHIPELIA_ENGINE_AUTO=0` it still
+- [x] An offline switch for the headless server: with `ARCHIPELIA_NETWORK=off` and `ARCHIPELIA_ENGINE_AUTO=0` it still
       fetched `engine-feed.json` (at start) and `registry.json` (at the first hello) in the 2026-12-01 run (D-202, I-181).
       Landed in Archipelia 18b4539e: `ARCHIPELIA_OFFLINE=1` gates feeds, registry, TUF, IP lookup and host tools;
-      `ARCHIPELIA_HOST_TOOLS_DIR=<folder of the OOTRR archives>` seeds them (same size and SHA-256 check). Our offline run: pending
+      `ARCHIPELIA_HOST_TOOLS_DIR=<folder of the OOTRR archives>` seeds them (same size and SHA-256 check). Our offline run e2e11 (2026-12-02) passed: no outbound connection, seeded host tool, generation, title build, rejoin, spoiler match
 
 ## Hidden test recipe (works today, unsigned)
 
