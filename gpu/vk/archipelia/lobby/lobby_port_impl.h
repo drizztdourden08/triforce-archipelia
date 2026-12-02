@@ -9,6 +9,7 @@
 #include "../ap_lobby_port.h"
 #include "lobby_port_report.h"
 #include "lobby_session.h"
+#include "lobby_sources.h"
 
 namespace ap {
 namespace L = Archipelia::Lobby;
