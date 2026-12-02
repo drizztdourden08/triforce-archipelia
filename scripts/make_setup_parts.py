@@ -13,7 +13,7 @@ release lacks). Scripts the build does not use (.ps1, .bat, .js,
 .html: antivirus machine-learning guesses fire on them) are left out.
 
 --reuse: a part whose tools/<name> folder the package lacks is taken from that list as it is (its line, with its URL), so a
-package made in CI (.github/workflows/windows-builder.yml) carries the Python, emsdk, CPM and wgpu-native parts the maintainer
+package made in CI (upstream's Hookshot Builder workflow, gone here since I-52) carries the Python, emsdk, CPM and wgpu-native parts the maintainer
 made. Without the folder and without the part in that list it is an error.
 """
 import argparse

@@ -1,5 +1,5 @@
 """What the release workflows need from earlier releases, and the Hookshot Builder package folder made in CI
-(.github/workflows/windows-builder.yml, linux-appimage.yml). No game data is involved: the parts hold the builder, its tools
+(.github/workflows/linux-appimage.yml, the vulkan job of windows-release.yml). No game data is involved: the parts hold the builder, its tools
 and the play profile (addresses and counts made on the development PC).
 
     python -I scripts/release_parts.py previous <out list> --repo <owner/name> [--repo ...] [--skip-tag <tag>]
