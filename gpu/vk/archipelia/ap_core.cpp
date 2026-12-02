@@ -3,7 +3,6 @@
 #include "ap_channel.h"   // P3
 #include "ap_log.h"
 #include "ap_settings.h"
-#include "rando/rando_global.h"   // Archipelia: the Randomizer page's options for the lobby join
 
 namespace ap {
 namespace fs = std::filesystem;
@@ -44,20 +43,9 @@ void Core::init() {
     v_.loaded = true;
 }
 
-/// A restart rejoins the seat it was in: the address and code saved with the seat, not the Lobby address field (that is
-/// an address alone when the code was typed on the tab)
-void Core::resume_lobby() {
-    const std::string target = lobby_ ? lobby_->saved_seat() : std::string();
-    if (target.empty()) {
-        log("cannot rejoin the lobby after the restart: no saved seat with a lobby code in " + paths_.seats_json.string());
-        return;
-    }
-    log("rejoining the saved lobby seat");
-    join(target);
-}
-
 void Core::set_settings(const ApSettings& s) {
     st_ = s;
+    if (v_.stage == Stage::Options && !v_.in_lobby) { v_.join_failed = false; v_.error.clear(); }
     if (!save_settings(paths_.settings_ini, s)) log("cannot write " + paths_.settings_ini.string());
     if (lobby_) lobby_->configure(st_, paths_.seats_json.string(), paths_.patches.string());
 }
@@ -101,40 +89,6 @@ void Core::pump_build() {
     set_stage(Stage::Restart, "The seed is built. Restart the game to load it.");
 }
 
-/// The join waits while the Randomizer page's settings string is being made, and is refused while OOTRR refuses the settings
-void Core::try_join() {
-    const rando::PlayerOptions o = rando::player_options();
-    if (o.making) { set_stage(Stage::Joining, "Making the randomizer settings string"); return; }
-    join_waiting_ = false;
-    if (!o.ready) {
-        lobby_active_ = false;
-        fail("The randomizer refused these settings: " + (o.error.empty() ? std::string("no settings string.") : o.error) + " Change them on the Randomizer tab.");
-        return;
-    }
-    ApSettings s = st_;
-    s.preset = o.preset_id, s.settings_string = o.settings_string;   // (a preset alone, else the string)
-    lobby_->configure(s, paths_.seats_json.string(), paths_.patches.string());
-    set_stage(Stage::Joining, "Joining");
-    lobby_->join(join_target_);
-}
-
-void Core::pump_lobby() {
-    if (join_waiting_) { try_join(); if (join_waiting_) return; }
-    if (!lobby_ || st_.mode != Mode::Lobby || !lobby_active_) return;
-    lobby_->poll();
-    LobbyReport r = lobby_->report();
-    v_.lobbies = r.lobbies;
-    v_.approval_needed = r.approval_needed;
-    if (r.error) { v_.error = lobby_error_text(*r.error); }
-    set_stage(r.stage, r.error ? v_.error : r.status);
-    if (auto started = lobby_->take_started()) {
-        lobby_active_ = false;
-        picked_patch_ = started->patch_name;
-        refresh_lists();
-        start_connect(started->server, started->slot, started->password);
-    }
-}
-
 void Core::start_connect(const std::string& server, const std::string& slot, const std::string& password) {
     if (bridge_.started()) bridge_.end();
     channel_reset();
@@ -153,25 +107,15 @@ void Core::connect() {
     start_connect(st_.server, st_.slot, st_.password);
 }
 
-void Core::disconnect() {
+void Core::close_room() {
     if (bridge_.started()) bridge_.end();
     if (client_) client_->disconnect();
     closing_ = 10;   // the host reads X on its next ticks, then the channel is switched off
     in_room_ = false; building_ = false;
-    set_stage(Stage::Options, "Not connected");
 }
 
-void Core::browse(bool on) {
-    if (!lobby_) return;
-    lobby_active_ = on; lobby_->browse(on);
-    if (on) set_stage(Stage::Browsing, "Looking for lobbies");
-}
-void Core::join(const std::string& u) {
-    if (!lobby_) return;
-    lobby_active_ = true, join_waiting_ = true, join_target_ = u;
-    try_join();
-}
-void Core::leave() { if (lobby_) lobby_->leave(); lobby_active_ = false, join_waiting_ = false; disconnect(); }
+void Core::disconnect() { close_room(); set_stage(Stage::Options, "Not connected"); }
+
 void Core::pick_patch(const std::string& name) { picked_patch_ = name; }
 
 void Core::build() {

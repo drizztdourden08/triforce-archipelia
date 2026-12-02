@@ -4,12 +4,32 @@
 #include <vector>
 namespace ap {
 enum class Mode { Lobby, Server };
-enum class Stage { Unavailable, Options, Browsing, Joining, Waiting, Ready, Fetching, Building, Restart,
+enum class LobbyWhere { Local, Lan, Remote };
+enum class LobbyDetect { Auto, Manual };      // Remote is always Manual
+enum class Stage { Unavailable, Options, Joining, Waiting, Ready, Fetching, Building, Restart,
                    Connecting, Linking, Playing, Failed };
-struct LobbyRow { std::string name, url, host; int players = 0; bool lan = false; };
+struct LobbyRow {                 // one lobby of the Auto list
+    std::string name, server, server_name, token;   // server: host:port browsed; token: the joinToken (never drawn)
+    std::string engine_ap, admission;               // admission: "open" or "host-approval"
+    int seats_free = 0, seats_total = 0; bool joinable = false;
+};
+struct ServerLine {               // a browsed server that has no lobby row to show
+    enum class State { Waiting, Failed, Empty } state = State::Waiting;
+    std::string title, text;      // title: server name or address; text: the failure sentence (Failed)
+};
+struct LobbyCheckView {           // lobby.info of the target
+    enum class State { Idle, Checking, Ok, Failed } state = State::Idle;
+    std::string name, engine_ap, admission, error;
+    int seats_free = 0, seats_total = 0; bool joinable = false;
+    std::vector<std::string> free_seats;            // the named seats still free
+};
+struct LobbyTarget { std::string address, code, token, label, seat; };   // code (Manual) or token (Auto), never both
 struct HintRow { std::string finder, receiver, item, location, entrance; bool found = false; };
-struct ApSettings { Mode mode = Mode::Server; std::string server, slot = "Link", password, lobby_url, preset, settings_string;
-                    bool deathlink = false, auto_connect = true; };
+struct ApSettings { Mode mode = Mode::Lobby; LobbyWhere lobby_where = LobbyWhere::Local;
+                    LobbyDetect lobby_detect = LobbyDetect::Auto;
+                    std::string server, slot = "Link", password, lobby_url, lobby_code, preset, settings_string;
+                    int local_port = 38290; bool deathlink = false, auto_connect = true; };
+// lobby_url is the Manual address (host[:port]); lobby_code the Manual code
 struct ApView {
     Stage stage = Stage::Options; std::string status, error;   // status: one line for the page header
     std::string room, slot, seed_key, game_state;               // game_state: H's state
@@ -18,6 +38,8 @@ struct ApView {
     std::vector<HintRow> hints; std::vector<LobbyRow> lobbies;
     std::vector<std::string> patches;                           // Server mode .apootrr names
     std::string build_log; bool approval_needed = false;
+    std::vector<ServerLine> servers; std::string scan_error; bool scanning = false;
+    LobbyCheckView check; bool saved_seat = false; bool in_lobby = false; bool join_failed = false;
     bool loaded = false;                                        // Core::init ran: settings.ini is read, settings() is true
 };
 bool available(const std::string& game_folder);   // false without websockets or when no pinned OOTRR is found (ap_ootrr.h: env ARCHIPELIA_OOTRR_EXE, else <game>/randomizer/ootrr)
@@ -26,7 +48,12 @@ void stop();                                   // DLL unload
 ApView view();                                 // copy under the service mutex
 std::vector<std::string> take_notices();
 ApSettings settings(); void set_settings(const ApSettings& s);   // saved to settings.ini
-void browse(bool on); void join(const std::string& url_or_code); void leave();
+void browse(bool on);                      // starts or stops browsing; changes no stage
+void target(const LobbyTarget& t);         // the lobby picked or typed: lobby.info (debounced), seats, saved seat
+void join_lobby(const LobbyTarget& t);
+void join(const std::string& url_or_code); // the restart's resume
+void forget_seat();
+void leave();                              // leaves the lobby and closes the room's Archipelago connection
 void pick_patch(const std::string& name); void connect(); void disconnect();
 void build(); void link(bool keep); void say(const std::string& text);
 void pause(bool on); void skip(const std::string& record_key, bool on); void deathlink(bool on);
