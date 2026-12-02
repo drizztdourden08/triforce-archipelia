@@ -1,0 +1,227 @@
+# What a Windows player downloads, made without game data: TriforceSetup.exe (the launcher) and the tools zips
+# Triforce-Tools.zip, -base.zip and -code.zip it installs and updates. The compiled parts (FFmpeg with dav1d, SDL3 with libusb)
+# are built on Linux with llvm-mingw, or taken from the windows-parts release when their recipe is unchanged, so the tools'
+# base stays byte-identical between releases. Everything else is a checked download of an official file
+# (scripts/windows/pins.py). Upstream's play profile comes from its pinned Triforce-Tools-code.zip.
+# A workflow artifact on every run; on a v* tag with vars.CI_RELEASE_WINDOWS on, the four files go to the tag's release
+# and the new compiled parts to windows-parts. Design: docs/archipelia/release-ci.md.
+name: Windows release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-release-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  win-deps:
+    name: Compiled parts (FFmpeg, SDL3)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build tools
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends meson ninja-build nasm cmake p7zip-full unzip
+      # (a part is reused from windows-parts when its recipe key is there, else built: scripts/windows/ci_part.sh)
+      - name: FFmpeg with dav1d
+        run: scripts/windows/ci_part.sh ffmpeg "$RUNNER_TEMP/win"
+      - name: SDL3 with libusb
+        run: scripts/windows/ci_part.sh sdl3 "$RUNNER_TEMP/win"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: win-built
+          path: |
+            ${{ runner.temp }}/win/built
+            ${{ runner.temp }}/win/new
+          if-no-files-found: error
+
+  tools:
+    name: TriforceSetup.exe and the tools zips
+    needs: win-deps
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # (a run that is not a tag is named by git describe)
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.100'
+
+      # (a tag is its own version; any other commit is git describe's: v0.2.0-3-g1a2b3c4)
+      - name: Version
+        run: |
+          if [[ $GITHUB_REF == refs/tags/* ]]; then
+            tag=$GITHUB_REF_NAME
+          else
+            tag=$(git describe --tags --match 'v[0-9]*' 2>/dev/null || echo "v0.0.0-$(git rev-parse --short HEAD)")
+          fi
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+          echo "version: $tag"
+
+      # (staged on $RUNNER_TEMP, which is on D: with room for the 1.1 GB folder and the zips)
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: win-built
+          path: ${{ runner.temp }}/win
+      - name: Fetch the pinned official files
+        run: python -I scripts/windows/fetch_deps.py "$RUNNER_TEMP/fetched" llvm-mingw-windows python-nupkg sdl2-compat libusb sdl3-src
+      - name: Assemble the deps folder
+        run: python -I scripts/windows/assemble_deps.py "$RUNNER_TEMP/deps" --fetched "$RUNNER_TEMP/fetched" --built "$RUNNER_TEMP/win/built"
+      # (addresses, counts and draw state, no game data: work/ is where pack_tools.ps1 reads them)
+      - name: Upstream play profile
+        run: python -I scripts/archipelia/upstream_profile.py work
+
+      - name: Triforce-Tools zips
+        shell: pwsh
+        run: ./setup/pack_tools.ps1 -Tag $env:TAG -Deps "$env:RUNNER_TEMP\deps" -Out "$env:RUNNER_TEMP\dist"
+      - name: TriforceSetup.exe
+        shell: pwsh
+        run: ./launcher/build.ps1 -Version $env:TAG -Rid win-x64 -Dotnet (Get-Command dotnet).Source
+      # (a player's build from the zip, no game: a file the zip leaves out fails here, not on every player's PC)
+      - name: A player's build from the tools zip
+        shell: pwsh
+        run: ./scripts/windows/check_player_build.ps1 -Zip "$env:RUNNER_TEMP\dist\Triforce-Tools.zip"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: TriforceSetup
+          path: launcher/out/TriforceSetup.exe
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Triforce-Tools
+          path: ${{ runner.temp }}/dist/Triforce-Tools*.zip
+          if-no-files-found: error
+
+  vulkan:
+    name: Windows Vulkan back end (llvm-mingw)
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # (the headers in the CPM cache layout nx2/build.py reads, at the versions scripts/linux/deps.sh pins)
+      - name: Check out pinned Vulkan headers
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: KhronosGroup/Vulkan-Headers
+          ref: 74d8a6cb930c68ef617b202c3ff3c59d919e086b # v1.4.345
+          path: _deps/cpm/vulkanheaders/v1.4.345
+          persist-credentials: false
+      - name: Check out pinned SPIR-V headers
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: KhronosGroup/SPIRV-Headers
+          ref: 04f10f650d514df88b76d25e83db360142c7b174 # vulkan-sdk-1.4.341.0
+          path: _deps/cpm/spirv-headers/vulkan-sdk-1.4.341.0
+          persist-credentials: false
+      - name: Check out pinned VulkanMemoryAllocator
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator
+          ref: 1d8f600fd424278486eade7ed3e877c99f0846b1 # v3.3.0
+          path: _deps/cpm/vulkanmemoryallocator/v3.3.0
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: llvm-mingw version
+        id: llvm
+        run: echo "name=$(python -I scripts/release_parts.py llvm-mingw --name)" >> "$GITHUB_OUTPUT"
+      # (a release unpacks llvm-mingw from its checked download, not from a cache other runs write)
+      - if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/llvm
+          key: ${{ steps.llvm.outputs.name }}
+      - name: llvm-mingw
+        run: echo "HOOKSHOT_MINGW=$(python -I scripts/release_parts.py llvm-mingw "$RUNNER_TEMP/llvm")" >> "$GITHUB_ENV"
+      # (as scripts/linux/appimage.sh builds Linux's: the back end alone, no lift, no game)
+      - name: triforce_vk.dll
+        env:
+          RX_VK_ONLY: '1'
+          RX_RELEASE: '1'
+        run: |
+          OOT_WORK="$RUNNER_TEMP/vk-work" RX_CPM="$GITHUB_WORKSPACE/_deps/cpm" \
+            python -I nx2/build.py --standalone --jobs "$NUMBER_OF_PROCESSORS"
+          ls -l "$RUNNER_TEMP/vk-work/sa/build/triforce_vk.dll"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: triforce_vk-windows
+          path: ${{ runner.temp }}/vk-work/sa/build/triforce_vk.dll
+          if-no-files-found: error
+
+  release:
+    name: Release assets
+    # (on when vars.CI_RELEASE_WINDOWS is 'true': docs/archipelia/release-ci.md)
+    if: startsWith(github.ref, 'refs/tags/') && vars.CI_RELEASE_WINDOWS == 'true'
+    needs: [win-deps, tools, vulkan]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      GITHUB_REPOSITORY: ${{ github.repository }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: win-built
+          path: win
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: TriforceSetup
+          path: dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Triforce-Tools
+          path: dist
+      # (only the parts built in this run: named by their recipe key, a name already there is not uploaded again)
+      - name: New compiled parts to windows-parts
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+        run: python -I scripts/windows/windows_parts.py put win/new
+      - name: The four files to the release
+        run: scripts/release_upload.sh "$GITHUB_REF_NAME" dist/TriforceSetup.exe dist/Triforce-Tools.zip dist/Triforce-Tools-code.zip dist/Triforce-Tools-base.zip
+      - name: Sources paragraph in the notes
+        run: scripts/archipelia/release_sources_note.sh "$GITHUB_REF_NAME"
+      # (a release becomes latest only when every pipeline's files are on it: the last workflow to finish marks it)
+      - name: Mark the release latest when complete
+        env:
+          EXPECT_LINUX: ${{ vars.EXPECT_LINUX }}
+          EXPECT_WINDOWS: ${{ vars.EXPECT_WINDOWS }}
+          EXPECT_ARCHIPELIA: ${{ vars.EXPECT_ARCHIPELIA || 'ootrr.apworld ootrr.apworld.json ootrr.apworld.sigstore.json archipelia.json archipelia.json.sigstore.json' }}
+        run: scripts/archipelia/release_mark_latest.sh "$GITHUB_REF_NAME"
