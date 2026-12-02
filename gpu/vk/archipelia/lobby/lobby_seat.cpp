@@ -36,14 +36,15 @@ SavedSeat Load() {
     if (!j.is_object()) {
         return seat;
     }
-    return { Text(j, "token"), Text(j, "memberId"), Text(j, "address"), Text(j, "code") };
+    return { Text(j, "token"), Text(j, "memberId"), Text(j, "address"), Text(j, "code"), Text(j, "joinToken") };
 }
 
 void Store(const SavedSeat& seat) {
     if (sFile.empty()) {
         return;
     }
-    nlohmann::json j = { { "token", seat.token }, { "memberId", seat.memberId }, { "address", seat.address }, { "code", seat.code } };
+    nlohmann::json j = { { "token", seat.token }, { "memberId", seat.memberId }, { "address", seat.address }, { "code", seat.code },
+                         { "joinToken", seat.joinToken } };
     std::ofstream out(sFile, std::ios::binary | std::ios::trunc);
     if (out) {
         out << j.dump(2);
@@ -74,11 +75,11 @@ void Remember(const std::string& token, const std::string& memberId) {
 }
 
 void Save(const std::string& token, const std::string& memberId, const std::string& address,
-          const std::string& normalizedCode) {
+          const std::string& normalizedCode, const std::string& joinToken) {
     if (token == sSavedToken && memberId == sSavedMemberId) {
         return;
     }
-    Store({ token, memberId, address, normalizedCode });
+    Store({ token, memberId, address, normalizedCode, joinToken });
     Remember(token, memberId);
 }
 

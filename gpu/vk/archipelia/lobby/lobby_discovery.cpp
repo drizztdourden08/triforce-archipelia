@@ -174,6 +174,11 @@ bool LobbyDiscovery::Running() {
     return true;
 }
 
+bool LobbyDiscovery::Scanning() {
+    Impl& d = *mImpl;
+    return Running() && Clock::now() - d.started < std::chrono::milliseconds(kScanMs);
+}
+
 std::string LobbyDiscovery::Error() {
     return mImpl->error;
 }

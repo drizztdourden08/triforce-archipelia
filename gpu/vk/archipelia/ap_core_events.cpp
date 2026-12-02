@@ -66,6 +66,8 @@ void Core::on_hints(const std::vector<HintRow>& rows) { v_.hints = rows; }
 
 void Core::on_socket_error(const std::string& text) {
     console("Connection problem: " + text);
+    // a server never reached (no room yet): the attempt ends, Failed shows the sentence and the step offers Back and Connect
+    if (st_.mode == Mode::Server && !in_room_ && v_.stage == Stage::Connecting) { fail("Connection problem: " + text); return; }
     if (v_.stage != Stage::Playing && v_.stage != Stage::Failed) v_.status = "Connection problem: " + text + ". Trying again.";
 }
 

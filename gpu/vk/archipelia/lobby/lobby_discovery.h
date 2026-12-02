@@ -36,6 +36,8 @@ class LobbyDiscovery {
     void Stop();
     // True while the scan listens. A scan that is not continuous ends by itself after kScanMs.
     bool Running();
+    // True while the scan's first kScanMs run: a continuous scan keeps listening after that, but the sweep is over.
+    bool Scanning();
     // Why the scan could not listen (the port is busy, no network), else empty.
     std::string Error();
     // The servers found, in the order they were first heard. While scanning, one not heard for kBeaconExpiryMs is left out.

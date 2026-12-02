@@ -94,10 +94,10 @@ void Core::start_connect(const std::string& server, const std::string& slot, con
     channel_reset();
     channel_set_active(true);
     closing_ = 0;
-    in_room_ = false; v_.error.clear();
+    in_room_ = false; v_.error.clear(); v_.room.clear();
     room_server_ = server; room_slot_ = slot; room_password_ = password;
     client_.reset(new Client(*this, paths_.data_packages));
-    set_stage(Stage::Connecting, "Connecting to " + server);
+    set_stage(Stage::Connecting, "Connecting to " + server + "...");
     client_->connect(server, slot, password, st_.deathlink);
 }
 

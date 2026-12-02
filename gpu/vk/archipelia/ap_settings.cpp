@@ -20,6 +20,8 @@ const char* where_text(LobbyWhere w) { return w == LobbyWhere::Lan ? "lan" : w =
 std::string settings_to_text(const ApSettings& s) {
     std::ostringstream o;
     o << "mode=" << (s.mode == Mode::Lobby ? "lobby" : "server") << "\n"
+      << "lobby_where=" << where_text(s.lobby_where) << "\n" << "lobby_detect=" << (s.lobby_detect == LobbyDetect::Manual ? "manual" : "auto") << "\n"
+      << "lobby_code=" << s.lobby_code << "\n" << "local_port=" << s.local_port << "\n"
       << "server=" << s.server << "\n" << "slot=" << s.slot << "\n" << "lobby_url=" << s.lobby_url << "\n"
       // (Archipelia: the preset and settings string live in randomizer.json now; they are read below once, for that file's first values)
       << "deathlink=" << (s.deathlink ? 1 : 0) << "\n" << "auto_connect=" << (s.auto_connect ? 1 : 0) << "\n";

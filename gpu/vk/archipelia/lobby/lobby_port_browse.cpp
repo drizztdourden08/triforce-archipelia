@@ -49,10 +49,14 @@ void LobbyPortImpl::forget_seat() {
 std::string LobbyPortImpl::saved_seat() {
     L::Seat::SetFile(seats_);
     const L::Seat::SavedSeat seat = L::Seat::Current();
-    if (seat.token.empty() || seat.address.empty() || !L::NormalizeLobbyCode(seat.code)) {
+    if (seat.token.empty() || seat.address.empty()) {
         return std::string();
     }
-    return seat.address + "/" + seat.code;
+    if (L::NormalizeLobbyCode(seat.code)) {   // a lobby joined by its code
+        return seat.address + "/" + seat.code;
+    }
+    // a lobby joined by its token (picked from the list): the seat keeps the full join token for the rejoin
+    return L::IsJoinToken(seat.joinToken) ? seat.address + "/" + seat.joinToken : std::string();
 }
 
 
@@ -101,7 +105,7 @@ void LobbyPortImpl::Browse() {
     browser.Tick();
     browse_ = MapBrowse(browser.Listings(), browser.CheckState());
     scan_error_ = plan.scan ? discovery.Error() : std::string();
-    scanning_ = plan.scan && discovery.Running();
+    scanning_ = plan.scan && discovery.Scanning();   // (the continuous listen goes on; the sweep ends after kScanMs)
 }
 
 } // namespace ap

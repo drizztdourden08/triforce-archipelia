@@ -9,12 +9,16 @@ void put(State& s, int id, const char* label, bool dim = false, bool danger = fa
     s.rows.push_back(std::move(r));
 }
 
+/// A server attempt in flight: "Connecting to <address>..." is the status, with Cancel
+bool connecting_server(const State& s, const ApView& v) { return s.st.mode == Mode::Server && v.stage == Stage::Connecting && v.room.empty(); }
+
 /// The line at the left: only a problem, else what the step still needs (the content shows the stage)
 void status_for(State& s, const ApView& v, const std::string& missing) {
     s.status_bad = true;
     if (!v.error.empty()) s.status = v.error;
     else if (!s.failed_note.empty()) s.status = s.failed_note;
-    else s.status_bad = false, s.status = s.info.in_session ? "" : missing;
+    else if (s.info.in_session) s.status_bad = false, s.status = connecting_server(s, v) ? v.status : "";
+    else s.status_bad = false, s.status = missing;
 }
 }
 
@@ -23,7 +27,8 @@ void action_rows(State& s, const ApView& v) {
     std::string missing;
     if (s.info.step == 1) put(s, ACT_NEXT, "Next");
     else if (s.info.in_session) {
-        if (!lobby) put(s, ACT_DISCONNECT, "Disconnect", false, true);
+        if (connecting_server(s, v)) put(s, ACT_CANCEL, "Cancel");
+        else if (!lobby) put(s, ACT_DISCONNECT, "Disconnect", false, true);
         else if (v.stage == Stage::Joining) put(s, ACT_CANCEL, "Cancel");
         else put(s, ACT_LEAVE, "Leave lobby", false, true);
     } else if (s.info.step == 2) put(s, ACT_BACK, "Back"), put(s, ACT_NEXT, "Next");
@@ -47,6 +52,7 @@ bool back_pressed(State& s, const ApView& v) {
         return true;
     }
     if (lobby && v.stage == Stage::Joining) return leave(), s.pre_join = Pre::Join, true;
+    if (connecting_server(s, v)) return disconnect(), s.pre_join = Pre::Join, true;
     return false;
 }
 
@@ -58,7 +64,8 @@ void action_act(State& s, const ApView& v, int id, int) {
     case ACT_BACK: back_pressed(s, v); break;
     case ACT_JOIN: if (join_ready(s, v, missing)) join_go(s, v); break;
     case ACT_CONNECT: if (!s.st.server.empty()) connect(); break;
-    case ACT_CANCEL: case ACT_LEAVE: leave(), s.pre_join = Pre::Join; break;
+    case ACT_CANCEL: if (lobby) leave(); else disconnect(); s.pre_join = Pre::Join; break;
+    case ACT_LEAVE: leave(), s.pre_join = Pre::Join; break;
     case ACT_DISCONNECT: disconnect(), s.pre_join = Pre::Join; break;
     default: break;
     }
