@@ -22,7 +22,8 @@ updates its own column and reads the other's.
 - [x] apworld and builds manifest built locally and put in the game's `archipelia/` (I-40, unsigned)
 - [x] Release job: build the apworld on a `v*` tag, attest it and `archipelia.json`, upload the assets above (SoH's
       `tools/apworld/build-apworld.mjs` and release.yml are the model). Written (I-43, job `archipelia-world` in
-      release.yml, docs/archipelia/apworld.md), not yet run on a real tag; no thumbnail (optional in the kit)
+      release.yml, docs/archipelia/apworld.md). Ran on our first tag `v0.1.0` (2026-12-02): attested assets
+      published; no thumbnail (optional in the kit)
 - [ ] A signed lobby run: the game with a released apworld, the lobby showing it as listed
 
 ## Archipelia
