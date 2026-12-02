@@ -11,6 +11,23 @@ void draw_row(ui::Ctx& c, const Row& r, ImVec2 a, ImVec2 b, bool sel) {
         ui::text_mid(c, c.f.body, px, a.x + pad, mid, ui::kSoft, t.c_str());
         return;
     }
+    if (r.kind == Row::Heading) {   // (a gold caption as the Randomizer's section header)
+        ui::text_mid(c, c.f.strong, 22 * s, a.x + ui::lu(c, 30), mid, ui::kGoldHi, r.label.c_str());
+        return;
+    }
+    if (r.kind == Row::Choice) {   // (two rows tall: the label large, the value a description under it, a gold mark when chosen)
+        ui::button(c, a, b, "", sel);
+        const float dx = a.x + pad * 1.5f, w = b.x - dx - pad, cy = a.y + ui::lu(c, 56);
+        const ImVec2 m(a.x + pad * 0.75f, cy);
+        if (r.on) c.d->AddCircleFilled(m, ui::lu(c, 18), ui::kGoldHi);
+        else c.d->AddCircle(m, ui::lu(c, 18), ui::kSoft, 0, 1.5f * s);
+        ui::fit_text(r.label.c_str(), c.f.body, px, w, &t);
+        ui::text_mid(c, c.f.body, px, dx, cy, ui::kInk, t.c_str());
+        c.d->PushClipRect(a, b, true);
+        ui::para(c, c.f.body, ui::lu(c, 40 * ui::kType), ImVec2(dx, a.y + ui::lu(c, 112)), ui::kSoft, r.value.c_str(), w);
+        c.d->PopClipRect();
+        return;
+    }
     if (r.kind == Row::Button) {
         ui::button(c, a, b, r.value.empty() ? r.label.c_str() : "", sel);   // (with a value: the label at the left, the value at the right)
         if (r.place == Row::Action && (r.dim || r.danger))   // (a button that does nothing now: dark; one that ends a session: red)

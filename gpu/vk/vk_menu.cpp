@@ -51,6 +51,7 @@
 #include "vk_menu.h"
 #include "vk_menu_hit.h"
 #include "archipelia/ap_page.h"   // Archipelia: the menu tab's page
+#include "archipelia/ap_layout.h"   // Archipelia: the pages' backdrop
 #include "archipelia/ap_text.h"   // Archipelia: the keyboard's text field
 #include "archipelia/ap_channel.h"   // Archipelia: HOS_OPT_AP_UP's bytes
 #include "archipelia/ap_open.h"      // Archipelia: HOS_OPT_AP_OPEN, the test hook
@@ -7515,6 +7516,7 @@ void draw_menu(ui::Ctx& c, bool perf_under) {
         // (over the game's own Options screen its column is under ours: only our opaque middle, over its list, so its soft
         // edges stay as the game draws them, once)
         if (page == kRandoPage) ap::rando::backdrop(k, &cx0, &cx1);   // Archipelia: the Randomizer page's backdrop (its content is laid out inside the same bounds)
+        if (page == kArchipeliaPage) ap::page_backdrop(k, &cx0, &cx1);   // Archipelia: the same full-width backdrop for its page
         ui::column_bg(k, cx0, cx1, k.over_game);
     }
     if (row) {   // (the entries: drawn above; Quit's dialog over them, and its Out; its dim the window's)
