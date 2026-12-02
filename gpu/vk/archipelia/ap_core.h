@@ -24,7 +24,9 @@ public:
     ApSettings settings() const { return st_; }
     void set_settings(const ApSettings& s);
 
-    void browse(bool on); void join(const std::string& url_or_code); void leave();
+    void browse(bool on);                       // starts or stops browsing; changes no stage
+    void target(const LobbyTarget& t); void join_lobby(const LobbyTarget& t);
+    void join(const std::string& url_or_code); void forget_seat(); void leave();
     void pick_patch(const std::string& name); void connect(); void disconnect();
     void build(); void link(bool keep); void say(const std::string& text);
     void pause(bool on); void skip(const std::string& key, bool on); void deathlink(bool on);
@@ -54,6 +56,9 @@ private:
     void set_stage(Stage s, const std::string& status);
     void pump_lobby();
     void try_join();
+    void begin_join();
+    void fail_join(const std::string& text);   // a join that did not start or was refused: back to Options with join_failed
+    void close_room();                         // closes Archipelago and the host side
     void resume_lobby();
     void pump_build();
     void start_connect(const std::string& server, const std::string& slot, const std::string& password);
@@ -71,7 +76,10 @@ private:
     std::string picked_patch_, seed_key_;
     std::string room_server_, room_slot_, room_password_;   // what the last connect used (lobby or typed)
     bool in_room_ = false;                                  // slot_data accepted for this connection
-    bool lobby_active_ = false, building_ = false;
+    bool lobby_active_ = false, building_ = false;          // lobby_active_: a join is under way (the port is polled for it)
+    bool browsing_ = false;
+    bool join_by_target_ = false;
+    LobbyTarget join_t_;
     bool join_waiting_ = false;                             // Archipelia: a join waits for the Randomizer page's settings string
     std::string join_target_;
     int closing_ = 0;                                       // ticks left before the host side is switched off (it must read X)

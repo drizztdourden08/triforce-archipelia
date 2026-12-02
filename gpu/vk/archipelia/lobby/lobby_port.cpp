@@ -2,8 +2,10 @@
 // P2a): the service codes against the port, this file implements it over lobby_mode, lobby_browser, lobby_discovery
 // and lobby_files. Service thread only; poll() is called every 20 ms tick.
 //
-// Join references: a browsed row's `url` is "<address>/<joinToken>"; join() also takes a typed lobby code, alone (the
-// address is then settings.lobby_url) or as "<address>/<CODE>".
+// Joins: join_target() takes the page's target (a browsed row's server and token, or a typed address and code, plus the
+// seat); join() takes "<address>/<ref>" or a lobby code alone (the address is then the Manual address, settings.lobby_url),
+// which is what a restart rejoins. The browse lists, the lobby.info check and the saved seat are rebuilt every poll()
+// from settings_ (Lobby on, Detection), so a change applies at once (the mapping is in lobby_port_report.cpp).
 // TLS trust: the transport trusts a certificate on first use and pins its fingerprint for the process (lobby_mode),
 // a changed one is refused (tls-certificate-rejected); the service has no TLS question to answer.
 // Ready: the session sends `ready` by itself once every own slot is ok; the port has no ready call.
@@ -20,7 +22,9 @@
 #include "lobby_discovery.h"
 #include "lobby_files.h"
 #include "lobby_mode.h"
+#include "lobby_port_report.h"
 #include "lobby_seat.h"
+#include "lobby_sources.h"
 
 namespace ap {
 
@@ -33,17 +37,6 @@ namespace L = Archipelia::Lobby;
 // version it declares is the lobby's own, within the range of the builds manifest (lobby_versions.h).
 constexpr const char* kClientVersion = "0.9.0";
 constexpr const char* kPatchSuffix = ".apootrr";
-
-ErrorInfo ToErrorInfo(const L::Problem& p) {
-    ErrorInfo e;
-    e.code = p.code;
-    e.message = p.message;
-    e.field = p.field;
-    e.slot = p.slot;
-    e.lobby_ap = p.lobbyAp;
-    e.retry_after = p.retryAfter;
-    return e;
-}
 
 ErrorInfo Own(const std::string& code, const std::string& message) {
     ErrorInfo e;
@@ -91,8 +84,7 @@ public:
 
     void poll() override {
         if (browsing_) {
-            L::LobbyBrowser::Instance().Touch();
-            L::LobbyBrowser::Instance().Tick();
+            Browse();
         }
         L::LobbyBrowser::Instance().IdleCheck();
         if (!joined_) {
@@ -111,47 +103,51 @@ public:
     void browse(bool on) override {
         browsing_ = on;
         if (on) {
-            L::LobbyDiscovery::Instance().Start(true);
-        } else {
-            L::LobbyDiscovery::Instance().Stop();
-            L::LobbyBrowser::Instance().SetServers({});
-        }
-        if (on) {
             L::LobbyBrowser::Instance().Touch();
+            return;
         }
+        L::LobbyDiscovery::Instance().Stop();
+        L::LobbyBrowser::Instance().SetServers({});
+        L::LobbyBrowser::Instance().Check("", L::LobbyRef());
+        browse_ = BrowseView();
+        scan_error_.clear();
+        scanning_ = false;
+    }
+
+    void target(const LobbyTarget& t) override {
+        target_ = t;
+        RefreshSeat();
     }
 
     void join(const std::string& url_or_code) override {
-        failure_.reset();
-        started_.reset();
         std::string address, ref;
         SplitReference(url_or_code, &address, &ref);
         if (address.empty()) {
-            address = settings_.lobby_url;
+            address = L::ManualAddress(Where(), settings_.lobby_url);
         }
-        std::string error;
-        const std::string yaml = Archipelia::BuildOotrrPlayerYaml(settings_.slot, kGameName, settings_.preset,
-                                                                  settings_.settings_string, error);
-        if (yaml.empty()) {
-            failure_ = Own("bad-options", error);
-            return;
+        L::LobbyRef lobby;
+        (L::IsJoinToken(ref) ? lobby.joinToken : lobby.code) = ref;
+        Begin(address, lobby, std::string());
+    }
+
+    void join_target(const LobbyTarget& t) override {
+        L::LobbyRef lobby;
+        if (!t.token.empty()) {
+            lobby.joinToken = t.token;
+        } else if (const std::optional<std::string> code = L::NormalizeLobbyCode(t.code)) {
+            lobby.code = *code;
+        } else {
+            lobby.code = t.code;
         }
-        Mode::JoinRequest request;
-        request.address = address;
-        (L::IsJoinToken(ref) ? request.lobby.joinToken : request.lobby.code) = ref;
-        request.slot = settings_.slot;
-        request.yaml = yaml;
-        request.game = kGameName;
-        request.clientVersion = kClientVersion;
-        request.archipeliaDir = std::filesystem::path(patches_).parent_path().string();
-        request.seatsFile = seats_;
-        address_ = address;
-        fetching_ = false;
-        patch_name_.clear();
-        joined_ = Mode::Start(request);
+        Begin(t.address, lobby, t.seat);
+    }
+
+    void forget_seat() override {
         if (!joined_) {
-            failure_ = Own("join-refused", Mode::LastError());
+            L::Seat::SetFile(seats_);
+            Mode::Leave();
         }
+        RefreshSeat();
     }
 
     std::string saved_seat() override {
@@ -173,11 +169,17 @@ public:
         failure_.reset();
         started_.reset();
         patch_name_.clear();
+        RefreshSeat();
     }
 
     LobbyReport report() const override {
         LobbyReport r;
-        r.lobbies = Rows();
+        r.lobbies = browse_.lobbies;
+        r.servers = browse_.servers;
+        r.check = browse_.check;
+        r.scan_error = scan_error_;
+        r.scanning = scanning_;
+        r.saved_seat = saved_seat_;
         if (failure_) {
             r.stage = Stage::Failed;
             r.error = failure_;
@@ -185,7 +187,6 @@ public:
             return r;
         }
         if (!joined_) {
-            r.stage = Stage::Browsing;
             r.status = browsing_ ? "Looking for lobbies" : "";
             return r;
         }
@@ -219,6 +220,7 @@ public:
                 }
                 break;
         }
+        r.joined = r.stage != Stage::Failed;
         if (!notice_.empty() && r.stage != Stage::Failed) {
             r.status += " (" + notice_ + ")";
         }
@@ -232,45 +234,81 @@ public:
     }
 
 private:
-    // Rows: browsed servers (settings.lobby_url and the LAN beacons), one row per lobby that can be joined.
-    std::vector<LobbyRow> Rows() const {
-        std::vector<LobbyRow> rows;
-        if (!browsing_) {
-            return rows;
+    L::Where Where() const {
+        switch (settings_.lobby_where) {
+            case LobbyWhere::Lan: return L::Where::Lan;
+            case LobbyWhere::Remote: return L::Where::Remote;
+            default: return L::Where::Local;
         }
+    }
+
+    L::Detect Detect() const {
+        return settings_.lobby_detect == LobbyDetect::Manual ? L::Detect::Manual : L::Detect::Auto;
+    }
+
+    L::LobbyRef TargetRef() const {
+        L::LobbyRef ref;
+        if (!target_.token.empty()) {
+            ref.joinToken = target_.token;
+        } else if (const std::optional<std::string> code = L::NormalizeLobbyCode(target_.code)) {
+            ref.code = *code;
+        }
+        return ref;
+    }
+
+    void RefreshSeat() {
+        const L::LobbyRef ref = TargetRef();
+        saved_seat_ = !target_.address.empty() && !seats_.empty() && (ref.ByToken() || !ref.code.empty()) &&
+                      Mode::HasSavedSeat(seats_, target_.address, ref);
+    }
+
+    // The lists of the Join step: plan the sources from the settings, run the scan the plan asks for, browse its servers.
+    void Browse() {
+        L::LobbyDiscovery& discovery = L::LobbyDiscovery::Instance();
         L::LobbyBrowser& browser = L::LobbyBrowser::Instance();
-        std::vector<std::string> servers;
-        std::vector<bool> lan;
-        if (!settings_.lobby_url.empty()) {
-            servers.push_back(settings_.lobby_url);
-            lan.push_back(false);
+        const L::SourcePlan plan = L::PlanSources(Where(), Detect(), settings_.local_port, discovery.Servers());
+        if (plan.scan && !discovery.Running()) {
+            discovery.Start(true);
+        } else if (!plan.scan && discovery.Running()) {
+            discovery.Stop();
         }
-        for (const L::DiscoveredServer& d : L::LobbyDiscovery::Instance().Servers()) {
-            if (d.compatible && std::find(servers.begin(), servers.end(), d.address) == servers.end()) {
-                servers.push_back(d.address);
-                lan.push_back(true);
-            }
+        browser.Touch();
+        browser.SetServers(plan.servers);
+        const L::LobbyRef ref = TargetRef();
+        browser.Check(ref.ByToken() || !ref.code.empty() ? target_.address : std::string(), ref);
+        browser.Tick();
+        browse_ = MapBrowse(browser.Listings(), browser.CheckState());
+        scan_error_ = plan.scan ? discovery.Error() : std::string();
+        scanning_ = plan.scan && discovery.Running();
+    }
+
+    void Begin(const std::string& address, const L::LobbyRef& lobby, const std::string& seat) {
+        failure_.reset();
+        started_.reset();
+        std::string error;
+        const std::string yaml = Archipelia::BuildOotrrPlayerYaml(settings_.slot, kGameName, settings_.preset,
+                                                                  settings_.settings_string, error);
+        if (yaml.empty()) {
+            failure_ = Own("bad-options", error);
+            return;
         }
-        browser.SetServers(servers);
-        const std::vector<L::ServerListing> listings = browser.Listings();
-        for (size_t i = 0; i < listings.size() && i < lan.size(); ++i) {
-            if (listings[i].state != L::ServerListing::State::Ok) {
-                continue;
-            }
-            for (const L::BrowsedLobby& lobby : listings[i].lobbies) {
-                if (!lobby.joinable) {
-                    continue;
-                }
-                LobbyRow row;
-                row.name = lobby.name;
-                row.url = listings[i].address + "/" + lobby.joinToken;
-                row.host = listings[i].serverName;
-                row.players = std::max(0, lobby.seats.total - lobby.seats.free);
-                row.lan = lan[i];
-                rows.push_back(std::move(row));
-            }
+        Mode::JoinRequest request;
+        request.address = address;
+        request.lobby = lobby;
+        request.slot = settings_.slot;
+        request.seat = seat;
+        request.yaml = yaml;
+        request.game = kGameName;
+        request.clientVersion = kClientVersion;
+        request.archipeliaDir = std::filesystem::path(patches_).parent_path().string();
+        request.seatsFile = seats_;
+        address_ = address;
+        fetching_ = false;
+        patch_name_.clear();
+        joined_ = Mode::Start(request);
+        if (!joined_) {
+            failure_ = Own("join-refused", Mode::LastError());
         }
-        return rows;
     }
 
     void OnRoom(const L::StartedRoom& room) {
@@ -320,7 +358,10 @@ private:
 
     ApSettings settings_;
     std::string seats_, patches_, address_, server_, notice_, patch_name_;
-    bool browsing_ = false, joined_ = false, fetching_ = false;
+    bool browsing_ = false, joined_ = false, fetching_ = false, saved_seat_ = false, scanning_ = false;
+    std::string scan_error_;
+    LobbyTarget target_;
+    BrowseView browse_;
     std::optional<ErrorInfo> failure_;
     std::optional<LobbyStarted> started_;
     L::StartedRoom room_;

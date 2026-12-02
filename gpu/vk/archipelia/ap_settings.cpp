@@ -1,6 +1,7 @@
 // Archipelia: settings.ini and small file helpers.
 #include "ap_settings.h"
 #include <algorithm>
+#include <cstdlib>
 #include <fstream>
 #include <sstream>
 
@@ -13,6 +14,7 @@ std::string trim(const std::string& s) {
     return a == std::string::npos ? "" : s.substr(a, b - a + 1);
 }
 bool truthy(const std::string& v) { return v == "1" || v == "true" || v == "yes" || v == "on"; }
+const char* where_text(LobbyWhere w) { return w == LobbyWhere::Lan ? "lan" : w == LobbyWhere::Remote ? "remote" : "local"; }
 }
 
 std::string settings_to_text(const ApSettings& s) {
@@ -32,7 +34,11 @@ ApSettings settings_from_text(const std::string& text) {
         size_t eq = line.find('=');
         if (eq == std::string::npos) continue;
         std::string k = trim(line.substr(0, eq)), v = trim(line.substr(eq + 1));
-        if (k == "mode") s.mode = v == "lobby" ? Mode::Lobby : Mode::Server;
+        if (k == "mode") { if (v == "lobby") s.mode = Mode::Lobby; else if (v == "server") s.mode = Mode::Server; }
+        else if (k == "lobby_where") { if (v == "local") s.lobby_where = LobbyWhere::Local; else if (v == "lan") s.lobby_where = LobbyWhere::Lan; else if (v == "remote") s.lobby_where = LobbyWhere::Remote; }
+        else if (k == "lobby_detect") { if (v == "auto") s.lobby_detect = LobbyDetect::Auto; else if (v == "manual") s.lobby_detect = LobbyDetect::Manual; }
+        else if (k == "lobby_code") s.lobby_code = v;
+        else if (k == "local_port") { char* end = nullptr; long n = std::strtol(v.c_str(), &end, 10); if (end && !*end && n >= 1 && n <= 65535) s.local_port = (int)n; }
         else if (k == "server") s.server = v;
         else if (k == "slot") { if (!v.empty()) s.slot = v; }   // (an empty name never replaces the default)
         else if (k == "lobby_url") s.lobby_url = v;

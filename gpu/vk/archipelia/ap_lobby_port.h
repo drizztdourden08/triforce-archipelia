@@ -12,11 +12,17 @@
 namespace ap {
 
 struct LobbyReport {
-    Stage stage = Stage::Browsing;      // Browsing, Joining, Waiting, Ready, Fetching or Failed
+    Stage stage = Stage::Options;       // Joining, Waiting, Ready, Fetching or Failed; Options when no session
     std::string status;                 // one line
     std::optional<ErrorInfo> error;     // set with Failed
     bool approval_needed = false;
-    std::vector<LobbyRow> lobbies;
+    bool joined = false;                // a session runs and has not failed
+    std::vector<LobbyRow> lobbies;      // the browse state below is filled whenever browse(true) is on
+    std::vector<ServerLine> servers;
+    std::string scan_error;
+    bool scanning = false;
+    LobbyCheckView check;
+    bool saved_seat = false;
 };
 
 struct LobbyStarted {                   // lobby.started for our seat, our .apootrr already fetched and verified
@@ -33,6 +39,9 @@ public:
     virtual void poll() = 0;
     virtual void browse(bool on) = 0;
     virtual void join(const std::string& url_or_code) = 0;
+    virtual void target(const LobbyTarget& t) = 0;        // the lobby to check (lobby.info) and look up a saved seat for
+    virtual void join_target(const LobbyTarget& t) = 0;   // join by token (Auto) or code (Manual), with the seat
+    virtual void forget_seat() = 0;
     // "<address>/<CODE>" of the seat saved by an earlier run (what a restart rejoins); empty when none, or when the seat
     // was joined by a token and has no code to rejoin by
     virtual std::string saved_seat() { return std::string(); }
