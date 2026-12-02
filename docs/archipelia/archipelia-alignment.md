@@ -39,7 +39,10 @@ updates its own column and reads the other's.
       `ootrr_options.ootrr_exe` for generation (a18596cc; registry `hostTools` win32 and linux match docs/archipelia/ootrr-pin.md)
 - [x] A current server build to test against (`apps/desktop/dist/server/main.mjs`, a18596cc), run headless with a local
       engine without the auto-install (I-180)
-- [ ] The host's UI for an unlisted world: allow unlisted, approve the member, consent to the world
+- [ ] The host's UI for an unlisted world: allow unlisted, approve the member, consent to the world (asked 2026-12-02,
+      D-203 / I-183)
+- [ ] An Archipelia app release with the Triforce work: host-side OOTRR (a18596cc) and the offline switch (18b4539e)
+      are on `main` but in no release; the last is v0.3.0 (2026-11-04). Asked 2026-12-02, D-203 / I-183
 - [x] An offline switch for the headless server: with `ARCHIPELIA_NETWORK=off` and `ARCHIPELIA_ENGINE_AUTO=0` it still
       fetched `engine-feed.json` (at start) and `registry.json` (at the first hello) in the 2026-12-01 run (D-202, I-181).
       Landed in Archipelia 18b4539e: `ARCHIPELIA_OFFLINE=1` gates feeds, registry, TUF, IP lookup and host tools;
