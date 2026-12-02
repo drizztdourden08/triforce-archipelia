@@ -3,7 +3,7 @@
 # into the parts the setup downloads by scripts/make_setup_parts.py. The Python, emsdk, CPM and wgpu-native parts, and the
 # third_party part's prebuilt files, are the latest release's (scripts/release_parts.py). The Windows Vulkan back end is
 # compiled too, with the same llvm-mingw: players build it on their PC, this only checks that it still builds.
-# A workflow artifact on every run; on a tag, the new parts go to the builder-parts release and the setup
+# A workflow artifact on every run; on a tag with vars.CI_RELEASE_WINDOWS on, the new parts go to the builder-parts release and the setup
 # (HookshotBuilder.exe) and its list (hookshot-setup.txt) to the tag's release, beside the Linux AppImage.
 name: Windows builder
 
@@ -72,17 +72,20 @@ jobs:
           echo "VERSION=${tag#v}" >> "$GITHUB_ENV"
           echo "version: $tag"
 
-      # (the list of the newest stable release other than this tag: its Python, emsdk, CPM, wgpu-native and third_party
-      # parts and its play profile. A fork with no release takes upstream's. A release must have one; any other run goes
-      # on without, and its package lacks those parts)
+      # (the list of this repository's newest stable release other than this tag: its Python, emsdk, CPM, wgpu-native and
+      # third_party parts and its play profile. Upstream no longer publishes one (docs/archipelia/release-ci.md), so there is
+      # no other repository to take it from. A tag the release job publishes must have one; any other run goes on without,
+      # and its package lacks those parts)
       - name: The latest release's setup list
         env:
           GH_TOKEN: ${{ github.token }}
+          PUBLISH: ${{ startsWith(github.ref, 'refs/tags/') && vars.CI_RELEASE_WINDOWS == 'true' }}
         run: |
           if python -I scripts/release_parts.py previous "$RUNNER_TEMP/previous-setup.txt" \
-              --repo "$GITHUB_REPOSITORY" --repo NotRexed/Hookshot --skip-tag "$TAG"; then
+              --repo "$GITHUB_REPOSITORY" --skip-tag "$TAG"; then
             echo "PREVIOUS=$RUNNER_TEMP/previous-setup.txt" >> "$GITHUB_ENV"
-          elif [[ $GITHUB_REF == refs/tags/* ]]; then
+          elif [[ $PUBLISH == true ]]; then
+            echo "::error::CI_RELEASE_WINDOWS is on and no earlier release has a setup list: docs/archipelia/release-ci.md"
             exit 1
           else
             echo "::warning::no earlier release's setup list: the package has only the app and .NET parts"
@@ -201,8 +204,8 @@ jobs:
 
   release:
     name: Release assets
-    # (off until the maintainer switches it on: releases are published by hand with HookshotBuilder.exe and hookshot-setup.txt,
-    # and a second upload of them on the tag would race that. Set vars.CI_RELEASE_WINDOWS to 'true' to turn it on)
+    # (off unless vars.CI_RELEASE_WINDOWS is 'true': this fork does not publish the Hookshot Builder setup, whose parts and
+    # update address it does not have. docs/archipelia/release-ci.md says when to turn it on)
     if: startsWith(github.ref, 'refs/tags/') && github.ref_name != 'builder-parts' && vars.CI_RELEASE_WINDOWS == 'true'
     needs: [package, vulkan]
     runs-on: ubuntu-24.04
