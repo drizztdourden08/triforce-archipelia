@@ -1,6 +1,7 @@
 // Archipelia: one WebSocket connection (WinHTTP, Schannel, system CA store). No OS headers here. On non-Windows
 // the class compiles to a stub whose constructor throws "not available yet" (ws_conn.cpp).
-// The connect and the reads run on a worker thread; poll() hands the events to the caller's thread.
+// The connect and the reads run on a worker thread; poll() hands the events to the caller's thread. The destructor
+// never waits for that thread: it cancels its pending call and lets it finish on its own.
 #pragma once
 #include <functional>
 #include <memory>
@@ -35,7 +36,7 @@ public:
 
 private:
     struct Impl;
-    std::unique_ptr<Impl> impl_;
+    std::shared_ptr<Impl> impl_;                            // shared with the worker thread, which may outlive this
 };
 
 }  // namespace net
