@@ -173,3 +173,11 @@ jobs:
       # never "latest")
       - name: AppImage to the release
         run: scripts/release_upload.sh "$GITHUB_REF_NAME" dist/*.AppImage dist/parts/triforce-linux.txt
+      # (a release becomes latest only when every pipeline's files are on it: the last workflow to finish marks it)
+      - name: Mark the release latest when complete
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECT_LINUX: ${{ vars.EXPECT_LINUX }}
+          EXPECT_WINDOWS: ${{ vars.EXPECT_WINDOWS }}
+          EXPECT_ARCHIPELIA: ${{ vars.EXPECT_ARCHIPELIA || 'ootrr.apworld ootrr.apworld.json ootrr.apworld.sigstore.json archipelia.json archipelia.json.sigstore.json' }}
+        run: scripts/archipelia/release_mark_latest.sh "$GITHUB_REF_NAME"

@@ -8,10 +8,11 @@
 set -euo pipefail
 tag=$1
 shift
-if [[ $tag == *-rc* ]]; then
+# (Archipelia) never "latest" here: scripts/archipelia/release_mark_latest.sh makes it latest once every pipeline's files are on it
+if [[ $tag == *-* ]]; then
     kind=(--prerelease --latest=false)
 else
-    kind=(--latest)
+    kind=(--latest=false)
 fi
 if ! gh release view "$tag" >/dev/null 2>&1; then
     # (the other workflow can make it between the view and the create: its release is then the one used)

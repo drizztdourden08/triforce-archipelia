@@ -151,10 +151,18 @@ jobs:
         run: |
           # The Windows and AppImage builders create the release too: create it if missing, tolerate losing the race,
           # then upload with --clobber. Archipelia reads only the newest stable release: a prerelease only when the tag has a "-".
-          flags=()
+          flags=(--latest=false)
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then flags+=(--prerelease); fi
           if ! gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes \
               "${flags[@]}" --verify-tag || gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null
           fi
           gh release upload "$GITHUB_REF_NAME" build/archipelia-apworld/* --repo "$GITHUB_REPOSITORY" --clobber
+      # (a release becomes latest only when every pipeline's files are on it: the last workflow to finish marks it)
+      - name: Mark the release latest when complete
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECT_LINUX: ${{ vars.EXPECT_LINUX }}
+          EXPECT_WINDOWS: ${{ vars.EXPECT_WINDOWS }}
+          EXPECT_ARCHIPELIA: ${{ vars.EXPECT_ARCHIPELIA || 'ootrr.apworld ootrr.apworld.json ootrr.apworld.sigstore.json archipelia.json archipelia.json.sigstore.json' }}
+        run: scripts/archipelia/release_mark_latest.sh "$GITHUB_REF_NAME"
