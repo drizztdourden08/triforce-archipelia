@@ -1,7 +1,16 @@
-// Archipelia: the server's Connect step (7xx): the address, the name, the password, the patch, building the seed
+// Archipelia: the server's Connect step (3, ids 7xx): the address, the name, the password, the patch, building the seed
+#include "ap_lobby_panel.h"
 #include "ap_screens.h"
 
 namespace ap {
+void server_panel(State& s, const ApView& v) {
+    s.panel = Panel();
+    s.panel.title = "Archipelago server";
+    pan(s, PanelLine::Fact, "Server", s.st.server.empty() ? "archipelago.gg:38281" : s.st.server);
+    pan(s, PanelLine::Fact, "Name", s.st.slot);
+    if (!v.patches.empty() && s.patch < (int)v.patches.size()) pan(s, PanelLine::Fact, "Patch", v.patches[s.patch]);
+}
+
 void connect_rows(State& s, const ApView& v) {
     add(s, Row::Field, "Address", s.st.server.empty() ? "archipelago.gg:38281" : s.st.server, CON_SERVER);
     add(s, Row::Field, "Name", s.st.slot, CON_SLOT);
@@ -9,7 +18,8 @@ void connect_rows(State& s, const ApView& v) {
     if (s.patch >= (int)v.patches.size()) s.patch = 0;
     add(s, Row::Cycle, "Patch", v.patches.empty() ? "None found" : v.patches[s.patch], CON_PATCH);
     add(s, Row::Button, "Build the seed", "", CON_BUILD, false, v.patches.empty());
-    if (!v.build_log.empty()) side_build(s, v);
+    server_panel(s, v);
+    panel_build(s, v);
 }
 
 void connect_act(State& s, const ApView& v, int id, int dir) {

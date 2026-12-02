@@ -16,6 +16,8 @@ struct BrowseView {
 };
 
 ErrorInfo ToErrorInfo(const Archipelia::Lobby::Problem& p);
+// Our slots, admission, ready, the lobby's phase and the others' counts, from the session's view (lobby.state).
+RoomView MapRoom(const Archipelia::Lobby::LobbyView& view);
 // One row per lobby and one line per server without a row (MakeList), plus the lobby.info of the target.
 BrowseView MapBrowse(const std::vector<Archipelia::Lobby::ServerListing>& listings,
                      const Archipelia::Lobby::LobbyCheck& check);

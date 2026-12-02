@@ -37,4 +37,6 @@ void join_manual_rows(State& s);
 bool join_manual_act(State& s, int id);
 /// A typed Manual field finished: true when it was one of them
 bool join_manual_done(State& s);
+/// The panel of the step (ap_join_panel.cpp)
+void join_panel(State& s, const ApView& v);
 }

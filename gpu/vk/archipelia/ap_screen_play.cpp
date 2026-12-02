@@ -1,4 +1,5 @@
-// Archipelia: the Playing screen: the room's status, Pause, DeathLink, the console with a box to say something in, the hints
+// Archipelia: the Playing screen: the checks as a sentence, Pause, DeathLink, Say, Skip; the hints and the console go to the panel
+#include "ap_lobby_panel.h"
 #include "ap_screens.h"
 
 namespace ap {
@@ -11,18 +12,23 @@ std::string hint_line(const HintRow& h) {
 }
 }
 
+void panel_play(State& s, const ApView& v) {
+    s.panel.log = true;
+    const size_t first = v.hints.size() > 8 ? v.hints.size() - 8 : 0;   // (read only: a hint's status changes are not followed here)
+    for (size_t i = first; i < v.hints.size(); i++) pan(s, PanelLine::Log, "Hint  " + hint_line(v.hints[i]));
+    for (const std::string& line : v.console) pan(s, PanelLine::Log, line);
+}
+
 void play_rows(State& s, const ApView& v) {
-    add(s, Row::Info, v.room.empty() ? v.slot : v.room + "  as  " + v.slot, "", 0);
     add(s, Row::Info, "Checks " + std::to_string(v.checked) + " of " + std::to_string(v.total) + (v.goal ? "  (goal done)" : ""), "", 0);
-    if (!v.game_state.empty()) add(s, Row::Info, "Game: " + v.game_state, "", 0);
+    add(s, Row::Info, v.game_state.empty() ? "Playing as " + v.slot : "Game: " + v.game_state, "", 0);
     add(s, Row::Toggle, "Pause", "", PLAY_PAUSE, v.paused);
     add(s, Row::Toggle, "DeathLink", "", PLAY_DEATHLINK, s.st.deathlink);
     add(s, Row::Field, "Say", "", PLAY_SAY);
     add(s, Row::Field, "Skip a stuck record", "", PLAY_SKIP);
-    s.side_title = "Console";
-    const size_t first = v.hints.size() > 8 ? v.hints.size() - 8 : 0;   // (read only: a hint's status changes are not followed here)
-    for (size_t i = first; i < v.hints.size(); i++) s.side.push_back("Hint  " + hint_line(v.hints[i]));
-    for (const std::string& line : v.console) s.side.push_back(line);
+    if (s.st.mode != Mode::Server) return;   // (the lobby's screen draws its own panel)
+    server_panel(s, v);
+    panel_play(s, v);
 }
 
 void play_act(State& s, const ApView& v, int id, int) {

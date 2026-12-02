@@ -38,7 +38,7 @@ void Core::try_join() {
 /// A join that did not start or that the lobby refused: the page goes back to Options, flagged, with the sentence
 void Core::fail_join(const std::string& text) {
     lobby_active_ = false, join_waiting_ = false;
-    v_.in_lobby = false; v_.join_failed = true; v_.error = text;
+    v_.in_lobby = false; v_.join_failed = true; v_.error = text; v_.lobby_room = RoomView();
     set_stage(Stage::Options, "Not connected");
     console(text);
 }
@@ -50,6 +50,7 @@ void Core::pump_lobby() {
     LobbyReport r = lobby_->report();
     v_.lobbies = r.lobbies; v_.servers = r.servers; v_.scan_error = r.scan_error; v_.scanning = r.scanning;
     v_.check = r.check; v_.saved_seat = r.saved_seat;
+    v_.lobby_room = r.room;
     if (!lobby_active_) return;
     if (r.error) { fail_join(lobby_error_text(*r.error)); lobby_->leave(); return; }
     if (!r.joined) return;
@@ -96,7 +97,7 @@ void Core::leave() {
     if (lobby_) lobby_->leave();
     lobby_active_ = false, join_waiting_ = false;
     close_room();
-    v_.in_lobby = false; v_.join_failed = false; v_.error.clear();
+    v_.in_lobby = false; v_.join_failed = false; v_.error.clear(); v_.lobby_room = RoomView();
     set_stage(Stage::Options, "Not connected");
 }
 }  // namespace ap

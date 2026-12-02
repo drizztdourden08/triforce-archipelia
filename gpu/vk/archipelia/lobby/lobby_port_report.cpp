@@ -18,6 +18,30 @@ ErrorInfo ToErrorInfo(const L::Problem& p) {
 }
 
 namespace {
+const char* SlotText(L::SlotStatus s) {
+    switch (s) {
+        case L::SlotStatus::Uploading: return "uploading";
+        case L::SlotStatus::Checking: return "checking";
+        case L::SlotStatus::WaitingConsent: return "waiting for the host";
+        case L::SlotStatus::Ok: return "ok";
+        case L::SlotStatus::Refused: return "refused";
+    }
+    return "";
+}
+}
+
+RoomView MapRoom(const L::LobbyView& view) {
+    RoomView r;
+    r.phase = L::ToString(view.serverPhase);
+    r.admission = L::ToString(view.admission);
+    r.ready = view.phase == L::LobbyPhase::Ready || view.phase == L::LobbyPhase::Started;
+    for (const L::OwnSlot& s : view.slots) r.slots.push_back({s.name, s.game, SlotText(s.status), s.reason});
+    r.others_approved = view.othersApproved;
+    r.others_pending = view.othersPending;
+    return r;
+}
+
+namespace {
 LobbyRow ToRow(const L::ListRow& r) {
     LobbyRow row;
     row.name = r.name;
