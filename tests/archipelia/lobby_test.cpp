@@ -17,7 +17,9 @@
 #include "../../gpu/vk/archipelia/lobby/lobby_address.h"
 #include "../../gpu/vk/archipelia/lobby/lobby_files.h"
 #include "../../gpu/vk/archipelia/lobby/lobby_messages.h"
+#include "../../gpu/vk/archipelia/lobby/lobby_rows.h"
 #include "../../gpu/vk/archipelia/lobby/lobby_server_messages.h"
+#include "../../gpu/vk/archipelia/lobby/lobby_sources.h"
 #include "../../gpu/vk/archipelia/lobby/lobby_session.h"
 #include "../../gpu/vk/archipelia/lobby/lobby_versions.h"
 #include "../../gpu/vk/archipelia/lobby/lobby_zip.h"
@@ -307,6 +309,91 @@ static void VersionRange() {
     Check(L::CompareVersions("0.6.10", "0.6.9") > 0 && L::CompareVersions("1.0.0", "0.9.9") > 0, "versions compare by number");
 }
 
+static L::DiscoveredServer Heard(const std::string& address, bool compatible) {
+    L::DiscoveredServer s;
+    s.address = address;
+    s.compatible = compatible;
+    return s;
+}
+
+static void SourcePlans() {
+    const std::vector<L::DiscoveredServer> heard = {Heard("10.0.0.2:38290", true), Heard("10.0.0.3:38290", false),
+                                                    Heard("10.0.0.4:38290", true)};
+    L::SourcePlan p = L::PlanSources(L::Where::Local, L::Detect::Auto, 38290, heard);
+    Check(p.servers == std::vector<std::string>{"localhost:38290"} && !p.scan, "Local+Auto: localhost, no scan");
+    p = L::PlanSources(L::Where::Local, L::Detect::Auto, 0, heard);
+    Check(p.servers.size() == 1 && p.servers[0] == "localhost:38290", "local port 0 falls back to 38290");
+    p = L::PlanSources(L::Where::Local, L::Detect::Auto, 70000, heard);
+    Check(p.servers.size() == 1 && p.servers[0] == "localhost:38290", "local port out of range falls back to 38290");
+    p = L::PlanSources(L::Where::Local, L::Detect::Auto, 4000, heard);
+    Check(p.servers.size() == 1 && p.servers[0] == "localhost:4000", "local port is used");
+    p = L::PlanSources(L::Where::Lan, L::Detect::Auto, 38290, heard);
+    Check(p.scan && p.servers == std::vector<std::string>{"10.0.0.2:38290", "10.0.0.4:38290"},
+          "Lan+Auto: compatible servers in the order heard, scan");
+    p = L::PlanSources(L::Where::Lan, L::Detect::Manual, 38290, heard);
+    Check(p.servers.empty() && !p.scan, "Lan+Manual: nothing");
+    p = L::PlanSources(L::Where::Local, L::Detect::Manual, 38290, heard);
+    Check(p.servers.empty() && !p.scan, "Local+Manual: nothing");
+    p = L::PlanSources(L::Where::Remote, L::Detect::Auto, 38290, heard);
+    Check(p.servers.empty() && !p.scan, "Remote+Auto behaves as Manual");
+    Check(L::EffectiveDetect(L::Where::Remote, L::Detect::Auto) == L::Detect::Manual &&
+              L::EffectiveDetect(L::Where::Lan, L::Detect::Auto) == L::Detect::Auto,
+          "EffectiveDetect: Remote is Manual");
+    Check(L::ManualAddress(L::Where::Local, "") == "localhost", "Manual Local empty host is localhost");
+    Check(L::ManualAddress(L::Where::Local, ":38291") == "localhost:38291", "Manual Local port only");
+    Check(L::ManualAddress(L::Where::Lan, " 10.0.0.5:38290 ") == "10.0.0.5:38290", "Manual Lan trimmed");
+}
+
+static L::BrowsedLobby Browsed(const std::string& name, const std::string& token, bool joinable) {
+    L::BrowsedLobby b;
+    b.name = name;
+    b.joinToken = token;
+    b.engineAp = "0.6.8";
+    b.admission = "open";
+    b.joinable = joinable;
+    b.seats.free = 1;
+    b.seats.total = 3;
+    return b;
+}
+
+static void ListRows() {
+    L::ServerListing ok;
+    ok.state = L::ServerListing::State::Ok;
+    ok.address = "a:1";
+    ok.serverName = "Friday";
+    ok.lobbies = {Browsed("One", "t1", true), Browsed("Two", "t2", false)};
+    L::ServerListing waiting;
+    waiting.address = "b:2";
+    L::ServerListing failed;
+    failed.state = L::ServerListing::State::Failed;
+    failed.address = "c:3";
+    failed.failure.code = "rate-limited";
+    L::ServerListing empty;
+    empty.state = L::ServerListing::State::Ok;
+    empty.address = "d:4";
+    empty.serverName = "Quiet";
+    const std::vector<L::ServerListing> all = {ok, waiting, failed, empty};
+    const L::ListView view = L::MakeList(all);
+    Check(view.rows.size() == 2 && view.rows[0].token == "t1" && view.rows[0].serverName == "Friday" &&
+              view.rows[0].server == "a:1" && view.rows[0].seatsFree == 1 && view.rows[0].seatsTotal == 3,
+          "MakeList: one row per lobby");
+    Check(view.rows.size() == 2 && view.rows[0].joinable && !view.rows[1].joinable,
+          "MakeList: non-joinable kept with joinable false");
+    Check(view.lines.size() == 3, "MakeList: one line for each listing without rows");
+    if (view.lines.size() == 3) {
+        Check(view.lines[0].state == L::ListLine::State::Waiting && view.lines[0].title == "b:2",
+              "Waiting line titled by the address");
+        Check(view.lines[1].state == L::ListLine::State::Failed && view.lines[1].failure.code == "rate-limited",
+              "Failed line keeps the problem");
+        Check(view.lines[2].state == L::ListLine::State::Empty && view.lines[2].title == "Quiet",
+              "Empty line titled by the server name");
+    }
+    Check(L::FollowPick(all, "a:1", "t1", "One") == "t1", "FollowPick: same token kept");
+    Check(L::FollowPick(all, "a:1", "old", "Two") == "t2", "FollowPick: rotated token found by name");
+    Check(L::FollowPick(all, "z:9", "t1", "One").empty(), "FollowPick: other server is gone");
+    Check(L::FollowPick(all, "a:1", "old", "Missing").empty(), "FollowPick: gone gives empty");
+}
+
 int main(int argc, char** argv) {
     if (argc < 2) {
         std::printf("usage: lobby_test <fixtures-dir>\n");
@@ -318,6 +405,8 @@ int main(int argc, char** argv) {
     FetchRules();
     SmallThings();
     VersionRange();
+    SourcePlans();
+    ListRows();
     ZipManifests(argv[2]);
     std::printf(gFails == 0 ? "lobby_test: ok\n" : "lobby_test: %d failed\n", gFails);
     return gFails == 0 ? 0 : 1;
