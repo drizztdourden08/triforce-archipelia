@@ -18,6 +18,7 @@
 #include "../../gpu/vk/archipelia/lobby/lobby_files.h"
 #include "../../gpu/vk/archipelia/lobby/lobby_messages.h"
 #include "../../gpu/vk/archipelia/lobby/lobby_rows.h"
+#include "../../gpu/vk/archipelia/lobby/lobby_seat.h"
 #include "../../gpu/vk/archipelia/lobby/lobby_server_messages.h"
 #include "../../gpu/vk/archipelia/lobby/lobby_sources.h"
 #include "../../gpu/vk/archipelia/lobby/lobby_session.h"
@@ -394,6 +395,22 @@ static void ListRows() {
     Check(L::FollowPick(all, "a:1", "old", "Missing").empty(), "FollowPick: gone gives empty");
 }
 
+// The saved seat keeps a token-joined lobby's full join token, so a restart can rejoin it (a lobby picked from the list).
+static void SavedSeats(const std::filesystem::path& dir) {
+    const std::string file = (dir / "seats-test.json").string();
+    const std::string token(43, 'T'), key = "token:" + token.substr(0, 12);
+    L::Seat::SetFile(file);
+    L::Seat::Forget();
+    L::Seat::Save("member-token", "m1", "127.0.0.1:38290", key, token);
+    const L::Seat::SavedSeat seat = L::Seat::Current();
+    Check(seat.token == "member-token" && seat.address == "127.0.0.1:38290" && seat.code == key, "a token seat is saved");
+    Check(seat.joinToken == token && L::IsJoinToken(seat.joinToken), "the full join token is saved with a token seat");
+    Check(!L::NormalizeLobbyCode(seat.code), "a token seat's key is not a lobby code");
+    Check(!L::Seat::Matching("127.0.0.1:38290", key).token.empty(), "the token seat matches its address and key");
+    L::Seat::Forget();
+    Check(L::Seat::Current().token.empty(), "forgetting deletes the seat");
+}
+
 int main(int argc, char** argv) {
     if (argc < 2) {
         std::printf("usage: lobby_test <fixtures-dir>\n");
@@ -408,6 +425,7 @@ int main(int argc, char** argv) {
     SourcePlans();
     ListRows();
     ZipManifests(argv[2]);
+    SavedSeats(argv[2]);
     std::printf(gFails == 0 ? "lobby_test: ok\n" : "lobby_test: %d failed\n", gFails);
     return gFails == 0 ? 0 : 1;
 }

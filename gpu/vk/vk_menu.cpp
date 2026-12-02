@@ -10817,7 +10817,7 @@ void menu_tick() {
         else {
             const ap::Input in{press, false, false, active, moved, mx, my};
             changed |= ap::page_tick(in);
-            if (press[5] && !editing && !ap::page_back_taken()) page = 0, cur_tab = TAB_SYSTEM, changed = true;   // Archipelia: (Back: the System tab, unless the page stepped back)
+            if (press[5] && !editing && !ap::page_back_taken()) open_now = false, page = 0, changed = true;   // Archipelia: (Back closes the menu as a tab does, unless the page used it)
         }
         tick_sound_done = true;   // (the page sounds its own steps)
     } else if (open_now.load() && page == kRandoPage) {   // Archipelia: the Randomizer tab's page (rando_page.cpp does the page's own input)

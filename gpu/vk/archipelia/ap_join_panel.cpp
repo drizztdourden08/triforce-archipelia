@@ -11,7 +11,7 @@ const char* admission_text(const std::string& a) { return a == "open" ? "Open" :
 
 std::string seats_text(int free_seats, int total) { return std::to_string(free_seats) + " of " + std::to_string(total); }
 
-/// The lobby row the cursor is on, else the picked one; -1 for neither
+/// The lobby row the cursor is on, else the picked one, else the first listed; -1 when none is listed
 int shown_lobby(const State& s, const ApView& v) {
     if (s.sel >= 0 && s.sel < (int)s.rows.size()) {
         const int id = s.rows[(size_t)s.sel].id;
@@ -20,7 +20,7 @@ int shown_lobby(const State& s, const ApView& v) {
     const JoinDraft& d = join_draft();
     for (size_t i = 0; i < v.lobbies.size(); i++)
         if (!d.pick.token.empty() && v.lobbies[i].token == d.pick.token) return (int)i;
-    return -1;
+    return v.lobbies.empty() ? -1 : 0;   // (a settings row under the cursor: the first listed lobby)
 }
 
 void check_lines(State& s, const LobbyCheckView& c) {

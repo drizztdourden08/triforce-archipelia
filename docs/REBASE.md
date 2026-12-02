@@ -62,7 +62,8 @@ Conflicts happen only in the files listed above. Rule: **keep upstream's new cod
   tests that count tabs are updated to the new count. `vk_menu_i18n.cpp` and `vk_menu_keys.h`: our tab name is
   added for every language upstream has.
 - `gpu/vk/vk_menu.cpp` (Archipelia page's Back): the line `if (press[5] && !editing && !ap::page_back_taken())` after
-  `ap::page_tick(in)` in the `kArchipeliaPage` branch. If upstream moved that branch, keep the `page_back_taken()` test.
+  `ap::page_tick(in)` in the `kArchipeliaPage` branch. If upstream moved that branch, keep the `page_back_taken()` test and the
+  close (`open_now = false, page = 0`): Back on a page that did not use it closes the menu, as on the tabs.
 - `gpu/vk/vk_menu.cpp` (Archipelia page's backdrop): the line `if (page == kArchipeliaPage) ap::page_backdrop(...)` beside the
   `kRandoPage` one before `ui::column_bg`, and the `#include "archipelia/ap_layout.h"`. Without them the page draws on the
   menu's narrow column.
