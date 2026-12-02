@@ -3,7 +3,7 @@
     python -I scripts/windows/fetch_deps.py <dest> [part ...] [--cache DIR]
     python -I scripts/windows/fetch_deps.py --list
 
-No part names means every part. Each file lands in <dest> under its download name. A download is kept in the cache
+No part names means every downloadable part (the "git" parts are fetched by assemble_deps.py). Each file lands in <dest> under its download name. A download is kept in the cache
 (--cache, else $RUNNER_TEMP/triforce-win-deps, else the system temp folder) and used again while its size and hash
 match. Retries come from scripts/release_parts.get. A mismatch stops with an error; nothing is unpacked here.
 """
@@ -57,13 +57,17 @@ def main():
         return 0
     if not a.dest:
         ap.error("a destination folder is needed")
+    files = [n for n, p in pins.PARTS.items() if p["kind"] != "git"]
+    git = [n for n in a.parts if n in pins.PARTS and pins.PARTS[n]["kind"] == "git"]
+    if git:
+        sys.exit("%s: a git part, fetched by assemble_deps.py" % ", ".join(git))
     unknown = [n for n in a.parts if n not in pins.PARTS]
     if unknown:
         sys.exit("unknown part(s): %s (known: %s)" % (", ".join(unknown), ", ".join(pins.PARTS)))
     cache = a.cache or os.path.join(os.environ.get("RUNNER_TEMP") or tempfile.gettempdir(), "triforce-win-deps")
     os.makedirs(cache, exist_ok=True)
     os.makedirs(a.dest, exist_ok=True)
-    for name in a.parts or list(pins.PARTS):
+    for name in a.parts or files:
         out = os.path.join(a.dest, pins.PARTS[name]["url"].rsplit("/", 1)[-1])
         shutil.copyfile(cached(cache, name), out)
         print("%s -> %s" % (name, out))
