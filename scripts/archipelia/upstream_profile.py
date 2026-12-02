@@ -21,6 +21,9 @@ URL = ("https://git.triforceproject.com/triforce/downloads/releases/download/"
        "v0.9.1/Triforce-Tools-code.zip")
 SIZE = 17142905
 SHA256 = "ea066c2f0f7cc6aca6ce60063134656c4de170fceb8ba463e743997b8afb4479"
+# (dl.triforceproject.com sits behind Cloudflare, which refuses urllib's default "Python-urllib" agent with a 403;
+# the script names itself instead)
+USER_AGENT = "triforce-archipelia-ci (+https://github.com/drizztdourden08/triforce-archipelia)"
 
 PREFIX = "tools/work/"
 FILES = frozenset(PREFIX + n for n in (
@@ -53,7 +56,8 @@ def sha256_of(path):
 
 
 def download(dest):
-    with urllib.request.urlopen(URL, timeout=120) as r, open(dest, "wb") as f:
+    req = urllib.request.Request(URL, headers={"User-Agent": USER_AGENT})
+    with urllib.request.urlopen(req, timeout=120) as r, open(dest, "wb") as f:
         while True:
             block = r.read(1 << 20)
             if not block:
