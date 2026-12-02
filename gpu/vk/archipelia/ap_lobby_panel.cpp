@@ -22,9 +22,11 @@ void worlds(State& s, const RoomView& r) {
 
 void lobby_panel(State& s, const ApView& v) {
     const JoinDraft& d = join_draft();
-    const std::string server = detect_auto(s.st) ? d.pick.server : draft_address(d, s.st);
-    const std::string lobby = !d.pick.name.empty() ? d.pick.name : v.check.name;   // (the token is never shown)
     const RoomView& r = v.lobby_room;
+    std::string server = detect_auto(s.st) ? d.pick.server : draft_address(d, s.st);
+    if (server.empty()) server = v.seat_server;   // (after a restart the draft is empty: the seat knows)
+    std::string lobby = !d.pick.name.empty() ? d.pick.name : v.check.name;   // (the token is never shown)
+    if (lobby.empty()) lobby = !r.name.empty() ? r.name : v.seat_name;
     s.panel = Panel();
     s.panel.title = lobby;
     if (!server.empty()) pan(s, PanelLine::Fact, "Server", server);

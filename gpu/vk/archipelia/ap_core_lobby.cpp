@@ -49,7 +49,7 @@ void Core::pump_lobby() {
     lobby_->poll();
     LobbyReport r = lobby_->report();
     v_.lobbies = r.lobbies; v_.servers = r.servers; v_.scan_error = r.scan_error; v_.scanning = r.scanning;
-    v_.check = r.check; v_.saved_seat = r.saved_seat;
+    v_.check = r.check; v_.saved_seat = r.saved_seat; v_.seat_name = r.seat_name, v_.seat_server = r.seat_server;
     v_.lobby_room = r.room;
     if (!lobby_active_) return;
     if (r.error) { fail_join(lobby_error_text(*r.error)); lobby_->leave(); return; }

@@ -27,7 +27,7 @@ void seed_rows(State& s, const ApView& v) {
         say_stage(s, "The seed is built: restart to load it", "The game restarts and joins the room by itself.");
         add(s, Row::Button, "Restart now", "", SEED_RESTART);
         break;
-    case Stage::Connecting: say_stage(s, "Connecting to the room", "The game joins once a save is loaded."); break;
+    case Stage::Connecting: say_stage(s, v.room.empty() ? "Connecting to the room" : "Connected to the room", "The game joins once a save is loaded."); break;
     case Stage::Linking:
         say_stage(s, "This slot has been played before on this seed", "Keep the progress, or start fresh.");
         add(s, Row::Button, "Keep the progress", "", SEED_KEEP);

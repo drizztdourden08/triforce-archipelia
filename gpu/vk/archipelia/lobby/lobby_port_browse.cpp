@@ -52,6 +52,7 @@ std::string LobbyPortImpl::saved_seat() {
     if (seat.token.empty() || seat.address.empty()) {
         return std::string();
     }
+    seat_name_ = seat.name, seat_server_ = seat.address;
     if (L::NormalizeLobbyCode(seat.code)) {   // a lobby joined by its code
         return seat.address + "/" + seat.code;
     }

@@ -19,6 +19,7 @@ struct SavedSeat {
     std::string address;
     std::string code; // normalized, or "token:<12 characters>" for a lobby joined by its token
     std::string joinToken; // the full join token behind a "token:" code, so a restart can rejoin it; else empty
+    std::string name; // the lobby's name, so the panel after a restart reads as before it (empty in an old file)
 };
 
 // Where the seat file lives. Until it is called nothing is read or written (Matching finds no seat).
@@ -32,7 +33,8 @@ SavedSeat Current();
 
 // Writes the seat when it differs from what was last written (or read by Remember).
 void Save(const std::string& token, const std::string& memberId, const std::string& address,
-          const std::string& normalizedCode, const std::string& joinToken = std::string());
+          const std::string& normalizedCode, const std::string& joinToken = std::string(),
+          const std::string& name = std::string());
 
 // Tells Save what a started session already holds, so that it writes only on a change.
 void Remember(const std::string& token, const std::string& memberId);

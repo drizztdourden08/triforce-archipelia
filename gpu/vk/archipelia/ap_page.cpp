@@ -118,7 +118,7 @@ bool page_tick(const Input& in) {
     const int n = (int)s.rows.size();
     if (!n) return true;
     if (s.edit.on) return tick_edit(s, v, in, typed), true;
-    const int step_key = s.info.step * 2 + (int)s.st.mode;
+    const int step_key = s.info.step == 1 ? 1 : s.info.step * 2 + (int)s.st.mode;   // (the Connection step's Choice changes the mode: the cursor stays on the one chosen)
     if (step_key != s.shown_step) s.shown_step = step_key, s.sel = first_choice(s), s.first = 0;   // (a new step: the cursor at its top)
     if (s.sel < 0 || s.sel >= n || !selectable(s.rows[s.sel])) s.sel = first_choice(s);
     if (in.press[5] && back_pressed(s, v)) return s.back_taken = true, sound(2), true;

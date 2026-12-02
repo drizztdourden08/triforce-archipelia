@@ -9,6 +9,7 @@
 #include <random>
 
 namespace ap {
+namespace { std::string make_uuid(); }
 
 struct Client::Impl {
     ClientEvents& ev;
@@ -16,6 +17,9 @@ struct Client::Impl {
     std::unique_ptr<APClient> ap;
     std::string slot, password, hints_key;
     bool deathlink = false, drop = false, connected = false;
+    // an address without a scheme: wss:// first, and once ws:// when the secure attempt fails before the room answers (the Archipelago client's rule)
+    std::string bare;
+    bool opened = false, fell_back = false, fallback = false;
 
     Impl(ClientEvents& e, const std::filesystem::path& dir) : ev(e), store(make_data_package_store(dir)) {}
 
@@ -27,13 +31,20 @@ struct Client::Impl {
                 [this](int64_t l, int p) { return ap->get_location_name(l, ap->get_player_game(p)); }};
     }
 
+    /// Starts an attempt at `uri`; the client it replaces is destroyed here, never inside one of its handlers
+    void open(const std::string& uri) {
+        opened = false;
+        ap.reset(new APClient(make_uuid(), kGameName, uri, "", store.get()));
+        wire();
+    }
+
     void hints_changed(const nlohmann::json& v) { if (ap) ev.on_hints(parse_hints(v, names())); }
 
     void wire() {
         APClient* c = ap.get();
         c->set_room_info_handler([this] {
             log("room info received, joining slot " + slot);
-            connected = false;
+            opened = true, connected = false;
             ap->ConnectSlot(slot, password, kItemsHandling, tags());
         });
         // apclientpp hands the handler the Connected packet's slot_data itself; it keeps checked and missing locations
@@ -52,7 +63,12 @@ struct Client::Impl {
             log("slot " + slot + " refused: " + why);
             ev.on_refused({r.begin(), r.end()});
         });
-        c->set_socket_error_handler([this](const std::string& t) { connected = false; ev.on_socket_error(t); });
+        c->set_socket_error_handler([this](const std::string& t) {
+            connected = false;
+            if (fallback) return;   // (the plain attempt is queued: poll() starts it)
+            if (!bare.empty() && !fell_back && !opened) { fell_back = fallback = true; log("secure attempt failed (" + t + "), trying ws://"); return; }
+            ev.on_socket_error(t);
+        });
         c->set_socket_disconnected_handler([this] { connected = false; ev.on_disconnected(); });
         c->set_items_received_handler([this](const std::list<APClient::NetworkItem>& list) {
             std::vector<ReceivedItem> v;
@@ -96,8 +112,9 @@ void Client::connect(const std::string& uri, const std::string& slot, const std:
     impl_->slot = slot; impl_->password = password; impl_->deathlink = deathlink; impl_->drop = false;
     log("connect: " + uri + " as slot " + slot);
     try {
-        impl_->ap.reset(new APClient(make_uuid(), kGameName, uri, "", impl_->store.get()));
-        impl_->wire();
+        impl_->bare = uri.find("://") == std::string::npos && !uri.empty() ? uri : "";
+        impl_->opened = impl_->fell_back = impl_->fallback = false;
+        impl_->open(impl_->bare.empty() ? uri : "wss://" + uri);   // (an explicit scheme is used as given)
     } catch (const std::exception& e) {
         impl_->ap.reset();
         impl_->ev.on_socket_error(e.what());
@@ -108,6 +125,11 @@ void Client::disconnect() { impl_->drop = true; }   // the client is destroyed a
 
 void Client::poll() {
     if (impl_->ap && !impl_->drop) impl_->ap->poll();
+    if (impl_->fallback && !impl_->drop) {
+        impl_->fallback = false;
+        try { impl_->open("ws://" + impl_->bare); }
+        catch (const std::exception& e) { impl_->ap.reset(); impl_->ev.on_socket_error(e.what()); }
+    }
     if (impl_->drop) { impl_->ap.reset(); impl_->connected = false; impl_->drop = false; }
 }
 

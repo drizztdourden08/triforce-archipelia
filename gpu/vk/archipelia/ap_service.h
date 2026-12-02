@@ -27,6 +27,7 @@ struct LobbyTarget { std::string address, code, token, label, seat; };   // code
 struct RoomSlot { std::string name, game, state, reason; };   // one of our slots in the lobby (state: uploading, checking, waiting, ok, refused...)
 struct RoomView {                 // the lobby we are in, from lobby.state (tab-design.md 5.5); empty before the first one
     std::string phase, admission; bool ready = false;   // phase: the lobby's (open, generating...); admission: ours (pending, approved, refused)
+    std::string name;                                   // the lobby's name (lobby.info)
     std::vector<RoomSlot> slots;                        // ours
     int others_approved = -1, others_pending = -1;      // the other members (-1: the server did not say)
 };
@@ -45,7 +46,7 @@ struct ApView {
     std::vector<std::string> patches;                           // Server mode .apootrr names
     std::string build_log; bool approval_needed = false;
     std::vector<ServerLine> servers; std::string scan_error; bool scanning = false;
-    LobbyCheckView check; RoomView lobby_room; bool saved_seat = false; bool in_lobby = false; bool join_failed = false;
+    LobbyCheckView check; RoomView lobby_room; bool saved_seat = false; std::string seat_name, seat_server; bool in_lobby = false; bool join_failed = false;
     bool loaded = false;                                        // Core::init ran: settings.ini is read, settings() is true
 };
 bool available(const std::string& game_folder);   // false without websockets or when no pinned OOTRR is found (ap_ootrr.h: env ARCHIPELIA_OOTRR_EXE, else <game>/randomizer/ootrr)
