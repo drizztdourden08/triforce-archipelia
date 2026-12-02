@@ -83,6 +83,8 @@ Every push to `main` or `next` runs the [Release workflow](../.github/workflows/
 5. tags the release commit. The tag starts the Linux AppImage and Windows builder workflows: the first to finish makes
    the GitHub release, and each attaches its files (the AppImage; `HookshotBuilder.exe`, the setup, and
    `hookshot-setup.txt`, with the new parts in the `builder-parts` release). `scripts/release_upload.sh` is shared by both.
+   Each publishes only when its repository variable is `true` (`CI_RELEASE_LINUX`, `CI_RELEASE_WINDOWS`); this fork's
+   settings and why are in [release-ci.md](archipelia/release-ci.md).
 
 A merge with no releasable commit (only docs, chores, and so on) makes no release. A release is never edited by hand,
 never re-tagged and never deleted. Require the *Game-free source regressions* workflow on `main` and `next` (branch
@@ -105,7 +107,8 @@ git push origin v0.1.0
 ```
 
 The Release workflow does nothing while no version tag exists, so the merge cannot release `1.0.0` first. The pushed
-tag starts the Linux AppImage workflow, which creates the `0.1.0` GitHub release with the AppImage attached; create the
+tag starts the Linux AppImage workflow, which (with `CI_RELEASE_LINUX` set to `true`) creates the `0.1.0` GitHub release
+with the AppImage attached; create the
 release by hand if you do not want to wait for it. The `0.1.0` entry in `changelog.txt` is written for that tag. After
 it, do not tag by hand.
 
