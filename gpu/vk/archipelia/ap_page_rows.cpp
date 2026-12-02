@@ -18,26 +18,19 @@ void lobby_step_rows(State& s, const ApView& v) {
 }
 
 void server_step_rows(State& s, const ApView& v) {
-    if (s.info.step == 2) connect_rows(s, v);
+    if (s.info.step == 3) connect_rows(s, v);
     else if (v.stage == Stage::Playing) play_rows(s, v);
     else seed_rows(s, v);
-}
-
-void top_row(State& s) {
-    Row r;
-    r.kind = Row::Cycle, r.place = Row::Top, r.id = OPT_MODE, r.dim = s.info.in_session;
-    r.label = "Connection", r.value = s.st.mode == Mode::Lobby ? "Archipelia lobby" : "Archipelago server";
-    s.rows.insert(s.rows.begin(), r);
 }
 }
 
 void rows_for(State& s, const ApView& v) {
-    s.rows.clear(), s.side.clear(), s.side_title.clear();
+    s.rows.clear(), s.panel = Panel{};
     const bool lobby = s.st.mode == Mode::Lobby;
-    if (s.info.step == 1) options_rows(s, v);
-    else if (!s.info.in_session && s.info.step == 2) lobby ? join_rows(s, v) : connect_rows(s, v);
+    if (s.info.step == 1) connection_rows(s, v);
+    else if (s.info.step == 2) options_rows(s, v);
+    else if (!s.info.in_session && s.info.step == 3) lobby ? join_rows(s, v) : connect_rows(s, v);
     else lobby ? lobby_step_rows(s, v) : server_step_rows(s, v);
-    top_row(s);
     action_rows(s, v);
 }
 
@@ -50,6 +43,7 @@ void act(State& s, const ApView& v, int id, int dir) {
     case 5: lobby_act(s, v, id, dir); break;
     case 6: action_act(s, v, id, dir); break;
     case 7: connect_act(s, v, id, dir); break;
+    case 8: connection_act(s, v, id, dir); break;
     default: break;
     }
 }

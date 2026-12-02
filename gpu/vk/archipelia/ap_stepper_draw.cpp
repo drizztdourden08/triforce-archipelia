@@ -24,7 +24,7 @@ void stepper_draw(ui::Ctx& c, State& s, float x0, float x1, float y0) {
 
 int stepper_hit(const State& s, float mx, float my) {
     if (s.info.in_session) return 0;
-    for (int i = 0; i < 2 && i < (int)s.step_rects.size(); i++) {
+    for (int i = 0; i < 3 && i < (int)s.step_rects.size(); i++) {
         const ImVec4& r = s.step_rects[i];
         if (mx >= r.x && mx <= r.z && my >= r.y && my <= r.w) return i + 1;
     }
