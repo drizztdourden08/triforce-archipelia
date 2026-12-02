@@ -48,6 +48,31 @@ updates its own column and reads the other's.
       Landed in Archipelia 18b4539e: `ARCHIPELIA_OFFLINE=1` gates feeds, registry, TUF, IP lookup and host tools;
       `ARCHIPELIA_HOST_TOOLS_DIR=<folder of the OOTRR archives>` seeds them (same size and SHA-256 check). Our offline run e2e11 (2026-12-02) passed: no outbound connection, seeded host tool, generation, title build, rejoin, spoiler match
 
+## For a signed multiworld on the released app (asked by the Archipelia lead 2026-12-02, P-29)
+
+Goal: two or more Triforce clients, signed, in one lobby on a released Archipelia app, playing to the end. Every run so
+far (e2e8 to e2e12) had **one** client (slot `Link`), a server built from the Archipelia checkout, and plain ws.
+
+Archipelia's side:
+
+1. Release the app with a18596cc, 18b4539e, 5fa87e76 and 185bc7a9 (D-203 / I-183).
+2. The host's UI for an unlisted world (D-203 / I-183).
+3. Log host-tool steps: fetch, size and SHA-256 check, unpack, seeded from `ARCHIPELIA_HOST_TOOLS_DIR`. e2e10 to e2e12
+   (N1) found no log line; only the files proved it happened.
+4. The host-tool **download** from our mirror has not run end to end since the mirror went up (e2e9 got a 404 before
+   it; e2e10 to e2e12 seeded the tool). Please run it once on the release build against `hostTools` (both assets exist
+   on `ootrr-0.9.0-nightly.20261130.35`).
+5. Two OOTRR members, each with its own custom settings string: confirm the host runs `ootrr.exe` once per slot, each in
+   its own work folder, and that two runs at once do not share files.
+6. TLS: our runs used `ARCHIPELIA_TLS_SELF_SIGNED=0`. Tell us what the released app serves by default (wss with a
+   self-signed certificate?) and how a client is meant to trust it. The game tries wss and then falls back to ws.
+
+Our side:
+
+- A hidden two-client run: two test folders, signed v0.1.4 apworld, one lobby, an item sent from one game to the other
+  and a check sent back (e2e13; then again on Archipelia's release build).
+- B3: the spoiler header says "Preset: Default" when the settings are custom (cosmetic, the apworld's).
+
 ## Hidden test recipe (works today, unsigned)
 
 The lobby server runs headless from the Archipelia checkout with its own user-data folder:
