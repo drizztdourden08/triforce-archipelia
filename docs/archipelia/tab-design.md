@@ -528,3 +528,90 @@ Merge order: B, A, C, D (A uses B's headers; D and C meet at `ap_screens.h`). Th
 UI build): the build, `tests/test_archipelia_lobby.py`, `tests/test_archipelia_client.py`. Then a hidden launch to the
 tab with the `HOS_OPT_AP_OPEN` hook and a local Archipelia server in network mode `off` (Local) and `lan` (LAN) to see
 both lists fill without typing, before the owner's visible test.
+
+## 5. Redesign (owner, 2026-12-02)
+
+The owner's verdict on the first build: "ugly, everything is all over the place". What was wrong, seen on the hidden
+screenshots (`X:/triforce-build/runs/i61-tab/`):
+
+- The page drew on the menu's narrow default column: the right box and the action buttons sat on the bare game picture.
+- The connection type was a row above everything, changeable from every step.
+- The lobby list and its facts were lines of text in the same stack as the settings; the lobby's details had no place.
+- Steps 3 to 5 were lines of plain text, some twice ("Joining", "Joining the lobby...").
+- An empty list did not say why (the owner's Archipelia had a lobby open but its lobby server was not running).
+
+He asked: the UI fine at every step; the lobby shown in a panel at the right; the connection type is step 1 and is not
+changed after.
+
+### 5.1 Steps
+
+| Mode | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|
+| Lobby | Connection | Options | Join lobby | Host approval | Ready | Playing |
+| Server | Connection | Options | Connect | Playing | | |
+
+`Pre` is `Connection`, `Options`, `Join` (`ap_steps.h`). Before a session, Back walks 3 → 2 → 1 and the stepper's lines 1
+to 3 are clickable; at step 1 Back leaves the tab. In a session the stepper is not clickable, Back closes the menu (the
+session stays), and the connection type cannot change: only Leave lobby / Disconnect end the session and return to step 3.
+The step's title over the content: "Connection", "Options", "Join a lobby" / "Connect to a server", "Waiting for the host",
+"Getting ready", "Playing".
+
+### 5.2 Layout
+
+One set of bounds for both of our pages, `ap_layout.h` (`ap::page_bounds`, what `rando::bounds` is today, moved and shared;
+`rando_layout.*` keeps only what is the Randomizer's). The menu's dark backdrop spans those bounds for the Archipelia page
+too (`vk_menu.cpp:7517`, the `kArchipeliaPage` case beside `kRandoPage`). Inside it, left to right:
+
+- the stepper, the Randomizer's sidebar column (20 %);
+- the content column: the step's title (gold, as the Randomizer's section header), then the rows in a box;
+- the panel at the right (about 40 % of what is left after the stepper), its own box, the full height of the content box;
+- the action line under both boxes, inside the backdrop: the status text at the left (only a problem or what the step
+  still needs, never the stage's name again), the buttons at the right, all the same plate (`ui::button`), the same
+  width, Back always the leftmost of them.
+
+Rows are the Randomizer's size (`lu 112`, its gap). A `Heading` row is a gold caption, not selectable. A `Choice` row is
+two rows tall: its label large, its value a line of description in soft ink, a gold mark at its left when `on`. A
+`Button` with a value draws the label at the left and the value at the right (6a1983a).
+
+### 5.3 The panel
+
+`State::panel`: a title and `PanelLine`s (`ap_screens.h`). `Heading`: gold caption. `Fact`: label in soft ink at the left,
+value at the right (the panel's facts align on one column). `Text`: a wrapped paragraph. `Item`: one entry of a list in a
+thin plate, label left, value right, the value coloured by `tone` (Good green, Wait gold, Bad red). `Log`: one console
+line, small; with `panel.log` the newest stay in view. The panel never scrolls the content column.
+
+### 5.4 Each step
+
+1. **Connection.** Two `Choice` rows: "Archipelia lobby" ("Join a lobby on this computer, your network or the internet.
+   The host builds the seed.") and "Archipelago server" ("Connect to a running Archipelago room with a seed you were
+   given."). The panel explains the one under the cursor, in two or three short paragraphs. Action: `Next`.
+2. **Options.** The Randomizer line, Open Randomizer tab, DeathLink, Connect after the restart. Panel: the Randomizer
+   settings in facts (preset, string state) and OOTRR's refusal when there is one. Actions: `Back`, `Next`.
+3. **Join lobby.** Rows: Lobby on, Detection, Name, then a `Heading` "Lobbies" and one `Button` per lobby (name; value
+   "2/4 free"), then Refresh (value "scanning" while it scans); Manual: the address and code fields. The seat row under
+   the list when the lobby has named seats. Panel: the lobby under the cursor, else the one picked: title its name, facts
+   Server, Archipelago, Seats free, Joining (open / host approval), Saved seat. With no lobby: the panel says why in a
+   `Text`, per source: Local "No Archipelia server answers on this computer (port 38290). Open Archipelia: its lobby
+   server must be running (Archipelia > Servers).", a refused or failed server line as its own `Item` (Bad), LAN "No
+   Archipelia server heard on this network yet..." with the Windows firewall sentence. The content column shows one soft
+   line "No lobby found" in place of the list. Actions: `Back`, `Join lobby`.
+4. **Host approval** / 5. **Getting ready** / 6. **Playing** (lobby). Content: the stage as a sentence in large ink
+   ("Waiting for the host to approve you", "The host is checking the world", "Ready: the game starts when everyone is",
+   "Building the seed", "The seed is built: restart to load it", ...), one short line under it saying what happens next,
+   then the stage's buttons (Restart now; Keep the progress / Start fresh; at Playing the checks count, Pause, DeathLink,
+   Say, Skip). Panel: title the lobby's name; facts Server, Name, Room (once known); `Heading` "Your worlds" and one
+   `Item` per slot of ours (name and game; value its state, toned); "Other players: 2 approved, 1 waiting" when the
+   server says it; while building, the build log (`panel.log`); at Playing, the hints and the console (`panel.log`).
+   Actions: `Cancel` while joining, else `Leave lobby` (red).
+   Server mode 3 **Connect** and 4 **Playing**: the fields in the content; panel: the patch's facts, then the build log;
+   at Playing as the lobby's.
+
+`ApView::lobby_room` (`RoomView`) carries our slots, our admission, ready, the lobby's phase and the others' counts from
+`lobby.state`.
+
+### 5.5 Proof before the owner sees it
+
+The launcher takes a hidden screenshot of every step of both modes, in this order, against a local Archipelia server
+(lobby with host approval, approved through the admin API, the seed built, the game restarted into Playing): Lobby 1, 2, 3
+(empty with no server; listed, Local; listed, LAN), 4 (waiting for approval), 5 (building), 6 (playing); Server 1, 2, 3, 4.
+The lead looks at every picture before the owner gets the build.

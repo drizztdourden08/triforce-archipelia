@@ -9,20 +9,32 @@
 #include "ap_text.h"
 namespace ap {
 /// The rows' ids: the hundreds say which screen's they are (1 Options, 2 Join lobby, 3 seed, 4 Playing, 5 lobby session,
-/// 6 the action line, 7 server Connect); 2xx and 5xx are ap_lobby_ids.h's
+/// 6 the action line, 7 server Connect, 8 Connection); 2xx and 5xx are ap_lobby_ids.h's
 enum Id {
-    OPT_MODE = 100, OPT_RANDO, OPT_DEATHLINK, OPT_AUTO,
+    OPT_RANDO = 100, OPT_DEATHLINK, OPT_AUTO,
     SEED_RESTART = 300, SEED_KEEP, SEED_FRESH,
     PLAY_PAUSE = 400, PLAY_DEATHLINK, PLAY_SAY, PLAY_SKIP,
     ACT_NEXT = 600, ACT_BACK, ACT_JOIN, ACT_CONNECT, ACT_CANCEL, ACT_LEAVE, ACT_DISCONNECT,
-    CON_SERVER = 700, CON_SLOT, CON_PASSWORD, CON_PATCH, CON_BUILD
+    CON_SERVER = 700, CON_SLOT, CON_PASSWORD, CON_PATCH, CON_BUILD,
+    CONN_LOBBY = 800, CONN_SERVER
+};
+/// One line of the detail panel at the right (tab-design.md 5.3)
+struct PanelLine {
+    enum Kind { Heading, Fact, Text, Item, Log } kind = Text;
+    std::string label, value;   // Fact: "Server" / "localhost:38290"; Item: a list entry, label left, value right;
+                                // Heading, Text (wrapped paragraph), Log (one console line, newest last): label only
+    enum Tone { Normal, Good, Wait, Bad } tone = Normal;   // the value's (Item, Fact) or the text's colour
+};
+struct Panel {
+    std::string title;               // drawn large at the panel's top; empty: no panel title
+    std::vector<PanelLine> lines;
+    bool log = false;                // the lines are a console: the newest kept in view (the oldest scroll off the top)
 };
 struct State {
-    std::vector<Row> rows;           // Top row(s), the screen's rows, then the Action rows
+    std::vector<Row> rows;           // the screen's rows (List), then the Action rows
     std::vector<ImVec4> rects;       // where each row was drawn (x0 y0 x1 y1, pixels; zero when off the screen): for the mouse
     std::vector<ImVec4> step_rects;  // the stepper's lines, in step order
-    std::vector<std::string> side;   // the pane at the right: console, hints, the build's log (oldest first)
-    std::string side_title;
+    Panel panel;                     // the detail panel at the right: the lobby, the room, the console, the build's log
     int sel = 0, first = 0, shown_step = 0;   // first: the first List row drawn
     Edit edit;                       // the field being typed into (edit.on)
     Kbd kbd;
@@ -31,7 +43,7 @@ struct State {
     int patch = 0, preset = 0;       // (the choices stepped through)
     bool loading = true;             // the service has not read settings.ini yet: no rows, nothing to edit or save
     std::string failed_note;         // (a line of our own: no patch chosen ...)
-    Pre pre_join = Pre::Options;     // the step shown while no session runs
+    Pre pre_join = Pre::Connection;  // the step shown while no session runs
     StepInfo info;                   // the step now
     bool back_taken = false;         // this tick's Back was used by the page: the menu must not leave
     bool prev_failed = false, browsing = false;
@@ -44,6 +56,8 @@ void sound(int which);                                   // 0 move, 1 accept, 2 
 bool page_started();                                     // the service was started by the page
 void begin_edit(State& s, int id, const std::string& now, bool secret);
 void add(State& s, Row::Kind kind, const std::string& label, const std::string& value, int id, bool on = false, bool dim = false);
+void pan(State& s, PanelLine::Kind kind, const std::string& label, const std::string& value = "",
+         PanelLine::Tone tone = PanelLine::Normal);   // a line appended to s.panel
 void save_settings(State& s);
 void rows_for(State& s, const ApView& v);               // the rows of the step the view is on (ap_page_rows.cpp)
 void act(State& s, const ApView& v, int id, int dir);   // what a row does, by its hundreds
@@ -54,14 +68,16 @@ void action_rows(State& s, const ApView& v);
 void action_act(State& s, const ApView& v, int id, int dir);
 bool back_pressed(State& s, const ApView& v);           // Back (key or button): true when the page used it
 
-/// Each screen: its rows (and the side pane) for the view, appended to s.rows; what a row does (dir: -1 Left, 0 confirm, 1 Right);
+/// Each screen: its rows (and the panel) for the view, appended to s.rows; what a row does (dir: -1 Left, 0 confirm, 1 Right);
 /// what a typed text does
-void options_rows(State& s, const ApView& v);           // step 1
+void connection_rows(State& s, const ApView& v);        // step 1: Archipelia lobby or Archipelago server (ap_screen_mode.cpp)
+void connection_act(State& s, const ApView& v, int id, int dir);
+void options_rows(State& s, const ApView& v);           // step 2
 void options_act(State& s, const ApView& v, int id, int dir);
-void connect_rows(State& s, const ApView& v);           // server step 2
+void connect_rows(State& s, const ApView& v);           // server step 3
 void connect_act(State& s, const ApView& v, int id, int dir);
 void connect_done(State& s, const ApView& v);
-void side_build(State& s, const ApView& v);             // the build's log into the side pane
+void panel_build(State& s, const ApView& v);            // the build's log into the panel (a console)
 void seed_rows(State& s, const ApView& v);           // the seed's sub-stage rows (Restart, Linking) and the build log
 void seed_act(State& s, const ApView& v, int id, int dir);
 void play_rows(State& s, const ApView& v);
@@ -69,11 +85,11 @@ void play_act(State& s, const ApView& v, int id, int dir);
 void play_done(State& s, const ApView& v);
 
 /// The lobby's screens (ap_screen_join.cpp, ap_screen_lobby.cpp)
-void join_rows(State& s, const ApView& v);                 // step 2, lobby
+void join_rows(State& s, const ApView& v);                 // step 3, lobby
 void join_act(State& s, const ApView& v, int id, int dir);
 void join_done(State& s, const ApView& v);
 bool join_ready(const State& s, const ApView& v, std::string& missing);   // Join lobby enabled; else one sentence
 void join_go(State& s, const ApView& v);                    // the Join lobby action
-void lobby_rows(State& s, const ApView& v, int step);       // steps 3-5 content
+void lobby_rows(State& s, const ApView& v, int step);       // steps 4-6 content
 void lobby_act(State& s, const ApView& v, int id, int dir);
 }

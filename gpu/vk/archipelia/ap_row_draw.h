@@ -4,10 +4,12 @@
 #include "ap_page.h"
 #include "ap_text.h"
 namespace ap {
-/// A row of a list: a line of text, a button, a field typed into, a switch, or a value stepped with Left and Right
+/// A row of a list: a line of text, a button, a field typed into, a switch, or a value stepped with Left and Right; a Choice is a
+/// tall card (label large, value a line of description under it, `on` when it is the one chosen); a Heading names the rows under it
+/// (not selectable)
 struct Row {
-    enum Kind { Info, Button, Field, Toggle, Cycle } kind = Info;
-    enum Place { List, Top, Action } place = List;   // where the Archipelia page puts it (the Randomizer page keeps List)
+    enum Kind { Info, Button, Field, Toggle, Cycle, Choice, Heading } kind = Info;
+    enum Place { List, Action } place = List;   // where the Archipelia page puts it (the Randomizer page keeps List)
     std::string label, value;
     bool on = false;   // (Toggle: its state)
     bool dim = false;  // (a button that does nothing now; a setting held at a value)
