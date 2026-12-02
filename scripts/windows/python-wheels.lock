@@ -1,0 +1,25 @@
+# Hash-locked wheels for the tools' Python (CPython 3.14, win_amd64): requirements.txt plus nx2/prompt_requirements.txt,
+# every dependency resolved (none beyond these ten). Install with:
+#   pip install --target <site-packages> --platform win_amd64 --python-version 3.14 --implementation cp
+#       --only-binary :all: --require-hashes --no-deps -r scripts/windows/python-wheels.lock
+# Re-lock when either requirements file changes. The comment after each hash names the wheel file it covers.
+archspec==0.2.7 \
+    --hash=sha256:b6d97c2d840d8538d3f63b70c7c45ace2d26b3d9591d7c93d5fb33e50b1bc592  # archspec-0.2.7-py3-none-any.whl
+astc-encoder-py==0.1.12 \
+    --hash=sha256:a45d375fc6b0ff2cd3d772aab3eef19a6b7f3e067306e11fab37820ea9576121  # astc_encoder_py-0.1.12-cp37-abi3-win_amd64.whl
+capstone==5.0.9 \
+    --hash=sha256:732cedbbb56d42e723f14d7af6387f1454194a820b4b96b56d1e53f865ef85d0  # capstone-5.0.9-py3-none-win_amd64.whl
+fonttools==4.68.0 \
+    --hash=sha256:1782f2cf952eb262c4126b1f57b5f0e027e71bf2b632350a033dec526f448428  # fonttools-4.68.0-cp314-cp314-win_amd64.whl
+lz4==4.4.5 \
+    --hash=sha256:92159782a4502858a21e0079d77cdcaade23e8a5d252ddf46b0652604300d7be  # lz4-4.4.5-cp314-cp314-win_amd64.whl
+numpy==2.5.4 \
+    --hash=sha256:2ca144f15135b6212a5c47b1e2aeca6e412f102f95a2d5d88d8aec77eb255de3  # numpy-2.5.4-cp314-cp314-win_amd64.whl
+pillow==13.0.0 \
+    --hash=sha256:f7cbb7a64e7ec664775195e4f81923bc8a93d9451b963f844e59118f63147a7a  # pillow-13.0.0-cp314-cp314-win_amd64.whl
+texture2ddecoder==1.0.6 \
+    --hash=sha256:1bad8209d9dfbfc7daf13ea2e545236ea2bbc1e423b2992b6e7563909975a47b  # texture2ddecoder-1.0.6-cp311-abi3-win_amd64.whl
+unicorn==2.1.4 \
+    --hash=sha256:d7107500c64ce5c168fbff6bef9485b5db1350050036f4cea568650cf8bdbdf5  # unicorn-2.1.4-cp37-abi3-win_amd64.whl
+zstandard==0.25.0 \
+    --hash=sha256:c19bcdd826e95671065f8692b5a4aa95c52dc7a02a4c5a0cac46deb879a017a2  # zstandard-0.25.0-cp314-cp314-win_amd64.whl
