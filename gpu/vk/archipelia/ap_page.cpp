@@ -12,20 +12,21 @@ std::atomic<bool> g_text{false};   // (a field is being typed into: the host sen
 bool g_started = false;
 bool g_take_settings = false;      // (page_open: st is taken from the service once it has loaded them)
 
+/// A row the cursor can rest on: not a line of text, not a heading
+bool selectable(const Row& r) { return r.kind != Row::Info && r.kind != Row::Heading; }
+
 /// The next row a choice can rest on (not a line of text) from `from` in dir, wrapping; `from` when there is none
 int next(const State& s, int from, int dir) {
     const int n = (int)s.rows.size();
     for (int i = 1; i <= n; i++) {
         const int at = ((from + dir * i) % n + n) % n;
-        if (s.rows[at].kind != Row::Info) return at;
+        if (selectable(s.rows[at])) return at;
     }
     return from;
 }
 
-/// The first row a step rests on: the first of its own rows, else the first row
+/// The first row a step rests on: the first selectable one
 int first_choice(const State& s) {
-    for (int i = 0; i < (int)s.rows.size(); i++)
-        if (s.rows[i].place != Row::Top && s.rows[i].kind != Row::Info) return i;
     return next(s, -1, 1);
 }
 
@@ -49,7 +50,7 @@ void follow_view(State& s, const ApView& v) {
     if (v.join_failed && !s.prev_failed) s.pre_join = Pre::Join;
     s.prev_failed = v.join_failed;
     s.info = step_of(s.st.mode, v, s.pre_join);
-    const bool want = s.st.mode == Mode::Lobby && s.info.step == 2 && !s.info.in_session;
+    const bool want = s.st.mode == Mode::Lobby && s.info.step == 3 && !s.info.in_session;
     if (want != s.browsing) s.browsing = want, browse(want);
 }
 
@@ -58,7 +59,7 @@ bool step_value(State& s, const ApView& v, int dir) {
     const Row& r = s.rows[s.sel];
     if (r.place == Row::Action) {
         const int to = s.sel + dir;
-        if (to >= 0 && to < (int)s.rows.size() && s.rows[to].place == Row::Action && s.rows[to].kind != Row::Info) s.sel = to, sound(0);
+        if (to >= 0 && to < (int)s.rows.size() && s.rows[to].place == Row::Action && selectable(s.rows[to])) s.sel = to, sound(0);
         return true;
     }
     if (r.kind != Row::Cycle && r.kind != Row::Toggle) return false;
@@ -109,7 +110,7 @@ bool page_tick(const Input& in) {
     if (!g_host || !g_started) return false;
     const ApView v = view();
     s.loading = !v.loaded;
-    if (s.loading) return s.rows.clear(), s.side.clear(), s.edit.on = false, true;   // Archipelia: nothing to show or save before settings.ini is read
+    if (s.loading) return s.rows.clear(), s.panel = Panel{}, s.edit.on = false, true;   // Archipelia: nothing to show or save before settings.ini is read
     if (g_take_settings) s.st = settings(), g_take_settings = false;
     const std::string typed = g_host->take_typed ? g_host->take_typed() : std::string();
     follow_view(s, v);
@@ -119,17 +120,17 @@ bool page_tick(const Input& in) {
     if (s.edit.on) return tick_edit(s, v, in, typed), true;
     const int step_key = s.info.step * 2 + (int)s.st.mode;
     if (step_key != s.shown_step) s.shown_step = step_key, s.sel = first_choice(s), s.first = 0;   // (a new step: the cursor at its top)
-    if (s.sel < 0 || s.sel >= n || s.rows[s.sel].kind == Row::Info) s.sel = first_choice(s);
+    if (s.sel < 0 || s.sel >= n || !selectable(s.rows[s.sel])) s.sel = first_choice(s);
     if (in.press[5] && back_pressed(s, v)) return s.back_taken = true, sound(2), true;
-    if (in.mouse && in.press[7]) {   // (a click on the stepper's step 1 or 2, before a join)
+    if (in.mouse && in.press[7]) {   // (a click on the stepper's step 1 to 3, before a session)
         const int hit = stepper_hit(s, (float)in.mx, (float)in.my);
-        if (hit) return s.pre_join = hit == 1 ? Pre::Options : Pre::Join, sound(1), true;
+        if (hit) return s.pre_join = (Pre)hit, sound(1), true;
     }
     int under = -1;
     if (in.mouse)   // (the row under the pointer is chosen as it moves or clicks)
         for (int i = 0; i < n && i < (int)s.rects.size(); i++) {
             const ImVec4& r = s.rects[i];
-            if (s.rows[i].kind != Row::Info && in.mx >= r.x && in.mx <= r.z && in.my >= r.y && in.my <= r.w) under = i;
+            if (selectable(s.rows[i]) && in.mx >= r.x && in.mx <= r.z && in.my >= r.y && in.my <= r.w) under = i;
         }
     if (under >= 0 && under != s.sel) s.sel = under, sound(0);
     if (in.press[1] || in.press[2]) s.sel = next(s, s.sel, in.press[2] ? 1 : -1), sound(0);
