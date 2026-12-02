@@ -1,4 +1,4 @@
-// Archipelia: the Join lobby step (2): Lobby on, Detection, Name, the Auto list or the Manual fields, the lobby line, the seat
+// Archipelia: the Join lobby step (3): Lobby on, Detection, Name, the Auto list or the Manual fields, the seat; the panel is ap_join_panel.cpp
 #include "ap_join_draft.h"
 #include "ap_lobby_ids.h"
 #include "ap_screens.h"
@@ -9,20 +9,6 @@ const char* where_text(LobbyWhere w) { return w == LobbyWhere::Local ? "Local" :
 
 int step_of_enum(int now, int dir, int count) { return (now + (dir ? dir : 1) + count) % count; }
 
-std::string check_line(const LobbyCheckView& c) {
-    std::string t = c.name.empty() ? "Lobby" : c.name;
-    if (!c.engine_ap.empty()) t += ", AP " + c.engine_ap;
-    t += ", " + std::to_string(c.seats_free) + " of " + std::to_string(c.seats_total) + " seats free, ";
-    return t + (c.admission == "open" ? "open" : "host approval");
-}
-
-void lobby_line(State& s, const ApView& v) {
-    const LobbyCheckView& c = v.check;
-    if (c.state == LobbyCheckView::State::Checking) add(s, Row::Info, "Checking the lobby...", "", 0);
-    else if (c.state == LobbyCheckView::State::Ok) add(s, Row::Info, check_line(c), "", 0);
-    else if (c.state == LobbyCheckView::State::Failed) add(s, Row::Info, "Lobby: " + c.error, "", 0);
-}
-
 void seat_rows(State& s, const ApView& v) {
     JoinDraft& d = join_draft();
     if (v.check.state == LobbyCheckView::State::Ok && !v.check.free_seats.empty()) {
@@ -31,25 +17,11 @@ void seat_rows(State& s, const ApView& v) {
         if (!known) d.seat.clear();
         add(s, Row::Cycle, "Seat", d.seat.empty() ? "Any free seat" : d.seat, JL_SEAT);
     }
-    if (v.saved_seat) {
-        add(s, Row::Info, "A seat is saved for this lobby", "", 0);
-        add(s, Row::Button, "Forget saved seat", "", JL_FORGET);
-    }
-}
-
-void side_pane(State& s, const ApView& v) {
-    const JoinDraft& d = join_draft();
-    if (!v.error.empty()) s.side_title = "Problem", s.side.push_back(v.error);
-    else if (!v.scan_error.empty()) s.side_title = "Network", s.side.push_back(v.scan_error);
-    else if (v.check.state == LobbyCheckView::State::Ok) {
-        s.side_title = d.pick.name.empty() ? "Lobby" : d.pick.name;
-        s.side.push_back(check_line(v.check));
-    }
+    if (v.saved_seat) add(s, Row::Button, "Forget saved seat", "", JL_FORGET);
 }
 }
 
 void join_rows(State& s, const ApView& v) {
-    s.rows.clear(), s.side.clear(), s.side_title.clear();
     JoinDraft& d = join_draft();
     draft_sync(d, s.st), draft_follow(d, v);
     const bool remote = s.st.lobby_where == LobbyWhere::Remote, aut = detect_auto(s.st);
@@ -58,9 +30,8 @@ void join_rows(State& s, const ApView& v) {
     add(s, Row::Field, "Name", s.st.slot, JL_NAME);
     if (aut) join_list_rows(s, v);
     else join_manual_rows(s);
-    lobby_line(s, v);
     seat_rows(s, v);
-    side_pane(s, v);
+    join_panel(s, v);
     draft_send(d, s.st);
 }
 

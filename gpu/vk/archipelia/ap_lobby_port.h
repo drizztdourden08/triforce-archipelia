@@ -23,6 +23,7 @@ struct LobbyReport {
     bool scanning = false;
     LobbyCheckView check;
     bool saved_seat = false;
+    RoomView room;                      // our slots, admission and the others' counts while joined (lobby.state)
 };
 
 struct LobbyStarted {                   // lobby.started for our seat, our .apootrr already fetched and verified

@@ -91,6 +91,7 @@ LobbyReport LobbyPortImpl::report() const {
         return r;
     }
     const L::LobbyView view = LM::State();
+    r.room = MapRoom(view);
     r.approval_needed = view.phase == L::LobbyPhase::Pending && view.admission == L::Admission::Pending;
     switch (view.phase) {
         case L::LobbyPhase::Idle:
