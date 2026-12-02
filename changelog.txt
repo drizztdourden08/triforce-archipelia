@@ -1,4 +1,9 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.1.3
+Date: 02. 12. 2026
+  Bugfixes:
+    - Ci: The upstream profile download names itself; Cloudflare refuses urllib's default agent (I-52).
+---------------------------------------------------------------------------------------------------
 Version: 0.1.2
 Date: 02. 12. 2026
   Bugfixes:
