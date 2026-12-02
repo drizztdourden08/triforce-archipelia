@@ -84,6 +84,8 @@ OOTRR fork (see `docs/phase0/ootrando-ootrr.md` section 5). Rules:
 - A changed pin changes the file name, size and SHA-256 together, and the `docs/archipelia` notes that name it.
 - The game's lift key (`nx2/oot_patches.py`) is not ours. If upstream changed it, a Kaeporalia update recompiles
   the translation once; say so in the log row.
+- Re-pin `scripts/archipelia/upstream_profile.py` (URL, size, SHA-256) to the new upstream release's
+  `Triforce-Tools-code.zip`.
 
 ## Re-verify
 
