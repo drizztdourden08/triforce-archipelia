@@ -64,7 +64,7 @@ void action_act(State& s, const ApView& v, int id, int) {
     case ACT_BACK: back_pressed(s, v); break;
     case ACT_JOIN: if (join_ready(s, v, missing)) join_go(s, v); break;
     case ACT_CONNECT: if (!s.st.server.empty()) connect(); break;
-    case ACT_CANCEL: if (lobby) leave(); else disconnect(); s.pre_join = Pre::Join; break;
+    case ACT_CANCEL: if (s.st.mode == Mode::Lobby) leave(); else disconnect(); s.pre_join = Pre::Join; break;
     case ACT_LEAVE: leave(), s.pre_join = Pre::Join; break;
     case ACT_DISCONNECT: disconnect(), s.pre_join = Pre::Join; break;
     default: break;
