@@ -11,6 +11,7 @@ updates its own column and reads the other's.
 | Client id in `hello` | `triforce-archipelia` with a Sigstore proof; `triforce-archipelia-unsigned` without one (`gpu/vk/archipelia/lobby/lobby_mode.cpp:19`) |
 | Game / module | `OOTRR` / `ootrr` (world 0.4.0, minimum Archipelago 0.6.7) |
 | Repo | `drizztdourden08/triforce-archipelia` (GitHub; `origin`) |
+| Archipelago version | A minimum, never a cap (owner, D-19): a host picks the newest build at or below its engine and refuses only below `minimumAp` or above a declared `maximumAp`. Archipelia ff477196 (I-187); our game declares the lobby's engine version (1859bd9, I-57) |
 | Release assets, like SoH's | `ootrr.apworld`, `ootrr.apworld.json` (builds manifest: minimum Archipelago 0.6.7, builds for 0.6.7 and 0.6.8, the versions it was tested on), `ootrr-ap0.6.7.apworld` and `ootrr-ap0.6.8.apworld` with their `.sigstore.json` bundles, `ootrr.apworld.sigstore.json`, `archipelia.json` + `archipelia.json.sigstore.json`, thumbnail, description |
 | Attestation | `actions/attest-build-provenance`, workflow `.github/workflows/release.yml`, ref `refs/tags/v*` (registry `clients/triforce-archipelia.trust`) |
 | OOTRR pin | `0.9.0-nightly.20261130.35`, mirrored on our own release `ootrr-0.9.0-nightly.20261130.35`, published 2026-12-01 (docs/archipelia/ootrr-pin.md: file names, sizes, SHA-256) |
