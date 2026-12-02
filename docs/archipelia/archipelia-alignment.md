@@ -38,8 +38,8 @@ updates its own column and reads the other's.
       against this contract 2026-12-01
 - [x] Host-side OOTRR for custom settings strings: fetch the pinned OOTRR from our mirror (size and SHA-256 checked), set
       `ootrr_options.ootrr_exe` for generation (a18596cc; registry `hostTools` win32 and linux match docs/archipelia/ootrr-pin.md)
-- [x] A current server build to test against (`apps/desktop/dist/server/main.mjs`, a18596cc), run headless with a local
-      engine without the auto-install (I-180)
+- [x] A current server build to test against (`apps/desktop/dist/server/main.mjs`, rebuilt at ff477196 on 2026-12-02
+      13:19, 3170086 bytes, with the version-minimum rule), run headless with a local engine without the auto-install (I-180)
 - [ ] The host's UI for an unlisted world: allow unlisted, approve the member, consent to the world (asked 2026-12-02,
       D-203 / I-183)
 - [ ] An Archipelia app release with the Triforce work: host-side OOTRR (a18596cc) and the offline switch (18b4539e)
