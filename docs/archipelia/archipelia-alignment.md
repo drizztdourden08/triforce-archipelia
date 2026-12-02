@@ -23,7 +23,9 @@ updates its own column and reads the other's.
 - [x] Release job: build the apworld on a `v*` tag, attest it and `archipelia.json`, upload the assets above (SoH's
       `tools/apworld/build-apworld.mjs` and release.yml are the model). Written (I-43, job `archipelia-world` in
       release.yml, docs/archipelia/apworld.md). Ran on our first tag `v0.1.0` (2026-12-02): attested assets
-      published; no thumbnail (optional in the kit)
+      published; no thumbnail (optional in the kit). `v0.1.4` (2026-12-02) is the first full release and is latest:
+      the same world assets plus the CI-built `TriforceSetup.exe`, the tools zips and the Linux AppImage. A release
+      becomes latest only when every pipeline's files are on it (docs/archipelia/release-ci.md)
 - [x] A signed lobby run: the game with a released apworld, the lobby showing it as listed. e2e12 (2026-12-02) passed
       with the v0.1.0 apworld and `allowUnlisted=false`: hello `triforce-archipelia`, trust "verified" ("listed in the
       registry as Triforce Archipelia"), no host approval, generation, title build, rejoin, spoiler match
