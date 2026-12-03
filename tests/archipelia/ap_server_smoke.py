@@ -63,7 +63,7 @@ def main():
             cmd += ["-lsecur32", "-lcrypt32", "-lbcrypt", "-lws2_32"]
         subprocess.run(cmd, check=True)
         launch = [sys.executable, a.server] if a.server.endswith(".py") else [a.server]
-        server = subprocess.Popen(launch + ["--port", str(a.port), a.multidata], cwd=str(Path(a.server).parent))
+        server = subprocess.Popen(launch + ["--port", str(a.port), a.multidata], cwd=str(tmp))   # (its own scratch folder: nothing is written beside the server)
         try:
             for _ in range(100):
                 try:
