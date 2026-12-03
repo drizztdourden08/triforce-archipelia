@@ -7271,14 +7271,8 @@ void draw_files(ui::Ctx& c) {
         hits.add(a.x, a.y, b.x, b.y, menu_hit::kListLine, i);
     }
     // (what choosing the chosen card does, under the cards, in the middle; the host's word on a choice in its place)
-    if (n > 0) {
-        const bool saved = save_files.saved(files_choice);
-        const char* line = waiting ? "Starting the game on this file..." :
-                           files_failed ? "The choice could not be kept: nothing changed." :
-                           here ? "The file the game is playing now. Its saves and autosaves are its own." :
-                           saved ? "Another file, with its own saves and autosaves. The game starts again to play it: what is not saved in the "
-                                   "file you are playing now is lost." :
-                                   "An empty file: a new game of its own. The game starts again to play it.";
+    if (n > 0 && (waiting || files_failed)) {   // Archipelia: only a choice's outcome; the card's description is not shown (owner, 12-03)
+        const char* line = waiting ? "Starting the game on this file..." : "The choice could not be kept: nothing changed.";   // Archipelia
         const ImU32 col = waiting || files_failed ? ui::kGoldHi : ui::kSoft;
         const float px = ui::lu(c, 48), wrap = kFileCardW * tx, mid = ui::at(c, 0, 0).x;
         float y = bottom + ui::lu(c, 110);
