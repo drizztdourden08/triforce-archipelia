@@ -7254,7 +7254,7 @@ void draw_files(ui::Ctx& c) {
             files_heart(c, P(x, 0).x, P(0, y).y, 41 * tx);
         }
         files_plate(c, items, P(plate_x, 141), tx);
-        ap::save_card_text(c, i, P(text_x, 0).x, P(1440, 0).x, P(0, 254).y, ui::lu(c, ap::space::kSaveTagText));   // Archipelia: room and seed, bottom right
+        ap::save_card_text(c, i, P(text_x, 0).x, P(1404, 0).x, P(0, 226).y, ui::lu(c, ap::space::kSaveTagText));   // Archipelia: room and seed, bottom right
         if (ap_refused) ap::grey_end(ap_grey);   // Archipelia: everything of the card so far in grey shades
         ap::save_card_logo(c, i, P(1414, 60), 56 * tx);   // Archipelia: the logo at the top right, in colour (a refused file: its red cancel)
         // (the game's cursor round the card: its white line on the card's edge, its glow outside. ((Triforce, 11-26) As the
