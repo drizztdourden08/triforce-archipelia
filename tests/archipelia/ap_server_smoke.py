@@ -28,6 +28,7 @@ def main():
     p.add_argument("--slot", required=True)
     p.add_argument("--port", type=int, default=38281)
     p.add_argument("--cxx", default="g++")
+    p.add_argument("--cc", default="gcc")   # (miniz.c, plain C)
     a = p.parse_args()
     apclient = ROOT / "third_party" / "apclientpp"
     if not (apclient / "apclient.hpp").exists():
@@ -37,12 +38,18 @@ def main():
         exe = tmp / "smoke_client.exe"
         sources = [AP / n for n in ("ap_core.cpp", "ap_core_lobby.cpp", "ap_core_rejoin.cpp", "ap_core_events.cpp","ap_client.cpp", "ap_bridge.cpp", "ap_records.cpp", "ap_slotdata.cpp",
                                     "ap_hints.cpp", "ap_datapackage.cpp", "ap_settings.cpp", "ap_paths.cpp", "ap_build.cpp",
-                                    "ap_proc.cpp", "ap_errors.cpp", "ap_log.cpp", "net/ws_conn.cpp", "net/ws_target.cpp", "net/sha256.cpp", "net/base64.cpp")]
-        cmd = [a.cxx, "-std=c++20", "-DAP_NO_SCHEMA", "-I" + str(AP), "-I" + str(AP / "net"), "-I" + str(apclient),
+                                    "ap_proc.cpp", "ap_errors.cpp", "ap_log.cpp", "net/ws_conn.cpp", "net/ws_target.cpp", "net/sha256.cpp", "net/base64.cpp",
+                                    "net/sha1.cpp", "net/tcp_socket.cpp", "net/tls_cert.cpp", "net/tls_channel.cpp", "net/ws_frame.cpp",
+                                    "net/ws_handshake.cpp", "net/ws_deflate.cpp", "net/ws_session.cpp")]
+        miniz = ROOT / "third_party" / "miniz"
+        miniz_flags = ["-DMINIZ_NO_ZLIB_COMPATIBLE_NAMES", "-DMINIZ_NO_STDIO", "-DMINIZ_NO_TIME", "-DMINIZ_NO_ARCHIVE_APIS"]
+        miniz_obj = tmp / "miniz.o"
+        subprocess.run([a.cc, "-O2", "-c", str(miniz / "miniz.c"), "-o", str(miniz_obj)] + miniz_flags, check=True)
+        cmd = [a.cxx, "-std=c++20", "-DAP_NO_SCHEMA", "-I" + str(AP), "-I" + str(AP / "net"), "-I" + str(apclient), "-I" + str(miniz),
                "-I" + str(ROOT / "third_party" / "nlohmann" / "include"), str(ROOT / "tests" / "archipelia" / "smoke_client.cpp")]
-        cmd += [str(s) for s in sources] + ["-o", str(exe)]
+        cmd += [str(s) for s in sources] + [str(miniz_obj), "-o", str(exe)]
         if os.name == "nt":
-            cmd += ["-lwinhttp", "-lcrypt32", "-lbcrypt", "-lws2_32"]
+            cmd += ["-lsecur32", "-lcrypt32", "-lbcrypt", "-lws2_32"]
         subprocess.run(cmd, check=True)
         server = subprocess.Popen([sys.executable, str(Path(a.archipelago) / "MultiServer.py"), "--port", str(a.port), a.multidata],
                                   cwd=a.archipelago)
