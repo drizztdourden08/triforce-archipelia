@@ -1,5 +1,6 @@
 // Archipelia: a part of a draw list in grey shades (see ap_grey.h).
 #include "ap_grey.h"
+#include "imgui_internal.h"   // (RegisterUserTexture)
 #include <unordered_map>
 
 namespace ap {
