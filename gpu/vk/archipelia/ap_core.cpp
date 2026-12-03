@@ -123,7 +123,7 @@ void Core::close_room() {
     v_.room.clear(), v_.slot.clear();   // (the room is closed: the panel no longer shows it)
 }
 
-void Core::disconnect() { close_room(); set_stage(Stage::Options, "Not connected"); }
+void Core::disconnect() { lobby_watch_ = false, room_stopped_ = false; close_room(); set_stage(Stage::Options, "Not connected"); }
 
 void Core::pick_patch(const std::string& name) { picked_patch_ = name; }
 

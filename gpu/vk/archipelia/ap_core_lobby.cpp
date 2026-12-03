@@ -25,30 +25,54 @@ void Core::try_join() {
 
 /// A join that did not start or that the lobby refused: the page goes back to Options, flagged, with the sentence
 void Core::fail_join(const std::string& text) {
-    lobby_active_ = false, join_waiting_ = false;
+    lobby_active_ = false, join_waiting_ = false, lobby_watch_ = false, room_stopped_ = false;
     v_.in_lobby = false; v_.join_failed = true; v_.error = text; v_.lobby_room = RoomView();
     set_stage(Stage::Options, "Not connected");
     console(text);
 }
 
+/// The room the lobby handed over: joined once. The same address still connected (a repeat of lobby.started) is left alone.
+void Core::start_room(const LobbyStarted& started) {
+    const bool same = client_ && !room_stopped_ && room_server_ == started.server && room_slot_ == started.slot && room_password_ == started.password;
+    lobby_active_ = false, lobby_watch_ = true, room_stopped_ = false;
+    picked_patch_ = started.patch_name;
+    if (same) return;
+    refresh_lists();
+    start_connect(started.server, started.slot, started.password);
+}
+
+/// The game is in the room and the port is still read: a stopped room ends the Archipelago connection (the seat is kept and
+/// the tab says so); the room running again comes as a new take_started
+void Core::watch_lobby(const LobbyReport& r) {
+    if (r.error || !r.joined) {   // the lobby session ended: the room connection goes on without it
+        lobby_watch_ = false, room_stopped_ = false;
+        return;
+    }
+    if (!r.room_stopped) { room_stopped_ = false; return; }
+    if (!room_stopped_) { room_stopped_ = true; close_room(); warn_offline(); }
+    set_stage(r.stage, r.status);
+}
+
 void Core::pump_lobby() {
     if (join_waiting_) { try_join(); if (join_waiting_) return; }
-    if (!lobby_ || st_.mode != Mode::Lobby || !(browsing_ || lobby_active_)) return;
+    if (!lobby_ || st_.mode != Mode::Lobby || !(browsing_ || lobby_active_ || lobby_watch_)) return;
     lobby_->poll();
     LobbyReport r = lobby_->report();
     v_.lobbies = r.lobbies; v_.servers = r.servers; v_.scan_error = r.scan_error; v_.scanning = r.scanning;
     v_.check = r.check; v_.saved_seat = r.saved_seat; v_.seat_name = r.seat_name, v_.seat_server = r.seat_server;
     v_.lobby_room = r.room;
+    if (lobby_watch_ && !lobby_active_) {
+        watch_lobby(r);
+        if (auto started = lobby_->take_started()) start_room(*started);
+        return;
+    }
     if (!lobby_active_) return;
     if (r.error) { fail_join(lobby_error_text(*r.error)); lobby_->leave(); return; }
     if (!r.joined) return;
     v_.approval_needed = r.approval_needed;
     set_stage(r.stage, r.status);
     if (auto started = lobby_->take_started()) {
-        lobby_active_ = false;
-        picked_patch_ = started->patch_name;
-        refresh_lists();
-        start_connect(started->server, started->slot, started->password);
+        start_room(*started);
     }
 }
 
@@ -83,7 +107,7 @@ void Core::join_lobby(const LobbyTarget& t) {
 /// Leaves the lobby from any step: the port's session and the room's Archipelago connection both end, the page lands on Options
 void Core::leave() {
     if (lobby_) lobby_->leave();
-    lobby_active_ = false, join_waiting_ = false;
+    lobby_active_ = false, join_waiting_ = false, lobby_watch_ = false, room_stopped_ = false;
     close_room();
     v_.in_lobby = false; v_.join_failed = false; v_.error.clear(); v_.lobby_room = RoomView();
     set_stage(Stage::Options, "Not connected");

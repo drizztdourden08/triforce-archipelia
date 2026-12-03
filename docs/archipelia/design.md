@@ -390,7 +390,7 @@ Commands post to the service thread's queue and return at once. The service thre
   `archipelia: cannot rejoin the lobby after the restart: ...` and stays on the Options tab.
   A seat whose room is stopped (`room.status` "stopped") is kept: the log says `the lobby room is stopped ...`, the tab says "The room is
   stopped. The host can resume it in Archipelia; you join it by yourself when it runs again.", on resume the lobby sends `room.status`
-  "hosting", then `lobby.started` (Archipelia D-205), which joins the room once (no timer: the lobby pushes both). The Restart button and the Mods page's
+  "hosting", then `lobby.started` (Archipelia D-205), which joins the room once (no timer: the lobby pushes both). The game keeps reading the lobby port while it is in the room (`lobby_watch_`, `Core::watch_lobby`): a stopped room ends the Archipelago connection and shows the stopped sentence, and a resume joins once (a connection still up for the same address is kept). The Restart button and the Mods page's
   Restart now go through `hos_restart_now` (host/display.c): the window's `WM_APP + 9` when there is one, else (HOS_HEADLESS) the same
   orderly exit and relaunch at once, with the command line and environment kept (`host/hos_relaunch.c`).
 - **Transport** (`net/`): our own WebSocket client behind `WsConn` (no WinHTTP). One detached worker thread per

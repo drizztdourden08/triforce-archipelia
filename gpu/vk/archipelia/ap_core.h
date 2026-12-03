@@ -60,6 +60,8 @@ private:
     void fail_join(const std::string& text);   // a join that did not start or was refused: back to Options with join_failed
     void close_room();                         // closes Archipelago and the host side
     void resume_lobby();
+    void watch_lobby(const LobbyReport& r);
+    void start_room(const LobbyStarted& started);
     bool can_rejoin() const;
     void rejoin_saved();
     void warn_offline();
@@ -82,6 +84,7 @@ private:
     bool in_room_ = false;                                  // slot_data accepted for this connection
     bool lobby_active_ = false, building_ = false;          // lobby_active_: a join is under way (the port is polled for it)
     bool browsing_ = false;
+    bool lobby_watch_ = false, room_stopped_ = false;       // lobby_watch_: the game is in a lobby room (the port is still read); room_stopped_: its stop was handled
     bool join_by_target_ = false;
     LobbyTarget join_t_;
     bool join_waiting_ = false;                             // Archipelia: a join waits for the Randomizer page's settings string
