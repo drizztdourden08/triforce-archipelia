@@ -7,7 +7,7 @@
 namespace ap {
 struct HelpValue { std::string label, tip; };
 struct OptionHelp {
-    std::string title, tip, how;   // how: the keys that change it
+    std::string title, tip;
     std::vector<HelpValue> values;
     int current = 0;
     bool held = false;             // (another option decides it now)
@@ -16,8 +16,8 @@ struct OptionHelp {
 const Row* focused_option(const State& s);
 /// The help of the option row `id`; false when it has none
 bool option_help(const State& s, const ApView& v, int id, OptionHelp& out);
-/// The help as the right panel: title, description, "Values" and one Item per value (the current one "> " and Good)
+/// The help as the right panel: title, description, "Values" and one Item per value (the current one checked and Good)
 void help_panel_lines(State& s, const OptionHelp& h);
-/// The help as rows of the left column (the Join step): a Heading, the description, one Info per value (the current one green), the keys
+/// The help as rows of the left column (the Join step): a Heading, the description, one Info per value (the current one green)
 void help_rows(State& s, const OptionHelp& h);
 }

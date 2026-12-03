@@ -8,7 +8,6 @@ namespace {
 void on_off(OptionHelp& h, bool on, const char* tip, const char* on_tip, const char* off_tip) {
     h.tip = tip, h.current = on ? 0 : 1;
     h.values = {{"On", on_tip}, {"Off", off_tip}};
-    h.how = "Confirm, Left or Right switches it.";
 }
 
 void join_where(OptionHelp& h, const State& s) {
@@ -39,7 +38,6 @@ void patch_help(OptionHelp& h, const State& s, const ApView& v) {
     h.title = "Patch", h.current = s.patch;
     h.tip = "The .apootrr file the seed is built from: it comes with the room you were given.";
     for (const std::string& p : v.patches) h.values.push_back({p, ""});
-    h.how = "Confirm, Left or Right steps through the files.";
 }
 }
 
@@ -70,7 +68,6 @@ bool option_help(const State& s, const ApView& v, int id, OptionHelp& h) {
         return true;
     default: return false;
     }
-    h.how = std::string("Confirm steps it forward, Left back") + (detect_auto(s.st) ? ", Right opens the lobby list." : ".");
     return true;
 }
 }

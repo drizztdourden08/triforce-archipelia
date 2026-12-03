@@ -27,6 +27,7 @@ struct PanelLine {
                                 // Status: a line that reports a state, in a tinted callout (tone: Normal info, Good, Wait warn, Bad)
     std::string note;           // Option: the definition under it ("" none)
     enum Tone { Normal, Good, Wait, Bad } tone = Normal;   // the value's (Item, Fact, Option) or the text's colour, or the callout's
+    enum Pick { NoPick, Unpicked, Picked } pick = NoPick;   // Item: an entry of a list of values keeps the check's column at its left; Picked draws it
 };
 struct Panel {
     std::string title;               // drawn large at the panel's top; empty: no panel title

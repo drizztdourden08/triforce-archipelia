@@ -10,10 +10,9 @@ void help_panel_lines(State& s, const OptionHelp& h) {
     for (int i = 0; i < (int)h.values.size(); i++) {
         const bool cur = i == h.current;
         const std::string& tip = h.values[(size_t)i].tip;
-        pan(s, PanelLine::Item, (cur ? "> " : "") + h.values[(size_t)i].label, tip.empty() && cur ? "Selected" : tip,
-            cur ? PanelLine::Good : PanelLine::Normal);
+        pan(s, PanelLine::Item, h.values[(size_t)i].label, tip.empty() && cur ? "Selected" : tip, cur ? PanelLine::Good : PanelLine::Normal);
+        s.panel.lines.back().pick = cur ? PanelLine::Picked : PanelLine::Unpicked;   // (the check marks the current one)
     }
-    if (!h.how.empty()) pan(s, PanelLine::Text, h.how);
 }
 
 void help_rows(State& s, const OptionHelp& h) {
@@ -24,6 +23,5 @@ void help_rows(State& s, const OptionHelp& h) {
         const HelpValue& v = h.values[(size_t)i];
         add(s, Row::Info, (cur ? "> " : "") + v.label + (v.tip.empty() ? "" : ": " + v.tip), "", 0, cur);   // (on: the current one, drawn green)
     }
-    if (!h.how.empty()) add(s, Row::Info, h.how, "", 0);
 }
 }

@@ -23,10 +23,10 @@ L fact(const std::string& k, const std::string& v) {
     l.kind = L::Fact, l.label = k, l.value = v;
     return l;
 }
-// A choice: the current one is marked and green; its meaning (the schema's tip for it) under its name
+// A choice: the current one is checked and green; its meaning (the schema's tip for it) under its name
 L item(const std::string& label, const std::string& tip, bool current, bool usable) {
     L l;
-    l.kind = L::Item, l.label = (current ? "> " : "") + label;
+    l.kind = L::Item, l.label = label, l.pick = current ? L::Picked : L::Unpicked;
     l.value = usable ? tip : "OOTRR cannot apply this yet";
     if (current && l.value.empty()) l.value = "Selected";
     l.tone = !usable ? L::Wait : current ? L::Good : L::Normal;
@@ -64,8 +64,8 @@ void setting_lines(const Setting& st, const std::string& cursor_option, std::vec
         for (const Option& o : st.options) {
             const bool here = o.id == cursor_option;
             if (here) focus = (int)out.size();
-            L l = item(std::string(o.on ? "[x] " : "[ ] ") + o.label, o.tip, here, o.usable);
-            if (o.on && o.usable && !here) l.tone = L::Good;
+            L l = item(o.label, o.tip, here, o.usable);   // (the check marks what is on; green marks the cursor's entry)
+            l.pick = o.on ? L::Picked : L::Unpicked;
             out.push_back(std::move(l));
         }
         break;

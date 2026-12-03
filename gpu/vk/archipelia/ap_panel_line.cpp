@@ -4,6 +4,7 @@
 #include <algorithm>
 #include "ap_layout.h"
 #include "ap_panel_line.h"
+#include "ap_pick_mark.h"
 #include "ap_spinner.h"
 #include "ap_status_draw.h"
 
@@ -38,8 +39,11 @@ struct ItemBox {
 /// The room a waiting Item's spinner takes before its value (a line that waits shows the spinner)
 float wait_w(ui::Ctx& c, const PanelLine& l, const M& m) { return l.tone == PanelLine::Wait ? m.px * 0.8f + u(c, space::kMarkGap) * 0.5f : 0; }
 
+/// The check's column at an Item's left (an entry of a list of values), 0 for any other Item
+float pick_w(ui::Ctx& c, const PanelLine& l, const M& m) { return l.pick == PanelLine::NoPick ? 0 : pick_room(c, m.px); }
+
 ItemBox item_box(ui::Ctx& c, const PanelLine& l, const M& m) {
-    const float inner = inner_w(c, m), pads = u(c, space::kCardTop + space::kCardBottom);
+    const float inner = inner_w(c, m) - pick_w(c, l, m), pads = u(c, space::kCardTop + space::kCardBottom);
     const float lw = ui::size_of(c.f.body, m.px, l.label.c_str()).x, vw = ui::size_of(c.f.body, m.px, l.value.c_str()).x + wait_w(c, l, m);
     if (l.value.empty() || lw + vw + u(c, 40) <= inner) return {true, pads + m.px};
     const float vh = ui::para(c, c.f.body, m.px, ImVec2(0, 0), ui::kSoft, l.value.c_str(), inner, false);
@@ -124,18 +128,20 @@ void panel_line_draw(ui::Ctx& c, const PanelLine& l, const M& m, float x, float 
     }
     case PanelLine::Item: {
         const ItemBox box = item_box(c, l, m);
-        const float side = u(c, space::kCardSide), inner = m.w - 2 * side, top = y + u(c, space::kCardTop);
+        const float side = u(c, space::kCardSide), lead = pick_w(c, l, m), inner = m.w - 2 * side - lead, top = y + u(c, space::kCardTop);
+        const float tx = x + side + lead;   // (the text's left edge: after the check's column in a list of values)
         ui::plate(c, ImVec2(x, y), ImVec2(x + m.w, y + box.h));
+        if (l.pick == PanelLine::Picked) pick_mark(c, x + side, top, m.px, tone_col(PanelLine::Good, ui::kInk));
         if (box.beside) {   // (the value keeps what it needs; the label gets the rest)
             const float sw = wait_w(c, l, m), vw = ui::size_of(c.f.body, m.px, l.value.c_str()).x + sw;
             if (sw > 0) spinner_draw(c, ImVec2(x + m.w - side - vw + m.px * 0.4f, top + m.px * 0.5f), m.px * 0.34f);
             ui::fit_text(l.label.c_str(), c.f.body, m.px, inner - vw - u(c, 40), &t);
-            ui::text(c, c.f.body, m.px, ImVec2(x + side, top), ui::kInk, t.c_str());
+            ui::text(c, c.f.body, m.px, ImVec2(tx, top), ui::kInk, t.c_str());
             ui::text(c, c.f.body, m.px, ImVec2(x + m.w - side - vw + sw, top), tone_col(l.tone, ui::kSoft), l.value.c_str());
         } else {
             ui::fit_text(l.label.c_str(), c.f.body, m.px, inner, &t);
-            ui::text(c, c.f.body, m.px, ImVec2(x + side, top), ui::kInk, t.c_str());
-            ui::para(c, c.f.body, m.px, ImVec2(x + side, top + m.px + u(c, space::kTitleGap)), tone_col(l.tone, ui::kSoft), l.value.c_str(), inner);
+            ui::text(c, c.f.body, m.px, ImVec2(tx, top), ui::kInk, t.c_str());
+            ui::para(c, c.f.body, m.px, ImVec2(tx, top + m.px + u(c, space::kTitleGap)), tone_col(l.tone, ui::kSoft), l.value.c_str(), inner);
         }
         break;
     }
