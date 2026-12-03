@@ -31,9 +31,10 @@ void Core::fail_join(const std::string& text) {
     console(text);
 }
 
-/// The room the lobby handed over: joined once. The same address still connected (a repeat of lobby.started) is left alone.
+/// The room the lobby handed over: joined once. A repeat of lobby.started for the room already joined (in it, not stopped) is left alone;
+/// client_ is no test: it stays after a disconnect, so a left or failed room joins again
 void Core::start_room(const LobbyStarted& started) {
-    const bool same = client_ && !room_stopped_ && room_server_ == started.server && room_slot_ == started.slot && room_password_ == started.password;
+    const bool same = lobby_watch_ && !room_stopped_ && room_server_ == started.server && room_slot_ == started.slot && room_password_ == started.password;
     lobby_active_ = false, lobby_watch_ = true, room_stopped_ = false;
     picked_patch_ = started.patch_name;
     if (same) return;
