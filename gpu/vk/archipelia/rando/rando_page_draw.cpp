@@ -1,6 +1,7 @@
-// Archipelia: the Randomizer tab's page drawn: the sidebar at the left, the sections' lines at the right, the warning over them, the tip under
+// Archipelia: the Randomizer tab's page drawn: the sidebar at the left, the sections' lines at the right, the warning over them, the help panel at the far right
 #include <algorithm>
 #include "rando_page.h"
+#include "../ap_panel_draw.h"
 #include "../ap_screens.h"
 #include "rando_internal.h"
 #include "rando_layout.h"
@@ -49,16 +50,6 @@ float draw_warning(ui::Ctx& c, const std::string& text, float x0, float x1, floa
     ui::box(c, ImVec2(x0, top), ImVec2(x1, top + h));
     ui::para(c, c.f.body, px, ImVec2(x0 + pad, top + pad), ui::kGoldHi, text.c_str(), w);
     return top + h + 14 * c.s;
-}
-
-/// The tip of the line the cursor is on, in a box at the bottom of the pane; the text stays inside it
-void draw_tip(ui::Ctx& c, const std::string& tip, float x0, float x1, float top, float bottom) {
-    if (tip.empty()) return;
-    const float px = 18 * c.s, pad = ui::lu(c, 36);
-    ui::box(c, ImVec2(x0, top), ImVec2(x1, bottom));
-    c.d->PushClipRect(ImVec2(x0, top), ImVec2(x1, bottom), true);
-    ui::para(c, c.f.body, px, ImVec2(x0 + pad, top + pad * 0.7f), ui::kInk, tip.c_str(), x1 - x0 - 2 * pad);
-    c.d->PopClipRect();
 }
 
 /// A section's header at y; the line's rect is a..b
@@ -132,10 +123,10 @@ void page_draw(ui::Ctx& c) {
         ui::text_mid_centre(c, c.f.body, ui::lu(c, 54 * ui::kType), c.w * 0.5f, top + 60 * sc, ui::kSoft, s.view ? "Loading" : "The randomizer is not available yet");
     } else {
         draw_side(c, s, bd.side0, bd.side1, top, bottom);
-        const float tip_h = ui::lu(c, 270), lines_top = draw_warning(c, warning_of(s), bd.pane0, bd.pane1, top);
-        draw_lines(c, s, bd, lines_top, bottom - tip_h - 14 * sc);
-        const bool on_line = s.focus != Focus::Side && s.sel >= 0 && s.sel < (int)s.lines.size();
-        draw_tip(c, on_line ? s.lines[s.sel].tip : std::string(), bd.pane0, bd.pane1, bottom - tip_h, bottom);
+        const float lines_top = draw_warning(c, warning_of(s), bd.pane0, bd.pane1, top);
+        draw_lines(c, s, bd, lines_top, bottom);
+        const Panel help = help_panel(c, s, bd.panel1 - bd.panel0 - 2 * ui::lu(c, 50), bottom - top);   // (what the line means, its choices)
+        panel_draw(c, help, bd.panel0, top, bd.panel1, bottom);
         if (s.edit.on) draw_edit(c, s.edit, s.kbd);
     }
     draw_prompts(c, s);

@@ -69,8 +69,12 @@ Conflicts happen only in the files listed above. Rule: **keep upstream's new cod
 - `gpu/vk/vk_menu.cpp` (Archipelia page's backdrop): the line `if (page == kArchipeliaPage) ap::page_backdrop(...)` beside the
   `kRandoPage` one before `ui::column_bg`, and the `#include "archipelia/ap_layout.h"`. Without them the page draws on the
   menu's narrow column.
+- `gpu/vk/vk_menu.cpp` (Archipelia page's triggers, wheel and stick, `// Archipelia`): the `trig_l`/`trig_r` lines before the `kArchipeliaPage` branch that stop a lone trigger stepping tabs, and the `in.wheel`, `in.stick`, `in.trig_prev`/`trig_next` fills after `ap::Input in{...}`. Without them LT/RT step tabs instead of the wizard and the Options list cannot scroll.
 - `gpu/vk/vk_replay.cpp` (exit): the line `ap::stop()` (`// Archipelia`) in `option_set` under `HOS_OPT_EXITING`, and the `#include "archipelia/ap_service.h"`. It joins the service threads before the exit; without it the joinable service thread ends the game in `libc++abi: terminating`.
-- `nx2/build.py`: keep upstream's build steps; re-add our two folders and the third-party deps.
+- `nx2/build.py`: keep upstream's build steps; re-add our two folders and the third-party deps. The marked hunks: `AP_LIBS`
+  (`-lbcrypt -lcrypt32 -lws2_32 -lsecur32`, the socket layer's Winsock and Schannel), `ap_flags` and `ap_deps` (apclientpp,
+  nlohmann, miniz, `net/`), and the `vk_miniz.o` C job for `third_party/miniz/miniz.c` beside zstd's, with the four
+  `MINIZ_NO_*` defines. `-lwinhttp` in `HOST_LIBS` is upstream's (`vk_mods.cpp`), not ours.
 - `host/hos_update.c`: keep our release URL; take upstream's logic around it.
 - `launcher/Logic/Randomizer/Ootrr.cs`: take upstream's changes, keep our pin (next sections).
 

@@ -32,7 +32,7 @@ public:
        const std::string& cert_store = "")
         : onopen_(std::move(onopen)), onclose_(std::move(onclose)), onmessage_(std::move(onmessage)),
           onerror_(std::move(onerror)) {
-        // A connection that cannot start (bad address, no WinHTTP) is reported through onerror on the next poll, as the
+        // A connection that cannot start (a bad address) is reported through onerror on the next poll, as the
         // original wswrap reports its failures: apclientpp swallows a throw from here (it only printf's it), so the
         // caller's socket error handler never ran and the page stayed on "Connecting".
         try { conn_.reset(new ap::net::WsConn(uri, options(cert_store))); }

@@ -22,15 +22,24 @@ void panel_build(State& s, const ApView& v) {
 
 void seed_rows(State& s, const ApView& v) {
     switch (v.stage) {
-    case Stage::Fetching: say_stage(s, "Getting your patch file", "The seed is built from it next."); break;
-    case Stage::Building: say_stage(s, "Building the seed", "This takes a few minutes: the log is at the right."); break;
+    case Stage::Fetching:
+        say_stage(s, "Getting your patch file", "The patch holds your world's seed. It is built into a mod for the game next.");
+        break;
+    case Stage::Building:
+        say_stage(s, "Building the seed into a mod", "The game loads its mods only as it starts, so it has to restart when this is done. The build takes a few minutes: its log is at the right.");
+        break;
     case Stage::Restart:
-        say_stage(s, "The seed is built: restart to load it", "The game restarts and joins the room by itself.");
+        say_stage(s, "The seed is built: the game has to restart to load it",
+                  "Restart now saves and closes the game, then opens it again with the seed loaded. It reconnects to the room by itself, and then you play. Until you restart, the game runs without the seed.");
         add(s, Row::Button, "Restart now", "", SEED_RESTART);
         break;
-    case Stage::Connecting: say_stage(s, v.room.empty() ? "Connecting to the room" : "Connected to the room", "The game joins once a save is loaded."); break;
+    case Stage::Connecting:
+        say_stage(s, v.room.empty() ? "Connecting to the room" : "Connected to the room",
+                  "The seed is loaded. Load a save in the game: it joins the room once a save is loaded.");
+        break;
     case Stage::Linking:
-        say_stage(s, "This slot has been played before on this seed", "Keep the progress, or start fresh.");
+        say_stage(s, "This slot has been played before on this seed",
+                  "Keep the progress continues from where it was. Start fresh begins again from nothing.");
         add(s, Row::Button, "Keep the progress", "", SEED_KEEP);
         add(s, Row::Button, "Start fresh", "", SEED_FRESH);
         break;

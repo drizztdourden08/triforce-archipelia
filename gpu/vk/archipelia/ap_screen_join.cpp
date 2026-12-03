@@ -1,4 +1,4 @@
-// Archipelia: the Join lobby step (3): Lobby on, Detection, Name, the Auto list or the Manual fields, the seat; the panel is ap_join_panel.cpp
+// Archipelia: the Join lobby step (3): Lobby options (Lobby on, Detection, Name, the Manual fields, the seat), then Lobby details; the list at the right is ap_join_list.cpp
 #include "ap_join_draft.h"
 #include "ap_lobby_ids.h"
 #include "ap_screens.h"
@@ -25,13 +25,15 @@ void join_rows(State& s, const ApView& v) {
     JoinDraft& d = join_draft();
     draft_sync(d, s.st), draft_follow(d, v);
     const bool remote = s.st.lobby_where == LobbyWhere::Remote, aut = detect_auto(s.st);
+    add(s, Row::Heading, "Lobby options", "", 0);
     add(s, Row::Cycle, "Lobby on", where_text(s.st.lobby_where), JL_WHERE);
     add(s, Row::Cycle, "Detection", aut ? "Auto" : "Manual", JL_DETECT, false, remote);
     add(s, Row::Field, "Name", s.st.slot, JL_NAME);
-    if (aut) join_list_rows(s, v);
-    else join_manual_rows(s);
+    if (!aut) join_manual_rows(s);
     seat_rows(s, v);
-    join_panel(s, v);
+    join_details(s, v);
+    if (aut) join_list_fill(s, v);
+    else join_check_panel(s, v);
     draft_send(d, s.st);
 }
 
@@ -59,7 +61,7 @@ void join_act(State& s, const ApView& v, int id, int dir) {
     case JL_FORGET: forget_seat(); return;
     default: break;
     }
-    if (!join_list_act(s, v, id)) join_manual_act(s, id);
+    join_manual_act(s, id);
 }
 
 void join_done(State& s, const ApView&) {
@@ -72,7 +74,7 @@ bool join_ready(const State& s, const ApView& v, std::string& missing) {
     const JoinDraft& d = join_draft();
     if (detect_auto(s.st)) {
         if (d.pick.token.empty()) {
-            missing = "Pick a lobby from the list, or switch to Manual and type a lobby code.";
+            missing = "Select a lobby in the list at the right, or set Detection to Manual and type a lobby code.";
             return false;
         }
     } else {

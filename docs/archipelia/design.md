@@ -54,7 +54,17 @@ gpu/vk/archipelia/
   ap_datapackage.h/.cpp P2  data package cache (port of our ApDataPackageStore)
   ap_build.h/.cpp       P2  runs `ootrr ap-build`, captures output, writes next-mod.txt
   ap_errors.h/.cpp      P2  error texts (port of our ErrorTexts)
-  net/ws_conn.h/.cpp    P2  WinHTTP WebSocket (Schannel, system CA store, optional SHA-256 pin, TOFU callback)
+  net/ws_conn.h/.cpp    P2  our own WebSocket client's worker (system CA store, optional SHA-256 pin, TOFU callback)
+  net/ws_target.h/.cpp  P2  ws:// and wss:// addresses taken apart (host, port, path, Host header)
+  net/win_net.h         P2  the Windows headers of the socket layer (winsock2, wincrypt, SSPI, Schannel)
+  net/byte_stream.h     P2  ByteStream: read and write, what TCP and TLS both are to the WebSocket
+  net/tcp_socket.h/.cpp P2  Winsock TCP, non-blocking under WSAEventSelect; every wait ends on the abort event
+  net/tls_channel.h/.cpp P2 Schannel TLS (SSPI) over TcpSocket, with SNI; net/tls_cert.h/.cpp checks the chain
+  net/ws_handshake.h/.cpp P2 the RFC 6455 opening handshake, Sec-WebSocket-Accept, the permessage-deflate offer
+  net/ws_frame.h/.cpp   P2  frames out (masked) and in (checked)
+  net/ws_session.h/.cpp P2  an open WebSocket: messages, fragments, ping/pong, the close handshake
+  net/ws_deflate.h/.cpp P2  permessage-deflate (RFC 7692) with miniz
+  net/sha1.h/.cpp       P2  SHA-1, for Sec-WebSocket-Accept alone
   net/wswrap.hpp        P2  wswrap::WS for apclientpp on top of ws_conn (WSWRAP_VERSION 10200)
   net/sha256.h/.cpp     P2  BCrypt SHA-256
   net/base64.h/.cpp     P2  base64 decode/encode
@@ -374,13 +384,26 @@ Commands post to the service thread's queue and return at once. The service thre
   `archipelia: cannot rejoin the lobby after the restart: ...` and stays on the Options tab. The Restart button and the Mods page's
   Restart now go through `hos_restart_now` (host/display.c): the window's `WM_APP + 9` when there is one, else (HOS_HEADLESS) the same
   orderly exit and relaunch at once, with the command line and environment kept (`host/hos_relaunch.c`).
-- **Transport** (`net/`): `ws_conn` loads `winhttp.dll` at run time as `vk_mods.cpp` does; Schannel with the system
-  store; `pin_sha256` for lobby hosts that use a self-signed certificate, TOFU through a callback the page answers.
+- **Transport** (`net/`): our own WebSocket client behind `WsConn` (no WinHTTP). One detached worker thread per
+  connection owns the socket and the TLS context; `WsConn::send` queues and wakes it, the destructor sets the abort event,
+  which ends the worker's connect, read or wait at once (Cancel never waits for a silent server). Winsock TCP for ws://;
+  for wss:// Schannel through SSPI with the host as SNI, then the chain checked against the system store
+  (`CertVerifyCertificateChainPolicy`, SSL policy). The certificate decision is the one WinHTTP's attempts made: a
+  `pin_sha256` must match (else `tls-certificate-rejected`); else the system store; else the TOFU callback the page
+  answers (no callback: "the server's certificate was refused"). A TLS handshake failure never names the certificate,
+  so the lobby's ws:// fallback still runs for a plain server. The handshake (RFC 6455) checks Sec-WebSocket-Accept and
+  offers `permessage-deflate; client_max_window_bits`; the server's parameters are taken as given. The open line logs
+  `archipelia: socket: <address> open in N ms (permessage-deflate on)`, or `(permessage-deflate off: the server
+  declined)`. Deflate (RFC 7692, `net/ws_deflate`, miniz): every message the server compresses is inflated, whatever its
+  window. miniz deflates with a 15-bit window only, so when the server asks for a smaller client window (Python
+  websockets, Archipelago's MultiServer, asks for 12 bits) a message is compressed alone, from a reset stream, only when
+  it is no longer than that window; longer ones go plain (RSV1 clear), which the RFC allows. Pings go out after 30 s of
+  silence, and the connection is taken as lost after 90 s.
   `net/wswrap.hpp` defines `_WSWRAP_HPP`, `WSWRAP_VERSION 10200`, `WSWRAP_SEND_EXCEPTIONS`, and `wswrap::WS` with
   the constructor `(uri, onopen, onclose, onmessage(const std::string&), onerror(const std::string&), const
   std::string& cert_store)`, `send(const std::string&)` (throws when not open), `poll()` (runs queued callbacks on the
   caller), `get_ok_connect_interval()`. The constructor throws on a bad URI or immediate failure (apclientpp then tries
-  `wss://`). No permessage-deflate (WinHTTP has none); see risks.
+  `wss://`).
 
 ### 2d. Menu tab (P3)
 
@@ -423,20 +446,23 @@ OOTRR exe: one line "not available yet" (as the Mods page). Text fields use `Kbd
 |---|---|---|---|
 | apclientpp | MIT | commit 7f33a3849887983378258c2fe8fc3887f687c430 | AP protocol client, header-only |
 | nlohmann/json | MIT | v3.11.3 | JSON for apclientpp, slot_data, lobby messages |
-| Windows WinHTTP, Schannel, BCrypt, crypt32, ws2_32 | system | - | WebSocket, TLS, SHA-256, cert pin, LAN beacon |
+| miniz | MIT | 3.1.2 | the WebSocket's permessage-deflate (`net/ws_deflate.cpp`) |
+| Windows Winsock (ws2_32), Schannel (secur32), BCrypt, crypt32 | system | - | sockets, TLS, SHA-256, certificates, LAN beacon |
 
-Both are GPL-3.0 compatible; notices in `third_party/ARCHIPELIA_NOTICES.txt` and shipped with the release. Not used:
-wswrap, websocketpp, asio, OpenSSL, valijson (`AP_NO_SCHEMA`). The headers are vendored as files (code, from their
+All three are GPL-3.0 compatible; notices in `third_party/ARCHIPELIA_NOTICES.txt` and shipped with the release. Not used:
+wswrap, websocketpp, asio, OpenSSL, WinHTTP, valijson (`AP_NO_SCHEMA`). The headers are vendored as files (code, from their
 GitHub repositories at the pinned revisions; P4 checks each file's sha256 into the notices file).
 
 `nx2/build.py` (P4):
 - host sources: also `host/archipelia/*.c` (the listdir at line 1964), and the `host_deps` hash (line 2063) covers
   that folder.
 - `vk_sources()`: also `os.walk(gpu/vk/archipelia)` `.cpp` files.
-- archipelia renderer sources get `-Ithird_party/apclientpp -Ithird_party/nlohmann/include
+- archipelia renderer sources get `-Ithird_party/apclientpp -Ithird_party/nlohmann/include -Ithird_party/miniz
   -Igpu/vk/archipelia/net -DAP_NO_SCHEMA` (C++20 as the rest); `ap_page.cpp`, `ap_screen_*.cpp`, `ap_notice.cpp` join
   `imgui_users`.
-- renderer link (Windows): add `-lbcrypt -lcrypt32 -lws2_32`. Linux: the archipelia sources build; `available()` is
+- `third_party/miniz/miniz.c` is one more C job of the renderer (as zstd's), with `-DMINIZ_NO_ZLIB_COMPATIBLE_NAMES
+  -DMINIZ_NO_STDIO -DMINIZ_NO_TIME -DMINIZ_NO_ARCHIVE_APIS` (the defines `ws_deflate.cpp` sets before its include).
+- renderer link (Windows): add `-lbcrypt -lcrypt32 -lws2_32 -lsecur32` (`AP_LIBS`). Linux: the archipelia sources build; `available()` is
   false (net files compile to a stub that reports "not available yet" through `#ifdef _WIN32` inside ws_conn.cpp; ws_target.cpp compiles to nothing there).
 
 ## 4. Tests without a dump

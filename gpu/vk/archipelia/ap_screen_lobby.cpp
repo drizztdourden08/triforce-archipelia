@@ -19,7 +19,10 @@ void stage_rows(State& s, const ApView& v) {
         if (v.approval_needed) say_stage(s, "Waiting for the host to approve you", "This screen moves on by itself once the host does.");
         else say_stage(s, "The host is checking the world", "You are ready as soon as every world is accepted.");
         break;
-    case Stage::Ready: say_stage(s, "Ready: the game starts when everyone is", "Nothing to do now: the host starts it."); break;
+    case Stage::Ready:
+        say_stage(s, "You are ready: waiting for the host to start",
+                  "Nothing to do now. When the host starts, your seed is built into a mod and the game restarts to load it. It then reconnects to the room by itself.");
+        break;
     case Stage::Playing: play_rows(s, v); break;
     default: seed_rows(s, v); break;
     }

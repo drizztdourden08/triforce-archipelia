@@ -14,7 +14,7 @@ bool g_started = false;
 bool g_take_settings = false;      // (page_open: st is taken from the service once it has loaded them)
 
 /// A row the cursor can rest on: not a line of text, not a heading
-bool selectable(const Row& r) { return r.kind != Row::Info && r.kind != Row::Heading; }
+bool selectable(const Row& r) { return r.kind != Row::Info && r.kind != Row::Heading && r.kind != Row::Fact; }
 
 /// The next row a choice can rest on (not a line of text) from `from` in dir, wrapping; `from` when there is none
 int next(const State& s, int from, int dir) {
@@ -124,9 +124,11 @@ bool page_tick(const Input& in) {
     // The screen's key: the Connection step keeps one (its Choice changes the mode: the cursor stays on the one chosen); an
     // attempt ended on the same step (Cancel, a failure) is a new screen too, so the cursor goes back to its top
     const int step_key = s.info.step == 1 ? 1 : (s.info.step * 2 + (int)s.st.mode) * 2 + (int)s.info.in_session;
-    if (step_key != s.shown_step) s.shown_step = step_key, s.sel = first_choice(s), s.first = 0;   // (a new step: the cursor at its top)
+    if (step_key != s.shown_step) {   // (a new step: the cursor at its top, the list and the settings back at their tops)
+        s.shown_step = step_key, s.sel = first_choice(s), s.first = 0, s.list_focus = false, s.list_cur = 0, s.list_first = 0, s.view_scroll = 0;
+    }
     if (s.sel < 0 || s.sel >= n || !selectable(s.rows[s.sel])) s.sel = first_choice(s);
-    if (in.press[5] && back_pressed(s, v)) return s.back_taken = true, sound(2), true;
+    if (trigger_step(s, v, in)) return true;
     if (in.mouse && in.press[7]) {   // (a click on the stepper's step 1 to 3, before a session)
         const int hit = stepper_hit(s, (float)in.mx, (float)in.my);
         if (hit) return s.pre_join = (Pre)hit, sound(1), true;
@@ -137,6 +139,10 @@ bool page_tick(const Input& in) {
             const ImVec4& r = s.rects[i];
             if (selectable(s.rows[i]) && in.mx >= r.x && in.mx <= r.z && in.my >= r.y && in.my <= r.w) under = i;
         }
+    if (under >= 0 && in.moved) s.list_focus = false;
+    options_scroll(s, in);
+    if (list_tick(s, v, in)) return true;
+    if (in.press[5] && back_pressed(s, v)) return s.back_taken = true, sound(2), true;
     if (under >= 0 && under != s.sel) s.sel = under, sound(0);
     if (in.press[1] || in.press[2]) s.sel = next(s, s.sel, in.press[2] ? 1 : -1), sound(0);
     const Row r = s.rows[s.sel];   // (a copy: a row's action may rebuild them)

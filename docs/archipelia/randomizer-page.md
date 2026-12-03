@@ -25,7 +25,7 @@ Archipelia.
 - Sub-tabs: a sidebar on the left with a Preset entry first, then OOTRR's menu pages under their headings; the right pane
   shows the chosen page's sections as headers, one control per setting. Up/Down in the sidebar, Right or Confirm enters
   the settings, Left or Back returns (L/R and the triggers switch main tabs, `vk_menu.cpp:10102`). The Debug page is
-  hidden; Experimental shows with its warning banner. The focused setting's tip shows in the right pane.
+  hidden; Experimental shows with its warning banner. The focused setting's help shows in the panel at the right (see "The help panel").
 - Controls: toggle = switch; choice = cycle (skipping values OOTRR cannot apply yet); number = step (shown "1.5x" with
   `times`); `starting_items` (multi) = a sub-list of switches; `disabled_locations` (list) = a count and a picker fed by
   the apworld's `data/names.json`. Dependencies make a setting Hidden, Held (dimmed at its held value) or Open.
@@ -98,7 +98,7 @@ tab stays empty and the join is refused with the reason (logged); there is no re
   22-unit scroll bar strip. All in the menu's column, so wide or narrow output, ultrawide menu sides on or off, give the same fit.
 - Sidebar captions ("Randomizer", "Gameplay") have their own 84-unit line above their entries. Too tall for the height: the
   sidebar scrolls, keeping the chosen entry whole, and the first entry shown gets its caption.
-- The tip box clips its text; rows ellipsize their labels and values (`fit_text`); the warning grows to its text.
+- Rows ellipsize their labels and values (`fit_text`); the warning grows to its text.
 - The pane scrolls with the cursor so the cursor row and its section header are both shown. Scrolled past a header, the header of
   the section holding the first row shown is pinned at the top. A scroll bar (thumb = the share shown) is drawn at the pane's
   right when the list is longer than the view. The page draws no title of its own.
@@ -115,3 +115,25 @@ tab stays empty and the join is refused with the reason (logged); there is no re
 
 The prompt bar shows the section buttons with their icons (`ui::kPrevSect`, `kNextSect`; `Ctx::sect_icon`, set in `ui_ctx`
 from `pad_sect`, chosen in `menu_tick`). `ap::Input` carries `sect_prev` and `sect_next`.
+
+## The help panel (I-65)
+
+The right third of the page is a detail panel in the Archipelia tab's look (`ap_panel_draw.h` `panel_draw`, reused unedited).
+It shows what the line under the cursor means and the choices it has. Choices are not a dropdown: the value is stepped with Left
+and Right, so the panel lists every choice with the current one marked (`> `, green) and the mark moves as the value steps. The
+rows' pane ends where the shared content column does (`rando_layout.h` `bounds()`: `pane1`, the scroll bar and `panel0..panel1`);
+the page fits 1280x720 as before, the rows now using the full height.
+
+- Where the text comes from: nothing is written by hand. OOTRR's `settings-dump --compact` gives each setting a `tip` and each
+  choice a `tip` (`Setting::tip`, `Choice::tip` in `rando_schema.h`), the snapshot carries them (`view::Setting::tip`,
+  `view::Option::tip`), and `rando_help.cpp` lays them out. A choice with no tip shows its name only, under the setting's tip.
+- Per kind: Toggle: the tip, then On and Off, the current one marked. Choice: the tip, then each choice with its tip, the current
+  one marked; a choice OOTRR cannot apply yet says so. Number: the tip, then From, To, Step and Now (shown "1.5x" with `times`).
+  Multi (starting items): the tip, then each item as `[x]` or `[ ]` with its tip; in the sub-list the item under the cursor is
+  marked. List: the tip and the count. A Held setting adds a line saying another setting decides it. A preset or button shows its tip.
+- Long text: the panel clips; a long list drops its first lines until the marked choice is whole in view (`help_panel` measures with
+  `ui::para`), so the description stays while everything down to the marked choice fits.
+- For the Archipelia tab: build a `Panel` (title, then `PanelLine` Text, Heading, Item, Fact) from the option row under the cursor
+  the same way, one `Item` per choice with the current one marked, and give it to `panel_draw` in the panel's box; take the
+  descriptions from the option's own schema (the apworld's option descriptions), never from strings written in the tab. The
+  builder in `rando_help.cpp` (`setting_lines`, `item`, the trim in `help_panel`) is the model.

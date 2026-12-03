@@ -1,6 +1,7 @@
-// Archipelia: WinHTTP WebSocket (winhttp_api.h loads winhttp.dll when first used; ws_target.h cracks the address).
+// Archipelia: the WebSocket connection's worker: TCP (net/tcp_socket), TLS for wss:// (net/tls_channel, net/tls_cert),
+// the opening handshake (net/ws_handshake) and the open session (net/ws_session, permessage-deflate in net/ws_deflate).
+// Messages to send wait in a queue the worker drains, so only the worker touches the socket and the TLS context.
 #include "ws_conn.h"
-#include "sha256.h"
 #include <stdexcept>
 
 #ifndef _WIN32
@@ -14,145 +15,154 @@ bool WsConn::send(const std::string&) { return false; }
 std::string WsConn::fingerprint() const { return ""; }
 }}  // namespace ap::net
 #else
-#include "winhttp_api.h"
+#include "win_net.h"
+#include "sha256.h"
+#include "tcp_socket.h"
+#include "tls_channel.h"
+#include "ws_handshake.h"
+#include "ws_session.h"
 #include "ws_target.h"
-#include <wincrypt.h>
 #include "../ap_log.h"
 #include <atomic>
 #include <deque>
+#include <memory>
 #include <mutex>
 #include <thread>
-#include <vector>
 
 namespace ap { namespace net {
-using Api = WinHttpApi;
+namespace {
+const ULONGLONG kPingAfterMs = 30000;   // nothing heard for this long: a ping
+const ULONGLONG kDeadAfterMs = 90000;   // nothing heard for this long: the connection is taken as lost
+const size_t kMaxHead = 16384;          // the server's handshake answer may not be longer
+}  // namespace
 
 struct WsConn::Impl {
     WsOptions opt;
     WsTarget t;
     std::mutex mu;
     std::deque<WsEvent> events;
+    std::deque<std::string> outbox;     // sent by the worker (WsConn::send queues)
     std::string fp;
     std::atomic<bool> stop{false}, open{false};
-    // The worker thread and the WsConn share this Impl; whichever lets go last closes what is left (~Impl). The worker
-    // blocks in synchronous WinHTTP calls on req (the upgrade request) and ws; abort() closes those two under hmu to end
-    // the call at once, so the WsConn's destructor never waits for a silent server (WinHTTP's own timeouts are 30 s).
-    std::mutex hmu;
-    HINTERNET session = nullptr, conn = nullptr, req = nullptr, ws = nullptr;
+    // The worker thread and the WsConn share this Impl; whichever lets go last closes the events. abort_ev (manual reset)
+    // ends every wait of the worker at once (abort()), so the WsConn's destructor never waits for a silent server; the
+    // worker then closes its socket itself. wake_ev tells it a message waits in outbox.
+    HANDLE abort_ev = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    HANDLE wake_ev = CreateEventW(nullptr, FALSE, FALSE, nullptr);
 
-    ~Impl() { for (HINTERNET h : {req, ws, conn, session}) if (h) api().close(h); }
+    ~Impl() {
+        if (abort_ev) CloseHandle(abort_ev);
+        if (wake_ev) CloseHandle(wake_ev);
+    }
 
     void push(WsEvent::Kind k, const std::string& text = "") { std::lock_guard<std::mutex> l(mu); events.push_back({k, text}); }
 
-    // Keeps a handle the worker is about to block on where abort() finds it; false (and closed) once stopping.
-    bool hold(HINTERNET& slot, HINTERNET h) {
-        std::lock_guard<std::mutex> l(hmu);
-        if (stop) { api().close(h); return false; }
-        slot = h;
+    void abort() {
+        stop = true;
+        SetEvent(abort_ev);
+    }
+
+    // The certificate as WinHTTP's attempts decided it before: a pin must match; else the system store, else the caller's
+    // trust-on-first-use answer. Failures name the certificate (the lobby takes those as no ws:// fallback).
+    bool certificate_ok(TlsChannel& tls, std::string& why) {
+        const TlsPeer peer = tls.peer();
+        const std::string f = peer.der.empty() ? std::string() : sha256_hex(peer.der);
+        if (!opt.pin_sha256.empty()) {
+            if (f != opt.pin_sha256) { why = "tls-certificate-rejected"; return false; }
+        } else if (!peer.trusted) {
+            ap::log("socket: " + t.where + ": certificate: " + peer.why);
+            if (!opt.trust_on_first) { why = "the server's certificate was refused"; return false; }
+            if (f.empty() || !opt.trust_on_first(f)) { why = "tls-certificate-rejected"; return false; }
+        }
+        std::lock_guard<std::mutex> l(mu);
+        fp = f;
         return true;
     }
-    void drop(HINTERNET& slot) {
-        HINTERNET h;
-        { std::lock_guard<std::mutex> l(hmu); h = slot; slot = nullptr; }
-        if (h) api().close(h);
-    }
 
-    void abort() {
-        std::lock_guard<std::mutex> l(hmu);
-        stop = true;
-        if (req) { api().close(req); req = nullptr; }   // fails a pending send or receive of the upgrade request
-        if (ws) {                                        // the close frame, then the reader's receive fails
-            api().ws_shutdown(ws, WINHTTP_WEB_SOCKET_SUCCESS_CLOSE_STATUS, nullptr, 0);
-            api().close(ws);
-            ws = nullptr;
+    // The upgrade request and the server's answer; what follows the answer (the first frames) stays in `in`.
+    bool upgrade(ByteStream& io, TcpSocket& sock, std::string& in, DeflateParams& deflate, std::string& why) {
+        const std::string key = ws_new_key(), request = ws_request(t.host_header, t.path, key);
+        if (!io.write(request.data(), request.size(), why)) return false;
+        size_t end;
+        while ((end = in.find("\r\n\r\n")) == std::string::npos) {
+            if (in.size() > kMaxHead) { why = "the server's answer is too long"; return false; }
+            if (!read_wait(io, sock, in, why)) return false;
         }
+        const std::string head = in.substr(0, end + 4);
+        in.erase(0, end + 4);
+        return ws_check_answer(head, key, deflate, why);
     }
 
-    // Sends the upgrade request (kept in req). relaxed: accept any certificate, the caller checks the fingerprint.
-    HINTERNET attempt(bool relaxed, std::string& why) {
-        Api& a = api();
-        HINTERNET r = a.request(conn, L"GET", t.path.c_str(), nullptr, WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES,
-                                t.secure ? WINHTTP_FLAG_SECURE : 0);
-        if (!r) { why = "cannot open the request"; return nullptr; }
-        if (!hold(req, r)) return nullptr;
-        a.set_option(r, WINHTTP_OPTION_UPGRADE_TO_WEB_SOCKET, nullptr, 0);
-        if (relaxed) {
-            DWORD f = SECURITY_FLAG_IGNORE_UNKNOWN_CA | SECURITY_FLAG_IGNORE_CERT_CN_INVALID |
-                      SECURITY_FLAG_IGNORE_CERT_DATE_INVALID | SECURITY_FLAG_IGNORE_CERT_WRONG_USAGE;
-            a.set_option(r, WINHTTP_OPTION_SECURITY_FLAGS, &f, sizeof f);
+    bool flush_outbox(WsSession& ws, std::string& why) {
+        std::deque<std::string> out;
+        { std::lock_guard<std::mutex> l(mu); out.swap(outbox); }
+        for (const std::string& m : out)
+            if (!ws.send_text(m, why)) return false;
+        return true;
+    }
+
+    // The open connection until it ends: sends first (a write's wait may take the socket's read signal), then every frame
+    // that has arrived, then a wait on the socket, the outbox, the abort or the idle clock. "" when Cancel ended it.
+    std::string serve(ByteStream& io, TcpSocket& sock, WsSession& ws, std::string& in) {
+        std::string why;
+        ULONGLONG heard = GetTickCount64();
+        bool pinged = false;
+        for (;;) {
+            if (!flush_outbox(ws, why)) return why;
+            WsSession::State s = ws.take(in, [this](std::string&& m) { push(WsEvent::Text, m); }, why);
+            if (s != WsSession::State::Open) return why;
+            const Io r = io.read(in, why);
+            if (r == Io::Data) { heard = GetTickCount64(); pinged = false; continue; }
+            if (r == Io::Closed) return "the server closed the connection";
+            if (r == Io::Failed) return why;
+            const ULONGLONG quiet = GetTickCount64() - heard;
+            if (quiet >= kDeadAfterMs) return "the server stopped answering";
+            if (quiet >= kPingAfterMs && !pinged) {
+                if (!ws.ping(why)) return why;
+                pinged = true;
+            }
+            if (sock.wait(wake_ev, 10000) == TcpSocket::Wake::Abort) return "";
         }
-        if (a.send(r, WINHTTP_NO_ADDITIONAL_HEADERS, 0, nullptr, 0, 0, 0) && a.receive(r, nullptr)) return r;
-        DWORD e = GetLastError();
-        why = e == ERROR_WINHTTP_SECURE_FAILURE ? "secure"
-            : e == ERROR_WINHTTP_CANNOT_CONNECT ? "the server refused the connection (is it running?)"
-            : e == ERROR_WINHTTP_TIMEOUT ? "the server did not answer in time"
-            : e == ERROR_WINHTTP_NAME_NOT_RESOLVED ? "the server's name could not be found"
-            : "error " + std::to_string((unsigned long)e);
-        drop(req);
-        return nullptr;
-    }
-
-    std::string cert_fingerprint(HINTERNET r) {
-        PCERT_CONTEXT cert = nullptr;
-        DWORD size = sizeof cert;
-        if (!api().query_option(r, WINHTTP_OPTION_SERVER_CERT_CONTEXT, &cert, &size) || !cert) return "";
-        std::string der(reinterpret_cast<const char*>(cert->pbCertEncoded), cert->cbCertEncoded);
-        CertFreeCertificateContext(cert);
-        return sha256_hex(der);
-    }
-
-    bool handshake(std::string& why) {
-        bool pinned = !opt.pin_sha256.empty();
-        HINTERNET r = attempt(pinned, why);
-        bool relaxed = pinned;
-        if (!r && t.secure && !pinned && why == "secure" && opt.trust_on_first) { r = attempt(true, why); relaxed = true; }
-        if (!r) { if (why == "secure") why = "the server's certificate was refused"; return false; }
-        if (t.secure && relaxed) {
-            std::string f = cert_fingerprint(r);
-            bool good = pinned ? f == opt.pin_sha256 : (!f.empty() && opt.trust_on_first(f));
-            if (!good) { drop(req); why = "tls-certificate-rejected"; return false; }
-        }
-        if (t.secure) { std::lock_guard<std::mutex> l(mu); fp = cert_fingerprint(r); }
-        HINTERNET w = api().upgrade(r, 0);
-        drop(req);
-        if (!w) { why = "the server did not upgrade to a WebSocket"; return false; }
-        return hold(ws, w);
     }
 
     void run() {
-        Api& a = api();
-        std::string why;
-        ULONGLONG t0 = GetTickCount64();
+        std::string why, in;
+        const ULONGLONG t0 = GetTickCount64();
         ap::log("socket: connecting to " + t.where);
-        session = a.open(L"Triforce Archipelia", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
-        if (!session) why = "cannot start WinHTTP (error " + std::to_string((unsigned long)GetLastError()) + ")";
-        else if (!(conn = a.connect(session, t.host.c_str(), t.port, 0)))
-            why = "cannot open a connection (error " + std::to_string((unsigned long)GetLastError()) + ")";
-        if (!conn || stop || !handshake(why)) {
+        TcpSocket sock(abort_ev);
+        std::unique_ptr<TlsChannel> tls;   // (declared after the socket it uses: destroyed before it)
+        ByteStream* io = &sock;
+        DeflateParams deflate;
+        bool ok = sock.connect(t.host, t.port, why);
+        if (ok && t.secure) {
+            tls.reset(new TlsChannel(sock));
+            io = tls.get();
+            ok = tls->handshake(t.host, why) && certificate_ok(*tls, why);
+        }
+        ok = ok && upgrade(*io, sock, in, deflate, why);
+        WsSession ws(*io, deflate);
+        if (ok && !ws.ready()) { why = "cannot start permessage-deflate"; ok = false; }
+        const std::string ms = std::to_string(GetTickCount64() - t0) + " ms";
+        if (!ok) {
             if (stop) return;
             if (why.empty()) why = "cannot connect";
-            ap::log("socket: " + t.where + " failed after " + std::to_string(GetTickCount64() - t0) + " ms: " + why);
+            ap::log("socket: " + t.where + " failed after " + ms + ": " + why);
             push(WsEvent::Error, why);
             return;
         }
         open = true;
-        ap::log("socket: " + t.where + " open (handshake ok, " + std::to_string(GetTickCount64() - t0) + " ms)");
+        ap::log("socket: " + t.where + " open in " + ms + (deflate.on ? " (permessage-deflate on)" : " (permessage-deflate off: the server declined)"));
         push(WsEvent::Open);
-        HINTERNET sock;
-        { std::lock_guard<std::mutex> l(hmu); sock = ws; }   // (abort() may have closed it already: the receive fails)
-        std::string msg;
-        std::vector<char> buf(65536);
-        while (!stop && sock) {
-            DWORD got = 0;
-            WINHTTP_WEB_SOCKET_BUFFER_TYPE type;
-            if (a.ws_receive(sock, buf.data(), (DWORD)buf.size(), &got, &type) != NO_ERROR) break;
-            if (type == WINHTTP_WEB_SOCKET_CLOSE_BUFFER_TYPE) break;
-            msg.append(buf.data(), got);
-            if (type == WINHTTP_WEB_SOCKET_UTF8_MESSAGE_BUFFER_TYPE) { push(WsEvent::Text, msg); msg.clear(); }
-            else if (type == WINHTTP_WEB_SOCKET_BINARY_MESSAGE_BUFFER_TYPE) msg.clear();
-        }
+        why = serve(*io, sock, ws, in);
         open = false;
-        if (!stop) { ap::log("socket: " + t.where + " closed"); push(WsEvent::Closed); }
+        if (stop) {   // (Cancel: the close frame and TLS's close_notify, best effort; the socket closes with sock)
+            ws.send_close(1000);
+            if (tls) tls->shutdown();
+            return;
+        }
+        ws.send_close(1000);
+        ap::log("socket: " + t.where + " closed: " + why);
+        push(WsEvent::Closed);
     }
 };
 
@@ -161,11 +171,11 @@ bool ws_supported() { return true; }
 WsConn::WsConn(const std::string& uri, const WsOptions& options) : impl_(std::make_shared<Impl>()) {
     impl_->t = crack_ws_uri(uri);
     impl_->opt = options;
+    if (!impl_->abort_ev || !impl_->wake_ev) throw std::runtime_error("cannot create the socket's events");
     std::thread([s = impl_] { s->run(); }).detach();   // the worker keeps the Impl alive until its call returns
 }
 
-// Never waits: closing the session handle did not end a pending upgrade request, so joining the worker here held the
-// caller (the Archipelago service thread) until WinHTTP's 30 s timeout, with every command posted to it unanswered.
+// Never waits: the abort event ends the worker's connect, read or wait at once, and the worker lets go of the Impl.
 WsConn::~WsConn() { impl_->abort(); }
 
 bool WsConn::poll(WsEvent& out) {
@@ -178,7 +188,9 @@ bool WsConn::poll(WsEvent& out) {
 
 bool WsConn::send(const std::string& text) {
     if (!impl_->open) return false;
-    return api().ws_send(impl_->ws, WINHTTP_WEB_SOCKET_UTF8_MESSAGE_BUFFER_TYPE, (PVOID)text.data(), (DWORD)text.size()) == NO_ERROR;
+    { std::lock_guard<std::mutex> l(impl_->mu); impl_->outbox.push_back(text); }
+    SetEvent(impl_->wake_ev);
+    return true;
 }
 
 std::string WsConn::fingerprint() const { std::lock_guard<std::mutex> l(impl_->mu); return impl_->fp; }

@@ -23,17 +23,6 @@ Line button(const std::string& label, const std::string& value, Act act, const s
     return l;
 }
 
-/// A number as "1.5x" (value / times, at most two decimals) or the plain integer
-std::string number_text(int value, int times) {
-    if (times <= 0) return std::to_string(value);
-    char b[32];
-    std::snprintf(b, sizeof b, "%.2f", (double)value / times);
-    std::string t = b;
-    while (!t.empty() && t.back() == '0') t.pop_back();
-    if (!t.empty() && t.back() == '.') t.pop_back();
-    return t + "x";
-}
-
 int ticked(const Setting& st) {
     int n = 0;
     for (const Option& o : st.options) n += o.on;
@@ -75,6 +64,17 @@ void sub_lines(RState& s) {
         s.lines.push_back(std::move(l));
     }
 }
+}
+
+/// A number as "1.5x" (value / times, at most two decimals) or the plain integer
+std::string number_text(int value, int times) {
+    if (times <= 0) return std::to_string(value);
+    char b[32];
+    std::snprintf(b, sizeof b, "%.2f", (double)value / times);
+    std::string t = b;
+    while (!t.empty() && t.back() == '0') t.pop_back();
+    if (!t.empty() && t.back() == '.') t.pop_back();
+    return t + "x";
 }
 
 std::string value_text(const Setting& st) {

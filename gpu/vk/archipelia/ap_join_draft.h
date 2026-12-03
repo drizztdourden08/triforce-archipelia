@@ -30,13 +30,18 @@ void draft_follow(JoinDraft& d, const ApView& v);
 /// Sends target() when the target changed (an empty one when there is none)
 void draft_send(JoinDraft& d, const ApSettings& st);
 
-/// The Auto list and the Manual fields (their own files)
-void join_list_rows(State& s, const ApView& v);
-bool join_list_act(State& s, const ApView& v, int id);   // true when the id was one of the list's
+/// The Auto list (ap_join_list.cpp): s.lobbies and the panel at the right; a click or Confirm on one; Refresh
+void join_list_fill(State& s, const ApView& v);
+void join_pick(State& s, const ApView& v, int i);
+void join_refresh();
+/// The Manual fields (their own file)
 void join_manual_rows(State& s);
 bool join_manual_act(State& s, int id);
 /// A typed Manual field finished: true when it was one of them
 bool join_manual_done(State& s);
-/// The panel of the step (ap_join_panel.cpp)
-void join_panel(State& s, const ApView& v);
+/// The step's details and the panel's lines (ap_join_panel.cpp): the "Lobby details" rows of the lobby picked (Auto) or
+/// checked (Manual); why no lobby is listed (in the panel); the Manual check (in the panel)
+void join_details(State& s, const ApView& v);
+void join_empty_panel(State& s, const ApView& v);
+void join_check_panel(State& s, const ApView& v);
 }

@@ -1,8 +1,8 @@
 Triforce Archipelia: third-party notices
 ========================================
 
-Triforce Archipelia is GPL-3.0-or-later (the Triforce Project's licence). The two libraries below are MIT licensed,
-which is compatible. They are vendored as single files; each file's SHA-256 is checked in here.
+Triforce Archipelia is GPL-3.0-or-later (the Triforce Project's licence). The three libraries below are MIT licensed,
+which is compatible. They are vendored as release files; each file's SHA-256 is checked in here.
 
 apclientpp
   Licence:  MIT (third_party/apclientpp/LICENSE)
@@ -11,7 +11,7 @@ apclientpp
   File:     third_party/apclientpp/apclient.hpp
   SHA-256:  28a8d757819d56c29e3119f6ae4fa1b08311d64c2e33a334847e63d21a0a7e2f
   Use:      Archipelago protocol client (header only). Built with AP_NO_SCHEMA; its WebSocket layer is our own
-            (gpu/vk/archipelia/net, WinHTTP), not wswrap, websocketpp or asio.
+            (gpu/vk/archipelia/net: Winsock, Schannel), not wswrap, websocketpp or asio.
 
 nlohmann/json
   Licence:  MIT (third_party/nlohmann/LICENSE.MIT)
@@ -20,6 +20,18 @@ nlohmann/json
   File:     third_party/nlohmann/include/nlohmann/json.hpp (the release's single header)
   SHA-256:  9bea4c8066ef4a1c206b2be5a36302f8926f7fdc6087af5d20b417d0cf103ea6
   Use:      JSON for apclientpp, slot_data and the lobby messages.
+
+miniz
+  Licence:  MIT (third_party/miniz/LICENSE)
+  Version:  3.1.2 (the release's miniz-3.1.2.zip, amalgamated)
+  Source:   https://github.com/richgel999/miniz
+  Files:    third_party/miniz/miniz.c
+            SHA-256 e2c1aeb66eef9191d8c3feb164db2def2335a61d039bf04ed849f6b042433b30
+            third_party/miniz/miniz.h
+            SHA-256 b53b62ed122e559b8f679e3cb787a0b0035fe87a58f909da0e44931678f4e85f
+  Use:      the WebSocket's permessage-deflate (RFC 7692; gpu/vk/archipelia/net/ws_deflate.cpp): its raw deflate and
+            inflate streams only, built with MINIZ_NO_ZLIB_COMPATIBLE_NAMES, MINIZ_NO_STDIO, MINIZ_NO_TIME and
+            MINIZ_NO_ARCHIVE_APIS.
 
 Credits
   OOTRR (https://github.com/ootrando/ootrr, GPL-3.0): the Ocarina of Time Remake Randomizer. Triforce Archipelia runs

@@ -8,6 +8,7 @@ float row_height(ui::Ctx& c, const Row& r, float gap, float width) {
     const float line = ui::lu(c, 112);
     if (r.kind == Row::Choice) return 2 * line + gap;
     if (r.kind == Row::Heading) return ui::lu(c, 76);
+    if (r.kind == Row::Fact) return ui::lu(c, 84);
     if (r.kind != Row::Info) return line;
     const float px = ui::lu(c, 54 * ui::kType), w = width - 2 * ui::lu(c, 50);
     return std::max(line, ui::para(c, c.f.body, px, ImVec2(0, 0), ui::kSoft, r.label.c_str(), w, false) + ui::lu(c, 40));
@@ -23,6 +24,14 @@ void draw_row(ui::Ctx& c, const Row& r, ImVec2 a, ImVec2 b, bool sel) {
     }
     if (r.kind == Row::Heading) {   // (a gold caption as the Randomizer's section header)
         ui::text_mid(c, c.f.strong, 22 * s, a.x + ui::lu(c, 30), mid, ui::kGoldHi, r.label.c_str());
+        return;
+    }
+    if (r.kind == Row::Fact) {   // (read only: a plate, the label soft at the left, the value at the right)
+        ui::plate(c, a, b);
+        ui::fit_text(r.label.c_str(), c.f.body, px, (b.x - a.x) * 0.35f, &t);
+        ui::text_mid(c, c.f.body, px, a.x + pad, mid, ui::kSoft, t.c_str());
+        ui::fit_text(r.value.c_str(), c.f.body, px, (b.x - a.x) * 0.6f - 2 * pad, &t);
+        ui::text_mid_right(c, c.f.body, px, b.x - pad, mid, ui::kInk, t.c_str());
         return;
     }
     if (r.kind == Row::Choice) {   // (two rows tall: the label large, the value a description under it, a gold mark when chosen)
