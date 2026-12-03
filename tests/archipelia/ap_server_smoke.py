@@ -60,7 +60,7 @@ def main():
                "-I" + str(ROOT / "third_party" / "nlohmann" / "include"), str(ROOT / "tests" / "archipelia" / "smoke_client.cpp")]
         cmd += [str(s) for s in sources] + [str(miniz_obj), "-o", str(exe)]
         if os.name == "nt":
-            cmd += ["-lsecur32", "-lcrypt32", "-lbcrypt", "-lws2_32"]
+            cmd += ["-static", "-lsecur32", "-lcrypt32", "-lbcrypt", "-lws2_32"]   # (static: the test exe carries its C++ runtime, no DLL beside it)
         subprocess.run(cmd, check=True)
         launch = [sys.executable, a.server] if a.server.endswith(".py") else [a.server]
         server = subprocess.Popen(launch + ["--port", str(a.port), a.multidata], cwd=str(tmp))   # (its own scratch folder: nothing is written beside the server)
@@ -77,6 +77,7 @@ def main():
             raise SystemExit(run.returncode)
         finally:
             server.terminate()
+            server.wait(15)   # (gone before its scratch folder is removed)
 
 
 if __name__ == "__main__":
