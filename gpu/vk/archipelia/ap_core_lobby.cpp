@@ -48,7 +48,7 @@ void Core::watch_lobby(const LobbyReport& r) {
         lobby_watch_ = false, room_stopped_ = false;
         return;
     }
-    if (!r.room_stopped) { room_stopped_ = false; return; }
+    if (!r.room_stopped) return;   // (room_stopped_ stays until start_room: the resume's room.status comes before its lobby.started)
     if (!room_stopped_) { room_stopped_ = true; close_room(); warn_offline(); }
     set_stage(r.stage, r.status);
 }
