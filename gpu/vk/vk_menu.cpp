@@ -56,6 +56,8 @@
 #include "archipelia/ap_channel.h"   // Archipelia: HOS_OPT_AP_UP's bytes
 #include "archipelia/ap_open.h"      // Archipelia: HOS_OPT_AP_OPEN, the test hook
 #include "archipelia/ap_saves.h"     // Archipelia: the save list's side of a room
+#include "archipelia/ap_save_card.h"   // Archipelia: a save card's room text and logo
+#include "archipelia/ap_grey.h"        // Archipelia: a refused card in grey shades
 #include "archipelia/rando/rando_global.h"   // Archipelia: the Randomizer tab's service and opening
 #include "archipelia/rando/rando_page.h"     // Archipelia: the Randomizer tab's page
 #include "vk_draw.h"   // (pipeline_cache_save: Restart now keeps what was built)
@@ -7191,6 +7193,9 @@ void draw_files(ui::Ctx& c) {
         const auto P = [&](float x, float y) { return o + ImVec2(x * tx, y * tx); };   // (a place on the card, in its texels)
         bottom = b.y;
         const bool saved = save_files.saved(i);
+        const bool ap_refused = ap::save_blocked(i);   // Archipelia: the room refuses this file: the card in grey shades
+        ap::GreyScope ap_grey;   // Archipelia
+        if (ap_refused) ap_grey = ap::grey_begin(c.d);   // Archipelia
         if (card) ui::image(c, card, o, o + ImVec2(card->w * tx, card->h * tx));
         else ui::plate(c, a, b, i == cur);
         // (its save's picture at the left, in the frame, the frame's corner cut from it as the game's thumbnail mask cuts it;
@@ -7243,20 +7248,15 @@ void draw_files(ui::Ctx& c) {
         ui::text_mid(c, c.f.strong, ui::lu(c, 75), P(text_x, 121).x, P(0, 121).y, saved ? ui::kInkBright : ui::kSoft, place);
         c.d->PopClipRect();
         if (!card) c.d->AddLine(P(text_x, 156), ImVec2(text_right, P(0, 156).y), ui::alpha(ui::kEdge, 0.7f), std::max(1.0f, tx));
-        const std::string ap_tag = ap::save_tag(i);   // Archipelia: the room's line, drawn at the card's bottom (after the hearts)
         const int hearts = carded ? save_files.hearts[i] : 0;   // (ten to a row, as the game's own life gauge)
-        const float hs = hearts > 10 && !ap_tag.empty() ? 30 : 41;   // Archipelia: two rows of hearts are smaller to leave the tag's line
         for (int k = 0; k < hearts; k++) {
-            const float y = hearts > 10 ? (k < 10 ? (hs < 41 ? 176 : 182) : (hs < 41 ? 206 : 222)) : 196, x = 484 + hs / 2 + (k % 10) * hs;   // Archipelia
-            files_heart(c, P(x, 0).x, P(0, y).y, hs * tx);   // Archipelia
+            const float y = hearts > 10 ? (k < 10 ? 182 : 222) : 196, x = 484 + 20.5f + (k % 10) * 41;
+            files_heart(c, P(x, 0).x, P(0, y).y, 41 * tx);
         }
         files_plate(c, items, P(plate_x, 141), tx);
-        if (ap::save_blocked(i)) c.d->AddRectFilled(a, b, ui::rgba(0, 0, 0, 120));   // Archipelia: a file the room may not use, dimmed
-        if (!ap_tag.empty()) {   // Archipelia: the file's room, game and seed, one line inside the card's bottom, over the dimming
-            c.d->PushClipRect(ImVec2(P(text_x, 0).x, P(0, 218).y), ImVec2(text_right, b.y), true);
-            ui::text_mid(c, c.f.body, ui::lu(c, ap::space::kSaveTagText), P(text_x, 0).x, P(0, 231).y, ap::save_blocked(i) ? ui::kDim : ui::kInkBright, ap_tag.c_str());   // Archipelia
-            c.d->PopClipRect();
-        }
+        ap::save_card_text(c, i, P(text_x, 0).x, P(1440, 0).x, P(0, 254).y, ui::lu(c, ap::space::kSaveTagText));   // Archipelia: room and seed, bottom right
+        if (ap_refused) ap::grey_end(ap_grey);   // Archipelia: everything of the card so far in grey shades
+        ap::save_card_logo(c, i, P(1414, 60), 56 * tx);   // Archipelia: the logo at the top right, in colour (a refused file: its red cancel)
         // (the game's cursor round the card: its white line on the card's edge, its glow outside. ((Triforce, 11-26) As the
         // game's settings move theirs: the card let go fades its cursor out while the new one fades its in (focus_anim.h,
         // PaCommonBtnThin_00's UnSelect and Select); none slides. Settled at once as the page opens, which fades in whole)
@@ -7273,15 +7273,13 @@ void draw_files(ui::Ctx& c) {
     // (what choosing the chosen card does, under the cards, in the middle; the host's word on a choice in its place)
     if (n > 0) {
         const bool saved = save_files.saved(files_choice);
-        const std::string ap_why = waiting ? std::string() : ap::save_why(files_choice);   // Archipelia: why the room refuses it
-        const char* line = !ap_why.empty() ? ap_why.c_str() :   // Archipelia
-                           waiting ? "Starting the game on this file..." :
+        const char* line = waiting ? "Starting the game on this file..." :
                            files_failed ? "The choice could not be kept: nothing changed." :
                            here ? "The file the game is playing now. Its saves and autosaves are its own." :
                            saved ? "Another file, with its own saves and autosaves. The game starts again to play it: what is not saved in the "
                                    "file you are playing now is lost." :
                                    "An empty file: a new game of its own. The game starts again to play it.";
-        const ImU32 col = waiting || files_failed || !ap_why.empty() ? ui::kGoldHi : ui::kSoft;   // (Archipelia: its reason too)
+        const ImU32 col = waiting || files_failed ? ui::kGoldHi : ui::kSoft;
         const float px = ui::lu(c, 48), wrap = kFileCardW * tx, mid = ui::at(c, 0, 0).x;
         float y = bottom + ui::lu(c, 110);
         for (const char *t = line, *end = line + strlen(line); t < end;) {   // (each line in the middle, as the game sets a caption's)
