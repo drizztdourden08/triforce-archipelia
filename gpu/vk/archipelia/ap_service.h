@@ -31,6 +31,7 @@ struct RoomView {                 // the lobby we are in, from lobby.state (tab-
     std::string name;                                   // the lobby's name (lobby.info)
     std::vector<RoomSlot> slots;                        // ours
     int others_approved = -1, others_pending = -1;      // the other members (-1: the server did not say)
+    bool stopped = false;                               // the host stopped the room (room.status "stopped"): the seat is kept
 };
 struct HintRow { std::string finder, receiver, item, location, entrance; bool found = false; };
 struct ApSettings { Mode mode = Mode::Lobby; LobbyWhere lobby_where = LobbyWhere::Local;

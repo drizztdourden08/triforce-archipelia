@@ -6,11 +6,19 @@
 
 namespace ap {
 namespace {
+/// The room the game was in is stopped: the seat is kept, and the game joins by itself when the host resumes it (I-73)
+void stopped_rows(State& s, const ApView& v) {
+    step_add(s, Row::Done, "Joined the lobby");
+    step_add(s, Row::Active, "The host resumes the room");
+    add(s, Row::Info, v.status, "", 0);
+}
+
 /// The stage's rows: Joining, Waiting and Ready are the lobby's own; the later stages are the seed's and Playing's rows
 void stage_rows(State& s, const ApView& v) {
     switch (v.stage) {
     case Stage::Joining:
     case Stage::Waiting:
+        if (v.lobby_room.stopped) { stopped_rows(s, v); break; }
         lobby_wait_steps(s, v);
         add(s, Row::Info, v.approval_needed ? "This screen moves on by itself once the host approves you." : "You are ready as soon as every world is accepted.", "", 0);
         break;
