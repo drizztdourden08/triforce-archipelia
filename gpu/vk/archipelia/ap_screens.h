@@ -36,6 +36,7 @@ struct Panel {
     float scroll = 0;                // layout units scrolled from the top (smooth; panel_draw clamps it and clips the partial lines)
 };
 /// One lobby of the Join step's list at the right
+struct ListEmpty { std::string title, text; bool bad = false; };   // the lobby list's empty state: a title, one message (bad: a failed scan)
 struct LobbyItem {
     std::string name, free;       // free: "2/4 free"
     bool joinable = true, picked = false;
@@ -60,10 +61,10 @@ struct State {
     bool prev_failed = false, browsing = false;
     std::string status;              // the action line's text; status_bad: drawn red
     bool status_bad = false;
-    // The Join step's lobby list (Auto detection): a box at the left under the rows. list_cur -1 is the Refresh icon; list_lines say why
-    // the list is empty (drawn inside it with the panel's line drawer)
+    // The Join step's lobby list (Auto detection): a box at the left under the rows. list_cur -1 is the Refresh icon; list_empty says
+    // once why the list is empty (ap_list_empty.h)
     std::vector<LobbyItem> lobbies;
-    std::vector<PanelLine> list_lines;
+    ListEmpty list_empty;
     bool list_on = false, list_focus = false, scanning = false;
     int list_cur = 0, list_first = 0;
     std::vector<ImVec4> list_rects;  // each lobby's place (pixels), and the Refresh icon's

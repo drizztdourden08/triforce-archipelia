@@ -1,4 +1,4 @@
-// Archipelia: the Join lobby step's "Lobby details" as the panel's lines (the lobby picked, or the Manual check) and the empty list's own lines
+// Archipelia: the Join lobby step's "Lobby details" as the panel's lines (the lobby picked, or the Manual check) and the empty list's empty state
 #include "ap_join_draft.h"
 #include "ap_lobby_ids.h"
 #include "ap_screens.h"
@@ -55,30 +55,42 @@ void detail_lines(State& s, const ApView& v) {
     if (v.saved_seat) fact(s, "Saved seat", "yes");
 }
 
-/// A line of the empty list's own lines (State::list_lines)
-void lpan(State& s, PanelLine::Kind kind, const std::string& label, const std::string& value = "", Tone tone = Tone::Normal) { pan_to(s.list_lines, kind, label, value, tone); }
+std::string servers_text(int n) { return std::to_string(n) + (n == 1 ? " Archipelia server" : " Archipelia servers"); }
+
+/// Why nothing was found on this computer: no lobby open, the server's own failure, or no server there
+std::string local_why(const State& s, int empty, const ServerLine* fail) {
+    if (empty) return "Archipelia's lobby server on this computer has no lobby open. Create one in Archipelia, then refresh.";
+    if (fail && !fail->unreachable) return fail->text;
+    return "Archipelia's lobby server is not running on this computer (port " + std::to_string(s.st.local_port) +
+           "). Start it in Archipelia > Servers, then refresh.";
 }
 
-/// With no lobby found: why, per source, inside the list's box
+/// Why nothing was found on the network: no server heard, or every one heard has no lobby open or did not answer
+std::string lan_why(const ApView& v, int empty, int failed) {
+    if (v.servers.empty()) return "No Archipelia server was heard on this network. Start one, let the game use the network if Windows asks, or set Detection to Manual.";
+    if (!failed) return servers_text(empty) + " on this network, none with a lobby open. Create one in Archipelia, then refresh.";
+    return servers_text(empty + failed) + " heard on this network: " + std::to_string(empty) + " with no lobby open, " +
+           std::to_string(failed) + " not answering. Refresh to look again.";
+}
+}
+
+/// With no lobby found: one empty state in the list's box that says once why (no list of sources, no second callout)
 void join_empty_panel(State& s, const ApView& v) {
-    lpan(s, PanelLine::Heading, "No lobby found");
-    bool waiting = false;
+    ListEmpty& e = s.list_empty;
+    int waiting = 0, empty = 0, failed = 0;
+    const ServerLine* fail = nullptr;
     for (const ServerLine& l : v.servers) {
-        switch (l.state) {
-        case ServerLine::State::Waiting: lpan(s, PanelLine::Item, l.title, "looking...", Tone::Wait), waiting = true; break;
-        case ServerLine::State::Failed: lpan(s, PanelLine::Item, l.title, l.text, Tone::Bad); break;
-        case ServerLine::State::Empty: lpan(s, PanelLine::Item, l.title, "no lobby open"); break;
-        }
+        if (l.state == ServerLine::State::Waiting) waiting++;
+        else if (l.state == ServerLine::State::Empty) empty++;
+        else if (++failed == 1) fail = &l;   // (the first failure speaks for a lone server)
     }
-    if (!v.scan_error.empty()) lpan(s, PanelLine::Status, v.scan_error, "", Tone::Bad);
-    if (waiting) return;
-    if (s.st.lobby_where == LobbyWhere::Local)
-        lpan(s, PanelLine::Status, "No Archipelia server answers on this computer (port " + std::to_string(s.st.local_port) +
-                                      "). Open Archipelia: its lobby server must be running (Archipelia > Servers).", "", Tone::Wait);
-    else if (s.st.lobby_where == LobbyWhere::Lan) {
-        lpan(s, PanelLine::Status, "No Archipelia server heard on this network yet. Is the server running on this network?", "", Tone::Wait);
-        lpan(s, PanelLine::Text, "Windows may ask to let the game use the network: allow it. Or use Manual.");
-    }
+    if (waiting) { e.title = "Looking for lobbies..."; return; }   // (the spinner turns in the Refresh plate)
+    e.title = "No lobby found";
+    if (!v.scan_error.empty()) e.text = v.scan_error, e.bad = true;
+    else if (s.st.lobby_where == LobbyWhere::Lan) e.text = lan_why(v, empty, failed);
+    else if (v.servers.empty()) e.text = "Refresh to look for lobbies.";
+    else if (s.st.lobby_where == LobbyWhere::Local) e.text = local_why(s, empty, fail), e.bad = fail && !fail->unreachable;
+    else e.text = fail ? fail->text : "The server has no lobby open.", e.bad = fail != nullptr;
 }
 
 void join_check_panel(State& s, const ApView& v) {

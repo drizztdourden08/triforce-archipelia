@@ -610,10 +610,12 @@ line, small; with `panel.log` the newest stay in view. The panel never scrolls t
    the Seat row when the lobby has named seats, Forget saved seat). With Auto detection they sit in a box on top (as tall as they
    are, at most 45 of a hundred of the height) and the lobby list is a second box under it (`ap_list_draw.cpp`): the title
    "Lobbies", a small Refresh icon (a circular arrow, no text) at its top right, a plate per lobby (name, "2/4 free"; the picked
-   one has a gold dot), scrolling with the wheel. With no lobby the list's own lines (`State::list_lines`) say why, per source:
-   Local "No Archipelia server answers on this computer (port 38290). Open Archipelia: its lobby server must be running
-   (Archipelia > Servers).", a refused or failed server line as its own `Item` (Bad), LAN "No Archipelia server heard on this
-   network yet..." with the Windows firewall sentence. The panel at the right is the usual one: the help of the option under the
+   one has a gold dot), scrolling with the wheel. With no lobby the box shows one empty state in its middle (`State::list_empty`,
+   `ap_list_empty.cpp`): a gold title ("No lobby found", or "Looking for lobbies..." while a server is asked) and one short
+   centred message that says why once (owner, 12-03: never a heading, a source line and a callout repeating each other). Local:
+   no lobby open, the server's own failure, or "Archipelia's lobby server is not running on this computer (port N). Start it in
+   Archipelia > Servers, then refresh."; LAN: no server heard (with the Windows network sentence), or how many servers were
+   heard with no lobby open or not answering; a failed scan in the panel's Bad colour. The panel at the right is the usual one: the help of the option under the
    cursor (Lobby on, Detection, Seat; see "Option help"), else "Lobby details" as `Fact` lines: the lobby picked in the list (Auto)
    or checked (Manual): Lobby, Server, Archipelago, Seats free, Joining, Saved seat, a `Status` while checking or when the check
    failed, "No lobby selected" when none is. Manual has one box of rows and no list; its panel says the lobby is looked up from

@@ -16,6 +16,7 @@ struct LobbyRow {                 // one lobby of the Auto list
 struct ServerLine {               // a browsed server that has no lobby row to show
     enum class State { Waiting, Failed, Empty } state = State::Waiting;
     std::string title, text;      // title: server name or address; text: the failure sentence (Failed)
+    bool unreachable = false;     // Failed: nothing answered there (no connection, or no answer in time)
 };
 struct LobbyCheckView {           // lobby.info of the target
     enum class State { Idle, Checking, Ok, Failed } state = State::Idle;

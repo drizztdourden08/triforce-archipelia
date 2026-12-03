@@ -66,6 +66,7 @@ ServerLine ToLine(const L::ListLine& l) {
         case L::ListLine::State::Failed:
             line.state = ServerLine::State::Failed;
             line.text = lobby_error_text(ToErrorInfo(l.failure));
+            line.unreachable = l.failure.code == "connection-failed" || l.failure.code == "probe-timeout";
             break;
     }
     return line;
