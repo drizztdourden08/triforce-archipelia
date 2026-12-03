@@ -206,8 +206,12 @@ is another start. As SoH binds a save to a room (its `ApSave.cpp`), a save file 
   it was played with this seed before bindings existed, and is bound then.
 - **Refused** means: the host reports `H foreign` and never watches, links, delivers to or kills the save, so not one of
   its flags is sent as a check (before, `N keep` could link any save and its old flags all went out). The client also
-  drops a `C` that comes while the state is not `linked`. The save list dims the file, says why on its card and under
-  the cards, and refuses to choose it; its header names the room's game, seed and slot.
+  drops a `C` that comes while the state is not `linked`. Not joined, every file with a binding still shows, on its own plate
+  under its card (`ap_layout.h` `space::kSaveTag*`), `<room> · <game> · seed <key>` (`room=` of the binding: the lobby's name, else the
+  server; `room_info().label` is the same name, `lobby_room.name` else the server). While a room is joined or a seed mod is on,
+  every file that is not the room's (another room's binding, or saves made outside any room) is dimmed, says why under the cards
+  and cannot be chosen (controller, mouse); the room's own file and empty files stay choosable. The header names the room, its
+  game, seed and slot.
 - The file's saves are what `hos_save_files_has_save` sees at the start; a file bound in this run counts as having saves
   from then on, so it is never bound again to another seed in the same run.
 
@@ -365,13 +369,13 @@ Commands post to the service thread's queue and return at once. The service thre
   one summary line (the preset or Custom, the string's state) and an "Open Randomizer tab" button. The lobby join (`Core::try_join`) waits
   while the string is being made, is refused with OOTRR's words while it refuses, and sends a preset alone when the values equal one,
   else the settings string (`rando::player_options()`). `settings.ini` keys: `mode, server, slot, lobby_url, deathlink,
-  auto_connect` (password never written). The slot name is a row in both modes and defaults to `Link` (SoH's default); an empty name is refused at the edit and never replaces the default when `settings.ini` is read, so it cannot reach the player YAML. `seats.json`: the lobby seats as our SoH code keeps them.
+  reconnect` (password never written). The slot name is a row in both modes and defaults to `Link` (SoH's default); an empty name is refused at the edit and never replaces the default when `settings.ini` is read, so it cannot reach the player YAML. `seats.json`: the lobby seats as our SoH code keeps them.
 - **Seed build** (`ap_build`): `CreateProcessW` without a window, the exe from `ootrr_exe()` (env `ARCHIPELIA_OOTRR_EXE`, else the launcher's install under `<game>/randomizer/ootrr/<pin>/` whose stamp matches the pin), args
   `ap-build "<patch>" "<game>/romfs" "<mods folder>" "Archipelia <seed_key>" --host nx2navi` (OOTRR refuses a "~" in the name), stdout/stderr to
   `build_log` and the host log. Exit 0: rename the folder to `~Archipelia <seed_key>` (replacing an old one), write `next-mod.txt`, stage Restart; the page offers Restart (host callback).
   After the restart the service always rejoins (resume.txt is the marker, whatever `auto_connect` is): the saved lobby seat in lobby mode,
   the saved server and slot in server mode (`archipelia: rejoining the saved lobby seat after the restart`). `auto_connect` (the
-  Options row "Reconnect when the game starts", default on, as SoH's CVAR_AP_AUTO_CONNECT) governs a plain launch: `page_boot` starts the
+  Options row "Reconnect when the game starts", **On by default**, as SoH's CVAR_AP_AUTO_CONNECT; `settings.ini` key `reconnect`, an old `auto_connect` key is ignored so its Off, only the old default, reads as On) governs a plain launch: `page_boot` starts the
   service when resume.txt is there or a `~Archipelia <seed_key>` folder is in the mods folder (`active_seed_key`), and `Core::init`
   rejoins when the option is on and a seat (or server and slot) is saved; the log says `reconnecting at game start ...` or
   `not reconnecting at game start: ...`. While a seed is on and no room is connected the Options page shows a "Not connected to the

@@ -7249,11 +7249,13 @@ void draw_files(ui::Ctx& c) {
             files_heart(c, P(x, 0).x, P(0, y).y, 41 * tx);
         }
         files_plate(c, items, P(plate_x, 141), tx);
-        if (const std::string ap_tag = ap::save_tag(i); !ap_tag.empty()) {   // Archipelia: which seed the file belongs to, on its picture
-            const ImVec2 ba = P(16, 215), bb = P(440, 261);
-            c.d->AddRectFilled(ba, bb, ui::rgba(10, 8, 5, 210));
+        if (const std::string ap_tag = ap::save_tag(i); !ap_tag.empty()) {   // Archipelia: the file's room, game and seed, on its own plate under the card
+            namespace sp = ap::space;
+            const bool no = ap::save_blocked(i);
+            const ImVec2 ba(a.x + ui::lu(c, sp::kSaveTagSide), b.y + ui::lu(c, sp::kSaveTagGap)), bb(b.x - ui::lu(c, sp::kSaveTagSide), ba.y + ui::lu(c, sp::kSaveTagH));
+            c.d->AddRectFilled(ba, bb, ui::rgba(10, 8, 5, no ? 150 : 215), ui::lu(c, 8));
             c.d->PushClipRect(ba, bb, true);
-            ui::text_mid_centre(c, c.f.body, ui::lu(c, 34), (ba.x + bb.x) * 0.5f, (ba.y + bb.y) * 0.5f, ap::save_blocked(i) ? ui::kGoldHi : ui::kInkBright, ap_tag.c_str());
+            ui::text_mid_centre(c, c.f.body, ui::lu(c, sp::kSaveTagText), (ba.x + bb.x) * 0.5f, (ba.y + bb.y) * 0.5f, no ? ui::kDim : ui::kInkBright, ap_tag.c_str());
             c.d->PopClipRect();
         }
         if (ap::save_blocked(i)) c.d->AddRectFilled(a, b, ui::rgba(0, 0, 0, 120));   // Archipelia: a file the room may not use, dimmed

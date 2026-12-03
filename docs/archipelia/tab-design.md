@@ -594,12 +594,12 @@ line, small; with `panel.log` the newest stay in view. The panel never scrolls t
 ### 5.4 Each step
 
 1. **Connection.** One radio group of `Choice` rows (I-67): "Rejoin the saved seat" (lobby) or "Reconnect to the saved server"
-   (only when a seed is on and no room is connected; the default then; dim when nothing can be rejoined), "Archipelia lobby"
+   (shown whenever a saved seat or server exists; the default choice while a seed is on and no room is connected; dim when nothing can be rejoined; the game rejoins by itself at launch when "Reconnect when the game starts" is On, the default, so this is the fallback after a failed rejoin or a lost connection), "Archipelia lobby"
    ("Join a lobby on this computer, your network or the internet. The host builds the seed.") and "Archipelago server"
    ("Connect to a running Archipelago room with a seed you were given."). Choosing a radio only selects it (Confirm or a left
    click); `Next` (button or trigger) acts: rejoin, or go on to Options. The radio mark is centred and padded on all sides with
    the spacing constants. The panel explains the one under the cursor (Rejoin: what it restores, the save file bound to the seed,
-   the "Reconnect when the game starts" option). Action: `Next` (labelled "Rejoin" when Rejoin is chosen).
+   the "Reconnect when the game starts" option, On by default). Action: `Next` (labelled "Rejoin" when Rejoin is chosen).
 2. **Options.** Rows: DeathLink, Reconnect when the game starts, a "Randomizer options" button that opens the Randomizer page,
    and a hint at the bottom. The panel of the button lists Preset, Settings string and every option of the Randomizer page with
    its value, grouped by section (`ap_options_lines.cpp` reads them from the Randomizer service's snapshot with the page's own

@@ -15,7 +15,7 @@ void explain_rejoin(State& s, bool lobby) {
     pan(s, PanelLine::Text, "The items other players sent you arrive, and the checks you made while offline are sent.");
     pan(s, PanelLine::Text, "Your save file stays the one bound to that seed. A restart after a build rejoins by itself.");
     if (lobby) pan(s, PanelLine::Text, "If the lobby no longer knows the seat (its server restarted), the seat is cleared and you join again from the Join step.");
-    pan(s, PanelLine::Text, "\"Reconnect when the game starts\" in Options does this at every launch.");
+    pan(s, PanelLine::Text, "With \"Reconnect when the game starts\" On in Options (the default), the game does this by itself at every launch; use this choice when that failed or the connection was lost.");
 }
 
 void explain(State& s, bool lobby) {
@@ -31,13 +31,13 @@ void explain(State& s, bool lobby) {
 }
 
 bool rejoin_chosen(const State& s, const ApView& v) {
-    return s.info.step == 1 && v.seed_offline && v.can_rejoin && (!s.conn_touched || s.rejoin_pick);
+    return s.info.step == 1 && v.can_rejoin && ((v.seed_offline && !s.conn_touched) || s.rejoin_pick);   // (preselected only while a seed waits; otherwise only when picked)
 }
 
 void connection_rows(State& s, const ApView& v) {
     const bool lobby = s.st.mode == Mode::Lobby, rejoin = rejoin_chosen(s, v);
-    if (v.seed_offline) {   // a seed is on and no room is connected: its checks wait for the rejoin
-        add(s, Row::Info, "Not connected to the multiworld room: your checks are sent when you rejoin.", "", 0);
+    if (v.seed_offline) add(s, Row::Info, "Not connected to the multiworld room: your checks are sent when you rejoin.", "", 0);
+    if (v.seed_offline || v.can_rejoin) {   // (a saved seat or server: shown whenever there is one, dim when it cannot be used)
         add(s, Row::Choice, lobby ? "Rejoin the saved seat" : "Reconnect to the saved server",
             "Go back to the room you were in, with the same seed and save.", CONN_REJOIN, rejoin, !v.can_rejoin);
     }

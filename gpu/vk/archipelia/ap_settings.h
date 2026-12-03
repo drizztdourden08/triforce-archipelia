@@ -6,7 +6,7 @@
 #include "ap_service.h"
 
 namespace ap {
-// Keys written: mode, lobby_where, lobby_detect, server, slot, lobby_url, lobby_code, local_port, deathlink, auto_connect. The password is never written. An old file's preset and
+// Keys written: mode, lobby_where, lobby_detect, server, slot, lobby_url, lobby_code, local_port, deathlink, reconnect (the old key auto_connect is ignored: it reads as the default, On). The password is never written. An old file's preset and
 // settings_string are still read (into ApSettings), only to seed randomizer.json once; they are not written back.
 std::string settings_to_text(const ApSettings& s);
 ApSettings settings_from_text(const std::string& text);        // unknown keys and bad values are ignored
