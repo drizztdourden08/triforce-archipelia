@@ -1,4 +1,5 @@
-// Archipelia: the Join step's lobby list input: Right from the content enters it, Up and Down move, Confirm picks, Left or Back leave
+// Archipelia: the Join step's lobby list input (the box under the rows): Down past the last row enters it (Refresh first), Up from
+// Refresh goes back, Up and Down move, Confirm picks or refreshes, Back leaves; Down past the last lobby reaches the buttons
 #include <algorithm>
 #include "ap_join_draft.h"
 #include "ap_screens.h"
@@ -22,10 +23,27 @@ void activate(State& s, const ApView& v) {
     sound(1);
 }
 
-/// Right from any row of the left side (a value row too: Confirm steps it forward, Left back) enters the list
-bool enters(const State& s) {
+/// The next row in dir the cursor can rest on, without wrapping; -1 when there is none
+int neighbour(const State& s, int dir) {
+    for (int i = s.sel + dir; i >= 0 && i < (int)s.rows.size(); i += dir)
+        if (row_selectable(s.rows[(size_t)i])) return i;
+    return -1;
+}
+
+/// Whether Down from the cursor's row leaves the rows for the list (the row is the last of them), or Up does (it is the first button)
+bool enters(const State& s, bool down) {
     if (s.sel < 0 || s.sel >= (int)s.rows.size()) return false;
-    return s.rows[(size_t)s.sel].place == Row::List;
+    const int at = neighbour(s, down ? 1 : -1);
+    const bool here = s.rows[(size_t)s.sel].place == Row::List;
+    if (down) return here && (at < 0 || s.rows[(size_t)at].place != Row::List);
+    return !here && at >= 0 && s.rows[(size_t)at].place == Row::List;
+}
+
+/// Down past the last lobby: the cursor goes to the first button; false when there is none
+bool leave_down(State& s) {
+    const int at = neighbour(s, 1);
+    if (at < 0 || s.rows[(size_t)at].place == Row::List) return false;
+    return s.list_focus = false, s.sel = at, true;
 }
 }
 
@@ -40,15 +58,20 @@ bool list_tick(State& s, const ApView& v, const Input& in) {
         if (at != -2 && in.press[7]) return activate(s, v), true;
     }
     if (!s.list_focus) {
-        if (!in.press[4] || !enters(s)) return false;
-        s.list_focus = true, s.list_cur = n ? 0 : -1;
-        for (int i = 0; i < n; i++) if (s.lobbies[(size_t)i].picked) s.list_cur = i;
+        const bool down = in.press[2], up = in.press[1];
+        if (!(down || up) || !enters(s, down)) return false;
+        s.list_focus = true, s.list_cur = down ? -1 : n - 1;
         return sound(0), true;
     }
-    if (in.press[1]) s.list_cur = std::max(-1, s.list_cur - 1), sound(0);
-    else if (in.press[2]) s.list_cur = std::min(n - 1, s.list_cur + 1), sound(0);
-    else if (in.press[7]) activate(s, v);
-    else if (in.press[3] || in.press[5]) s.list_focus = false, s.back_taken = in.press[5], sound(2);
+    if (in.press[1]) {
+        if (s.list_cur < 0) s.list_focus = false;   // (Up from Refresh: back to the rows, the cursor where it was)
+        else s.list_cur--;
+        sound(0);
+    } else if (in.press[2]) {
+        if (s.list_cur < n - 1) s.list_cur++, sound(0);
+        else if (leave_down(s)) sound(0);
+    } else if (in.press[7]) activate(s, v);
+    else if (in.press[5]) s.list_focus = false, s.back_taken = true, sound(2);
     return true;
 }
 }

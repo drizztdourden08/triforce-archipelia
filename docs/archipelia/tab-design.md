@@ -606,19 +606,21 @@ line, small; with `panel.log` the newest stay in view. The panel never scrolls t
    `value_text`; no schema is copied), scrolled by whole rows with the right stick and the wheel (`ap_options_draw.cpp`). The
    panel of a switch is its help (see "Option help" below). Names and the panel title are wrapped, never cut with "...".
    Actions: `Back`, `Next`.
-3. **Join lobby.** Content: a "Lobby options" section (Lobby on, Detection, Name, the Manual Host, Port and Lobby code, the Seat
-   row when the lobby has named seats, Forget saved seat), then a "Lobby details" section of read-only facts (`Row::Fact`):
-   the lobby picked in the list (Auto) or checked (Manual): Lobby, Server, Archipelago, Seats free, Joining, Saved seat; "No
-   lobby selected" when none is. The panel at the right is the list of every lobby found (`ap_list_draw.cpp`): a plate per lobby
-   (name, "2/4 free"; the picked one has a gold dot), a small Refresh icon (a circular arrow, no text) at its top right. Right
-   from EVERY row of the left side (the value rows Lobby on, Detection and Seat too) moves the cursor into the list; on those
-   value rows Confirm steps the value forward and Left steps it back (with Detection Manual there is no list, so Right steps
-   the value forward as before). From the list, Left or Back goes back, Up and Down move (Up from the first lobby reaches the Refresh icon), Confirm picks the lobby (it is marked,
-   the list stays as it is, only the details change) or refreshes (`ap_list_input.cpp`). The mouse works on the list, the
-   icon and the wheel. With no lobby the panel says why, per source: Local "No Archipelia server answers on this computer (port
-   38290). Open Archipelia: its lobby server must be running (Archipelia > Servers).", a refused or failed server line as its
-   own `Item` (Bad), LAN "No Archipelia server heard on this network yet..." with the Windows firewall sentence. Manual shows no
-   list: the panel only says that the lobby is looked up from its address and code. Actions: `Back`, `Join lobby`.
+3. **Join lobby.** The left column is the "Lobby options" rows (Lobby on, Detection, Name, the Manual Host, Port and Lobby code,
+   the Seat row when the lobby has named seats, Forget saved seat). With Auto detection they sit in a box on top (as tall as they
+   are, at most 45 of a hundred of the height) and the lobby list is a second box under it (`ap_list_draw.cpp`): the title
+   "Lobbies", a small Refresh icon (a circular arrow, no text) at its top right, a plate per lobby (name, "2/4 free"; the picked
+   one has a gold dot), scrolling with the wheel. With no lobby the list's own lines (`State::list_lines`) say why, per source:
+   Local "No Archipelia server answers on this computer (port 38290). Open Archipelia: its lobby server must be running
+   (Archipelia > Servers).", a refused or failed server line as its own `Item` (Bad), LAN "No Archipelia server heard on this
+   network yet..." with the Windows firewall sentence. The panel at the right is the usual one: the help of the option under the
+   cursor (Lobby on, Detection, Seat; see "Option help"), else "Lobby details" as `Fact` lines: the lobby picked in the list (Auto)
+   or checked (Manual): Lobby, Server, Archipelago, Seats free, Joining, Saved seat, a `Status` while checking or when the check
+   failed, "No lobby selected" when none is. Manual has one box of rows and no list; its panel says the lobby is looked up from
+   its address and code, then shows the details. Keys: Down from the last row enters the list (Refresh first), Up from Refresh goes
+   back to the rows, Up and Down move, Confirm picks the lobby (it is marked, the list stays as it is, only the details change) or
+   refreshes, Back goes back, Down past the last lobby reaches the buttons (`ap_list_input.cpp`); on the value rows Confirm and
+   Right step the value forward, Left back. The mouse works on the list, the icon and the wheel. Actions: `Back`, `Join lobby`.
 4. **Host approval** / 5. **Getting ready** / 6. **Playing** (lobby). Content: the stage as a sentence in large ink
    ("Waiting for the host to approve you", "The host is checking the world", "Ready: the game starts when everyone is",
    "Building the seed", "The seed is built: restart to load it", ...), one short line under it saying what happens next,
@@ -637,15 +639,13 @@ line, small; with `panel.log` the newest stay in view. The panel never scrolls t
 every value with the current one marked (`> `, green) and the mark moving as the value steps; the same look as the Randomizer
 page (`rando/rando_help.cpp`, `randomizer-page.md`). `ap_option_help.cpp` holds the words (the tab's own options have no
 apworld schema; the Patch row lists the files found), `ap_option_help_out.cpp` lays them out: `help_panel_lines` for the right
-panel (Heading, Text, one `Item` per value, tone Good for the current one), `help_rows` for the left column (a `Row::Info`
-with `on` set is drawn green). Where it shows: Options (DeathLink, Auto reconnect) in the right panel, with
+panel (Heading, Text, one `Item` per value, tone Good for the current one, a drawn check on it). Where it shows: Options (DeathLink, Auto reconnect) in the right panel, with
 the Randomizer's preset and settings string facts kept under a "Randomizer" heading (the cursor never rests on the read-only
-list, so replacing them would hide them for good); Join (Lobby on, Detection, Seat) in the left column, where it takes the
-place of "Lobby details" while the cursor is on such a row (the left column scrolls to the cursor, so a block under the
-details would be out of view; the lobby list stays at the right, the details come back on any other row); server Connect
+list, so replacing them would hide them for good); Join (Lobby on, Detection, Seat) in the right panel too, in place of the
+"Lobby details" while the cursor is on such a row (they come back on any other row, and while the cursor is in the lobby list); server Connect
 (Patch) in the right panel in place of the server facts. Not covered: Playing's Pause and DeathLink (the panel is the live
 hints and console) and the Connection choices (they already explain themselves at the right). Each help ends with the keys:
-Confirm, Left or Right on a switch; on Join, Confirm forward, Left back, Right opens the lobby list.
+Confirm, Left or Right on a switch; on Join the same.
 
 ### 5.5 Proof before the owner sees it
 
