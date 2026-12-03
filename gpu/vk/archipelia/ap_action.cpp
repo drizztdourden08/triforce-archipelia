@@ -16,7 +16,7 @@ bool connecting_server(const State& s, const ApView& v) { return s.st.mode == Mo
 void status_for(State& s, const ApView& v, const std::string& missing) {
     s.status_bad = true;
     if (!v.error.empty()) s.status = v.error;
-    else if (!s.failed_note.empty()) s.status = s.failed_note;
+    else if (!s.failed_note.empty()) s.status_bad = false, s.status = "";   // (the note is the content's status callout, ap_page_rows.cpp: not repeated here)
     else if (s.info.in_session) s.status_bad = false, s.status = connecting_server(s, v) ? v.status : "";
     else s.status_bad = false, s.status = missing;
 }
