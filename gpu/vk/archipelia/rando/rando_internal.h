@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 #include "../ap_row_draw.h"
+#include "../ap_screens.h"
 #include "rando_view.h"
 namespace ap::rando {
 using namespace view;
@@ -53,8 +54,13 @@ void done_import(RState& s);              // (the field's text is imported)
 void entries_build(RState& s);
 /// The lines of the entry chosen (or of the Multi s.sub when Focus::Sub), from the snapshot
 void lines_build(RState& s);
+/// A number as "1.5x" (value / times, at most two decimals) or the plain integer
+std::string number_text(int value, int times);
 /// The text a setting's value shows ("1.5x", an option's label, "3 chosen")
 std::string value_text(const Setting& st);
+/// The right panel for the line under the cursor: what the setting means and its choices, the current one marked (rando_help.cpp);
+/// w, h: the panel's text width and height in pixels (a long list drops its first lines so the current choice stays in view)
+Panel help_panel(ui::Ctx& c, const RState& s, float w, float h);
 /// The page's warning of the entry chosen ("" none)
 const std::string& warning_of(const RState& s);
 /// The setting under a line (the snapshot's), or null
