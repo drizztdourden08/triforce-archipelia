@@ -36,7 +36,7 @@ void draw_side(ui::Ctx& c, RState& s, float x0, float x1, float top, float botto
         s.side_rects[i] = ImVec4(a.x, a.y, b.x, b.y);
         Row r;
         r.kind = Row::Button, r.label = s.entries[i].title;
-        draw_row(c, r, a, b, i == s.side && s.focus == Focus::Side);
+        draw_row(c, r, a, b, (i == s.side && s.focus == Focus::Side) || i == s.side_hover);   // (the pointer's entry lit: a click chooses it)
         if (i == s.side) c.d->AddRectFilled(ImVec2(a.x - 10 * sc, a.y + 8 * sc), ImVec2(a.x - 4 * sc, b.y - 8 * sc), ui::kGoldHi);   // (the page shown)
         y += eh + gap;
     }

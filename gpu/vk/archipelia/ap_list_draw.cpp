@@ -3,6 +3,7 @@
 #include <cmath>
 #include "ap_list_draw.h"
 #include "ap_panel_draw.h"
+#include "ap_spinner.h"
 
 namespace ap {
 namespace {
@@ -34,7 +35,7 @@ void item_draw(ui::Ctx& c, const LobbyItem& l, ImVec2 a, ImVec2 b, bool lit) {
 void list_draw(ui::Ctx& c, State& s, float x0, float y0, float x1, float y1) {
     const float pad = ui::lu(c, 50), cy = y0 + ui::lu(c, 40) + 14 * c.s, r = ui::lu(c, 40);
     s.list_box = ImVec4(x0, y0, x1, y1);
-    if (s.lobbies.empty()) panel_draw(c, s.panel, x0, y0, x1, y1);
+    if (s.lobbies.empty() && (!s.panel.title.empty() || !s.panel.lines.empty())) panel_draw(c, s.panel, x0, y0, x1, y1);
     else {
         ui::box(c, ImVec2(x0, y0), ImVec2(x1, y1));
         std::string t;
@@ -45,7 +46,8 @@ void list_draw(ui::Ctx& c, State& s, float x0, float y0, float x1, float y1) {
     s.refresh_rect = ImVec4(ra.x, ra.y, rb.x, rb.y);
     ui::value_plate(c, ra, rb);
     if (s.list_focus && s.list_cur < 0) ui::glow(c, ra, rb);
-    refresh_icon(c, ra, rb, s.scanning ? ui::kGoldHi : ui::kInk);
+    if (s.scanning) spinner_draw(c, ImVec2((ra.x + rb.x) * 0.5f, cy), r * 0.55f);   // (searching: the spinner in the Refresh plate)
+    else refresh_icon(c, ra, rb, ui::kInk);
     const int n = (int)s.lobbies.size();
     s.list_rects.assign(n, ImVec4(0, 0, 0, 0));
     if (!n) return;

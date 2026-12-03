@@ -21,7 +21,7 @@ int picked_lobby(const ApView& v) {
 
 /// The check's state as a row: checking, or why it failed (Auto: the lobby picked is checked too)
 void check_rows(State& s, const LobbyCheckView& c) {
-    if (c.state == LobbyCheckView::State::Checking) add(s, Row::Fact, "Check", "checking...", 0);
+    if (c.state == LobbyCheckView::State::Checking) step_add(s, Row::Active, "Checking the lobby");
     else if (c.state == LobbyCheckView::State::Failed) add(s, Row::Info, c.error, "", 0);
 }
 

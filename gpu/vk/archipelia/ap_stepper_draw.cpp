@@ -9,6 +9,7 @@ void stepper_draw(ui::Ctx& c, State& s, float x0, float x1, float y0) {
     s.step_rects.assign(n, ImVec4(0, 0, 0, 0));
     for (int i = 1; i <= n; i++) {
         const float top = y0 + (i - 1) * line, cy = top + line * 0.5f, cx = x0 + r + ui::lu(c, 10);
+        if (s.step_hover == i && !s.info.in_session) c.d->AddRectFilled(ImVec2(x0, top), ImVec2(x1, top + line), ui::rgba(255, 255, 255, 22), ui::lu(c, 24));   // (the pointer's step)
         const bool failed = s.info.failed == i, now = s.info.step == i, done = i < s.info.step;
         const ImU32 fill = failed ? ui::rgba(190, 50, 40) : now ? ui::kGoldHi : done ? ui::kGold : ui::rgba(75, 57, 34);
         const ImU32 ink = failed ? ui::kInkBright : now || done ? ui::kGoldInk : ui::kSoft;

@@ -1,8 +1,23 @@
-// Archipelia: step 1, Connection: an Archipelia lobby or an Archipelago server (8xx); the choice is made here and never in a session
+// Archipelia: step 1, Connection: Rejoin the saved room, an Archipelia lobby or an Archipelago server (8xx), three radios of one group.
+// Choosing one only selects it; the step's Next button acts on it (ap_action.cpp). The choice of mode is made here, never in a session
 #include "ap_screens.h"
 
 namespace ap {
 namespace {
+void explain_rejoin(State& s, bool lobby) {
+    s.panel.title = lobby ? "Rejoin the saved seat" : "Reconnect to the saved server";
+    pan(s, PanelLine::Text, "Goes back to the room you were in, with the same seed and the same save file. No new seed is made.");
+    pan(s, PanelLine::Heading, "How it works");
+    if (lobby)
+        pan(s, PanelLine::Text, "An earlier run saved your seat: the lobby's address and the lobby code (in seats.json). Rejoin reconnects to that same room.");
+    else
+        pan(s, PanelLine::Text, "An earlier run saved the server's address and your slot. Rejoin reconnects to that same room.");
+    pan(s, PanelLine::Text, "The items other players sent you arrive, and the checks you made while offline are sent.");
+    pan(s, PanelLine::Text, "Your save file stays the one bound to that seed. A restart after a build rejoins by itself.");
+    if (lobby) pan(s, PanelLine::Text, "If the lobby no longer knows the seat (its server restarted), the seat is cleared and you join again from the Join step.");
+    pan(s, PanelLine::Text, "\"Reconnect when the game starts\" in Options does this at every launch.");
+}
+
 void explain(State& s, bool lobby) {
     s.panel.title = lobby ? "Archipelia lobby" : "Archipelago server";
     if (lobby) {
@@ -15,25 +30,35 @@ void explain(State& s, bool lobby) {
 }
 }
 
+bool rejoin_chosen(const State& s, const ApView& v) {
+    return s.info.step == 1 && v.seed_offline && v.can_rejoin && (!s.conn_touched || s.rejoin_pick);
+}
+
 void connection_rows(State& s, const ApView& v) {
-    const bool lobby = s.st.mode == Mode::Lobby;
+    const bool lobby = s.st.mode == Mode::Lobby, rejoin = rejoin_chosen(s, v);
     if (v.seed_offline) {   // a seed is on and no room is connected: its checks wait for the rejoin
         add(s, Row::Info, "Not connected to the multiworld room: your checks are sent when you rejoin.", "", 0);
-        add(s, Row::Button, lobby ? "Rejoin the saved seat" : "Connect with the saved server", "", CONN_REJOIN, false, !v.can_rejoin);
+        add(s, Row::Choice, lobby ? "Rejoin the saved seat" : "Reconnect to the saved server",
+            "Go back to the room you were in, with the same seed and save.", CONN_REJOIN, rejoin, !v.can_rejoin);
     }
-    add(s, Row::Choice, "Archipelia lobby", "Join a lobby on this computer, your network or the internet. The host builds the seed.", CONN_LOBBY, lobby);
-    add(s, Row::Choice, "Archipelago server", "Connect to a running Archipelago room with a seed you were given.", CONN_SERVER, !lobby);
+    add(s, Row::Choice, "Archipelia lobby", "Join a lobby on this computer, your network or the internet. The host builds the seed.", CONN_LOBBY, lobby && !rejoin);
+    add(s, Row::Choice, "Archipelago server", "Connect to a running Archipelago room with a seed you were given.", CONN_SERVER, !lobby && !rejoin);
     const bool on_choice = s.sel >= 0 && s.sel < (int)s.rows.size() && s.rows[s.sel].kind == Row::Choice;   // (that one is explained)
-    explain(s, on_choice ? s.rows[s.sel].id == CONN_LOBBY : lobby);
+    const int at = on_choice ? s.rows[s.sel].id : 0;
+    if (at == CONN_REJOIN) explain_rejoin(s, lobby);
+    else explain(s, on_choice ? at == CONN_LOBBY : lobby);
 }
 
 void connection_act(State& s, const ApView& v, int id, int dir) {
     if (dir) return;   // (Left and Right do nothing here)
     s.failed_note.clear();
-    if (id == CONN_REJOIN) { if (v.can_rejoin) rejoin(); return; }
+    if (id == CONN_REJOIN) {
+        if (v.can_rejoin) s.conn_touched = true, s.rejoin_pick = true;   // (chosen only: Next rejoins)
+        return;
+    }
     if (id == CONN_LOBBY || id == CONN_SERVER) {
         s.st.mode = id == CONN_LOBBY ? Mode::Lobby : Mode::Server;
-        s.pre_join = Pre::Options, save_settings(s);
+        s.conn_touched = true, s.rejoin_pick = false, save_settings(s);   // (chosen only: Next goes on)
     }
 }
 }

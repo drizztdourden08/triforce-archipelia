@@ -137,3 +137,8 @@ the page fits 1280x720 as before, the rows now using the full height.
   the same way, one `Item` per choice with the current one marked, and give it to `panel_draw` in the panel's box; take the
   descriptions from the option's own schema (the apworld's option descriptions), never from strings written in the tab. The
   builder in `rando_help.cpp` (`setting_lines`, `item`, the trim in `help_panel`) is the model.
+
+## Spacing and hover (I-67)
+
+- Spacing comes from the constants in `ap_layout.h` `namespace space` (see tab-design.md 5.6); the sidebar rows and the help panel use them, and the help panel is trimmed with the same `panel_line_height` that draws it.
+- The sidebar lights on hover and a left click selects (a click on the current entry enters its settings; a click on it again with settings focus returns focus to the side). Keys and controller are unchanged.

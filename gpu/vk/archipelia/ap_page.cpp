@@ -14,7 +14,7 @@ bool g_started = false;
 bool g_take_settings = false;      // (page_open: st is taken from the service once it has loaded them)
 
 /// A row the cursor can rest on: not a line of text, not a heading
-bool selectable(const Row& r) { return r.kind != Row::Info && r.kind != Row::Heading && r.kind != Row::Fact; }
+bool selectable(const Row& r) { return r.kind != Row::Info && r.kind != Row::Heading && r.kind != Row::Fact && r.kind != Row::Step; }
 
 /// The next row a choice can rest on (not a line of text) from `from` in dir, wrapping; `from` when there is none
 int next(const State& s, int from, int dir) {
@@ -103,6 +103,7 @@ void page_open() {
     if (!g_started) start(g_host->game_folder, g_host->mods_folder), g_started = true;
     g_take_settings = true;
     g_state.sel = 0, g_state.first = 0, g_state.shown_step = 0, g_state.edit.on = false, g_state.failed_note.clear();
+    g_state.conn_touched = false, g_state.rejoin_pick = false;   // (the Connection step's default again)
     g_state.browsing = false;   // (the Join step asks for browsing again)
     g_text.store(false, std::memory_order_relaxed);
 }
@@ -129,7 +130,9 @@ bool page_tick(const Input& in) {
     }
     if (s.sel < 0 || s.sel >= n || !selectable(s.rows[s.sel])) s.sel = first_choice(s);
     if (trigger_step(s, v, in)) return true;
-    if (in.mouse && in.press[7]) {   // (a click on the stepper's step 1 to 3, before a session)
+    if (in.mouse) s.step_hover = stepper_hit(s, (float)in.mx, (float)in.my);   // (the pointer's step is lit only)
+    else if (in.press[1] || in.press[2] || in.press[3] || in.press[4]) s.step_hover = 0;
+    if (in.mouse && in.press[7]) {   // (a click on the stepper's step 1 to 3, before a session: only a click chooses it)
         const int hit = stepper_hit(s, (float)in.mx, (float)in.my);
         if (hit) return s.pre_join = (Pre)hit, sound(1), true;
     }

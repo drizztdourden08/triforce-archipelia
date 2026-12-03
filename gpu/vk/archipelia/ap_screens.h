@@ -20,31 +20,27 @@ enum Id {
 };
 /// One line of the detail panel at the right (tab-design.md 5.3)
 struct PanelLine {
-    enum Kind { Heading, Fact, Text, Item, Log } kind = Text;
+    enum Kind { Heading, Section, Fact, Text, Item, Log } kind = Text;
     std::string label, value;   // Fact: "Server" / "localhost:38290"; Item: a list entry, label left, value right;
-                                // Heading, Text (wrapped paragraph), Log (one console line, newest last): label only
+                                // Heading, Section (a smaller caption under a heading), Text (wrapped paragraph), Log (one console line, newest last): label only
     enum Tone { Normal, Good, Wait, Bad } tone = Normal;   // the value's (Item, Fact) or the text's colour
 };
 struct Panel {
     std::string title;               // drawn large at the panel's top; empty: no panel title
     std::vector<PanelLine> lines;
     bool log = false;                // the lines are a console: the newest kept in view (the oldest scroll off the top)
+    int scroll = 0;                  // lines skipped from the top (a long list scrolled by whole lines; panel_draw clamps it)
 };
 /// One lobby of the Join step's list at the right
 struct LobbyItem {
     std::string name, free;       // free: "2/4 free"
     bool joinable = true, picked = false;
 };
-/// One line of the Options step's read-only settings
-struct ViewLine {
-    enum Kind { Page, Section, Setting, Text } kind = Setting;
-    std::string label, value;
-    bool dim = false;             // (a setting held at its value)
-};
 struct State {
     std::vector<Row> rows;           // the screen's rows (List), then the Action rows
     std::vector<ImVec4> rects;       // where each row was drawn (x0 y0 x1 y1, pixels; zero when off the screen): for the mouse
     std::vector<ImVec4> step_rects;  // the stepper's lines, in step order
+    int step_hover = 0;              // the step under the pointer (1 to 3, 0 none): lit only; a left click chooses it
     Panel panel;                     // the detail panel at the right: the lobby, the room, the console, the build's log
     int sel = 0, first = 0, shown_step = 0;   // first: the first List row drawn
     Edit edit;                       // the field being typed into (edit.on)
@@ -66,15 +62,24 @@ struct State {
     int list_cur = 0, list_first = 0;
     std::vector<ImVec4> list_rects;  // each lobby's place (pixels), and the Refresh icon's
     ImVec4 refresh_rect, list_box;
-    // The Options step's settings (read only) and how far they are scrolled (layout units)
-    std::vector<ViewLine> view_lines;
+    // The Options step's randomizer details in the panel: how far they are scrolled (layout units; 110 a line), and the row it is for
     float view_scroll = 0;
+    int scroll_sel = -1;
+    // The Connection step's radio group: Rejoin (when a seed is offline), the lobby, the server. Chosen by Confirm or a click only;
+    // Next acts on it. Untouched, Rejoin is the default when it can be done
+    bool conn_touched = false, rejoin_pick = false;
+    // The seed's way (ap_substeps.cpp): the last sub-step reached, so a failure is shown at the one that failed
+    int last_seed_step = 0;
 };
 State& state();
 const MenuHost* host();
 void sound(int which);                                   // 0 move, 1 accept, 2 back
 bool page_started();                                     // the service was started by the page
 void begin_edit(State& s, int id, const std::string& now, bool secret);
+void step_add(State& s, Row::Mark mark, const std::string& label, const std::string& reason = "");   // a sub-step row (ap_substeps.cpp)
+void lobby_wait_steps(State& s, const ApView& v);        // Joining / Waiting: joined, worlds checked, host approval
+void seed_steps(State& s, const ApView& v, bool lobby);  // Ready to Connecting: patch, build, restart, room
+void server_connect_steps(State& s, const ApView& v);    // the server's attempt in flight
 void add(State& s, Row::Kind kind, const std::string& label, const std::string& value, int id, bool on = false, bool dim = false);
 void pan(State& s, PanelLine::Kind kind, const std::string& label, const std::string& value = "",
          PanelLine::Tone tone = PanelLine::Normal);   // a line appended to s.panel
@@ -95,6 +100,7 @@ bool back_pressed(State& s, const ApView& v);           // Back (key or button):
 /// what a typed text does
 void connection_rows(State& s, const ApView& v);        // step 1: Archipelia lobby or Archipelago server (ap_screen_mode.cpp)
 void connection_act(State& s, const ApView& v, int id, int dir);
+bool rejoin_chosen(const State& s, const ApView& v);   // the Connection step's Rejoin radio is the one chosen (so Next rejoins)
 void options_rows(State& s, const ApView& v);           // step 2
 void options_act(State& s, const ApView& v, int id, int dir);
 void connect_rows(State& s, const ApView& v);           // server step 3

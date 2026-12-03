@@ -1,5 +1,7 @@
 // Archipelia: the Randomizer page's right panel: what the line under the cursor means and the choices it has, the current one marked
 #include <algorithm>
+#include "../ap_layout.h"
+#include "../ap_panel_draw.h"
 #include "rando_internal.h"
 
 namespace ap::rando {
@@ -72,20 +74,6 @@ void setting_lines(const Setting& st, const std::string& cursor_option, std::vec
         break;
     }
 }
-
-/// The height a line takes, near what panel_draw gives it (a little over)
-float height_of(ui::Ctx& c, const L& l, float width) {
-    const float px = ui::lu(c, 44 * ui::kType), pad = ui::lu(c, 36);
-    switch (l.kind) {
-    case L::Heading: return ui::lu(c, 24) + px * 1.3f;
-    case L::Text: return ui::para(c, c.f.body, px, ImVec2(0, 0), ui::kInk, l.label.c_str(), width, false) + 8 * c.s;
-    case L::Item: {
-        const float vh = l.value.empty() ? 0 : ui::para(c, c.f.body, px, ImVec2(0, 0), ui::kSoft, l.value.c_str(), width - 2 * pad, false);
-        return ui::lu(c, 84) * 0.78f + vh + ui::lu(c, 66);
-    }
-    default: return px * 1.45f;
-    }
-}
 }
 
 Panel help_panel(ui::Ctx& c, const RState& s, float w, float h) {
@@ -97,11 +85,11 @@ Panel help_panel(ui::Ctx& c, const RState& s, float w, float h) {
     if (st) p.title = st->label, setting_lines(*st, line.option, p.lines, focus);
     else if (!line.tip.empty()) p.title = line.row.label, p.lines.push_back(text(line.tip));
     // A long list drops its first lines until the highlighted one fits (the description stays while everything up to it fits)
-    const float room = h - ui::lu(c, 76) - 40 * c.s;
+    const float room = h - ui::lu(c, space::kBoxTop + space::kBoxBottom) - 24 * c.s - ui::lu(c, space::kParaGap);
     float used = 0;
-    for (int i = 0; i <= focus && i < (int)p.lines.size(); i++) used += height_of(c, p.lines[i], w);
+    for (int i = 0; i <= focus && i < (int)p.lines.size(); i++) used += panel_line_height(c, p.lines[i], w, i == 0);
     int first = 0;
-    while (used > room && first < focus) used -= height_of(c, p.lines[first++], w);
+    while (used > room && first < focus) used -= panel_line_height(c, p.lines[first], w, first == 0), first++;
     p.lines.erase(p.lines.begin(), p.lines.begin() + first);
     return p;
 }

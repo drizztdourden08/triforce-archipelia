@@ -6,22 +6,17 @@
 
 namespace ap {
 namespace {
-void say_stage(State& s, const char* stage, const char* next) {
-    add(s, Row::Info, stage, "", 0);
-    add(s, Row::Info, next, "", 0);
-}
-
 /// The stage's rows: Joining, Waiting and Ready are the lobby's own; the later stages are the seed's and Playing's rows
 void stage_rows(State& s, const ApView& v) {
     switch (v.stage) {
-    case Stage::Joining: say_stage(s, "Joining the lobby", "The host's server answers in a moment."); break;
+    case Stage::Joining:
     case Stage::Waiting:
-        if (v.approval_needed) say_stage(s, "Waiting for the host to approve you", "This screen moves on by itself once the host does.");
-        else say_stage(s, "The host is checking the world", "You are ready as soon as every world is accepted.");
+        lobby_wait_steps(s, v);
+        add(s, Row::Info, v.approval_needed ? "This screen moves on by itself once the host approves you." : "You are ready as soon as every world is accepted.", "", 0);
         break;
     case Stage::Ready:
-        say_stage(s, "You are ready: waiting for the host to start",
-                  "Nothing to do now. When the host starts, your seed is built into a mod and the game restarts to load it. It then reconnects to the room by itself.");
+        seed_steps(s, v, true);
+        add(s, Row::Info, "Nothing to do now. When the host starts, your seed is built into a mod and the game restarts to load it. It then reconnects to the room by itself.", "", 0);
         break;
     case Stage::Playing: play_rows(s, v); break;
     default: seed_rows(s, v); break;

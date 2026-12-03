@@ -1,11 +1,13 @@
-// Archipelia: the panel's lines drawn: a gold caption, a fact (label, value on one column), a paragraph, a plated entry, a console line
+// Archipelia: the panel's lines drawn: a gold caption, a fact (label, value on one column), a paragraph, a plated entry, a console line.
+// Every gap is a space:: constant (ap_layout.h); heights come from the real wrapped lines
 #include <algorithm>
+#include "ap_layout.h"
 #include "ap_panel_draw.h"
 
 namespace ap {
 namespace {
 struct Metrics {
-    float px, small, item, gap, w;   // text sizes, an Item's height, the gap between lines, the text's width
+    float px, small, w;   // text sizes, the text's width
 };
 
 ImU32 tone_col(PanelLine::Tone t, ImU32 normal) {
@@ -17,55 +19,69 @@ ImU32 tone_col(PanelLine::Tone t, ImU32 normal) {
     }
 }
 
+float u(ui::Ctx& c, float units) { return ui::lu(c, units); }
+
+Metrics metrics_of(ui::Ctx& c, float width) { return {u(c, 44 * ui::kType), u(c, 36 * ui::kType), width}; }
+
+/// A card's inner text width: the plate minus its side padding
+float inner_w(ui::Ctx& c, const Metrics& m) { return m.w - 2 * u(c, space::kCardSide); }
+
 /// An Item's plate: a value that fits beside its label stays on that line (right-aligned); a longer one goes under the label
-/// across the plate's full width
+/// across the card's inner width, a gap under the title. h: the plate's height (padding top and bottom included)
 struct ItemBox {
     bool beside;
-    float h, vh;   // the plate's height, the value's wrapped height (under the label)
+    float h;
 };
 
 ItemBox item_box(ui::Ctx& c, const PanelLine& l, const Metrics& m) {
-    const float inner = m.w - 2 * ui::lu(c, 36);
+    const float inner = inner_w(c, m), pads = u(c, space::kCardTop + space::kCardBottom);
     const float lw = ui::size_of(c.f.body, m.px, l.label.c_str()).x, vw = ui::size_of(c.f.body, m.px, l.value.c_str()).x;
-    if (l.value.empty() || lw + vw + ui::lu(c, 40) <= inner) return {true, m.item, 0};
+    if (l.value.empty() || lw + vw + u(c, 40) <= inner) return {true, pads + m.px};
     const float vh = ui::para(c, c.f.body, m.px, ImVec2(0, 0), ui::kSoft, l.value.c_str(), inner, false);
-    return {false, m.item * 0.78f + vh + ui::lu(c, 26), vh};
+    return {false, pads + m.px + u(c, space::kTitleGap) + vh};
 }
 
 float line_h(ui::Ctx& c, const PanelLine& l, const Metrics& m, bool first) {
     switch (l.kind) {
-    case PanelLine::Heading: return (first ? 0 : ui::lu(c, 24)) + m.px * 1.3f;
-    case PanelLine::Text: return ui::para(c, c.f.body, m.px, ImVec2(0, 0), ui::kInk, l.label.c_str(), m.w, false) + m.gap;
-    case PanelLine::Item: return item_box(c, l, m).h + ui::lu(c, 40);   // (the plate's soft rim is 28 units outside it)
+    case PanelLine::Heading: return (first ? 0 : u(c, space::kHeadAbove)) + m.px + u(c, space::kHeadBelow);
+    case PanelLine::Text: return ui::para(c, c.f.body, m.px, ImVec2(0, 0), ui::kInk, l.label.c_str(), m.w, false) + u(c, space::kParaGap);
+    case PanelLine::Section: return u(c, space::kParaGap) * 0.5f + m.px * 0.9f + u(c, space::kHeadBelow) * 0.5f;
+    case PanelLine::Item: return item_box(c, l, m).h + u(c, space::kCardGap);
     case PanelLine::Log: return ui::para(c, c.f.body, m.small, ImVec2(0, 0), ui::kSoft, l.label.c_str(), m.w, false) + m.small * 0.35f;
-    default: return std::max(m.px * 1.45f, ui::para(c, c.f.body, m.px, ImVec2(0, 0), ui::kInk, l.value.c_str(), m.w - m.w * 0.42f, false) + m.px * 0.45f);   // Fact
+    default: {   // Fact: the label and the value each wrapped in their column (never cut), the taller sets the height
+        const float col = m.w * 0.42f;
+        const float lh = ui::para(c, c.f.body, m.px, ImVec2(0, 0), ui::kSoft, l.label.c_str(), col - u(c, 20), false);
+        return std::max(lh, ui::para(c, c.f.body, m.px, ImVec2(0, 0), ui::kInk, l.value.c_str(), m.w - col, false)) + u(c, space::kFactGap);
+    }
     }
 }
 
 /// One line at y (its height from line_h); the text at x..x + m.w
-void draw_line(ui::Ctx& c, const PanelLine& l, const Metrics& m, float x, float y, float h) {
+void draw_line(ui::Ctx& c, const PanelLine& l, const Metrics& m, float x, float y, bool first) {
     std::string t;
     switch (l.kind) {
     case PanelLine::Heading:
-        ui::text_mid(c, c.f.strong, m.px, x, y + h - m.px * 0.65f, ui::kGoldHi, l.label.c_str());
+        ui::text(c, c.f.strong, m.px, ImVec2(x, y + (first ? 0 : u(c, space::kHeadAbove))), ui::kGoldHi, l.label.c_str());
+        break;
+    case PanelLine::Section:
+        ui::text(c, c.f.strong, m.px * 0.9f, ImVec2(x, y + u(c, space::kParaGap) * 0.5f), ui::kInkBright, l.label.c_str());
         break;
     case PanelLine::Text:
         ui::para(c, c.f.body, m.px, ImVec2(x, y), tone_col(l.tone, ui::kInk), l.label.c_str(), m.w);
         break;
     case PanelLine::Item: {
         const ItemBox box = item_box(c, l, m);
-        const float pad = ui::lu(c, 36), inner = m.w - 2 * pad;
+        const float side = u(c, space::kCardSide), inner = m.w - 2 * side, top = y + u(c, space::kCardTop);
         ui::plate(c, ImVec2(x, y), ImVec2(x + m.w, y + box.h));
-        const float row = box.beside ? box.h : m.item;   // (the label's row: the whole plate, or its top)
         if (box.beside) {   // (the value keeps what it needs; the label gets the rest)
             const float vw = ui::size_of(c.f.body, m.px, l.value.c_str()).x;
-            ui::fit_text(l.label.c_str(), c.f.body, m.px, inner - vw - ui::lu(c, 40), &t);
-            ui::text_mid(c, c.f.body, m.px, x + pad, y + row * 0.5f, ui::kInk, t.c_str());
-            ui::text_mid_right(c, c.f.body, m.px, x + m.w - pad, y + row * 0.5f, tone_col(l.tone, ui::kSoft), l.value.c_str());
+            ui::fit_text(l.label.c_str(), c.f.body, m.px, inner - vw - u(c, 40), &t);
+            ui::text(c, c.f.body, m.px, ImVec2(x + side, top), ui::kInk, t.c_str());
+            ui::text(c, c.f.body, m.px, ImVec2(x + m.w - side - vw, top), tone_col(l.tone, ui::kSoft), l.value.c_str());
         } else {
             ui::fit_text(l.label.c_str(), c.f.body, m.px, inner, &t);
-            ui::text_mid(c, c.f.body, m.px, x + pad, y + row * 0.5f, ui::kInk, t.c_str());
-            ui::para(c, c.f.body, m.px, ImVec2(x + pad, y + m.item * 0.78f), tone_col(l.tone, ui::kSoft), l.value.c_str(), inner);
+            ui::text(c, c.f.body, m.px, ImVec2(x + side, top), ui::kInk, t.c_str());
+            ui::para(c, c.f.body, m.px, ImVec2(x + side, top + m.px + u(c, space::kTitleGap)), tone_col(l.tone, ui::kSoft), l.value.c_str(), inner);
         }
         break;
     }
@@ -74,25 +90,26 @@ void draw_line(ui::Ctx& c, const PanelLine& l, const Metrics& m, float x, float 
         break;
     default: {   // Fact: the values on one column at the right
         const float col = m.w * 0.42f;
-        ui::fit_text(l.label.c_str(), c.f.body, m.px, col - ui::lu(c, 20), &t);
-        ui::text_mid(c, c.f.body, m.px, x, y + m.px * 0.725f, ui::kSoft, t.c_str());
-        ui::para(c, c.f.body, m.px, ImVec2(x + col, y + m.px * 0.1f), tone_col(l.tone, ui::kInk), l.value.c_str(), m.w - col);
+        ui::para(c, c.f.body, m.px, ImVec2(x, y), ui::kSoft, l.label.c_str(), col - u(c, 20));
+        ui::para(c, c.f.body, m.px, ImVec2(x + col, y), tone_col(l.tone, ui::kInk), l.value.c_str(), m.w - col);
     }
     }
 }
 }
 
-void panel_draw(ui::Ctx& c, const Panel& p, float x0, float y0, float x1, float y1) {
+float panel_line_height(ui::Ctx& c, const PanelLine& l, float text_w, bool first) { return line_h(c, l, metrics_of(c, text_w), first); }
+
+void panel_draw(ui::Ctx& c, const Panel& p, float x0, float y0, float x1, float y1, int* most) {
+    if (most) *most = 0;
+    if (p.title.empty() && p.lines.empty()) return;   // (nothing to say: no empty plate)
     ui::box(c, ImVec2(x0, y0), ImVec2(x1, y1));
-    const float pad = ui::lu(c, 50), x = x0 + pad, top = y0 + ui::lu(c, 40), bottom = y1 - ui::lu(c, 36);
-    Metrics m{ui::lu(c, 44 * ui::kType), ui::lu(c, 36 * ui::kType), ui::lu(c, 84), 8 * c.s, x1 - x0 - 2 * pad};
+    const float pad = u(c, space::kBoxSide), x = x0 + pad, top = y0 + u(c, space::kBoxTop), bottom = y1 - u(c, space::kBoxBottom);
+    const Metrics m = metrics_of(c, x1 - x0 - 2 * pad);
     c.d->PushClipRect(ImVec2(x0, y0), ImVec2(x1, y1), true);
     float y = top;
-    if (!p.title.empty()) {
-        std::string t;
-        ui::fit_text(p.title.c_str(), c.f.strong, 24 * c.s, m.w, &t);
-        ui::text_mid(c, c.f.strong, 24 * c.s, x, y + 14 * c.s, ui::kInkBright, t.c_str());
-        y += 40 * c.s;
+    if (!p.title.empty()) {   // (wrapped, never cut)
+        const float tpx = 24 * c.s;
+        y += ui::para(c, c.f.strong, tpx, ImVec2(x, y), ui::kInkBright, p.title.c_str(), m.w) + u(c, space::kParaGap);
     }
     const int n = (int)p.lines.size();
     std::vector<float> h(n);
@@ -102,10 +119,16 @@ void panel_draw(ui::Ctx& c, const Panel& p, float x0, float y0, float x1, float 
     if (p.log)   // (a console: the oldest of its lines scroll off the top until the rest fits)
         for (int i = 0; i < n && total > bottom - y; i++)
             if (p.lines[i].kind == PanelLine::Log) skip[i] = true, total -= h[i];
-    for (int i = 0; i < n && y < bottom; i++) {
+    int last = n;   // (the first line from which every line after it fits: the furthest a scroll goes)
+    for (float used = 0; last > 0 && used + h[last - 1] <= bottom - y; last--) used += h[last - 1];
+    if (most) *most = last;
+    const int from = p.log ? 0 : std::max(0, std::min(p.scroll, last));
+    bool drawn = false;
+    for (int i = from; i < n; i++) {
         if (skip[i]) continue;
-        draw_line(c, p.lines[i], m, x, y, h[i]);
-        y += h[i];
+        if (drawn && y + h[i] > bottom + 0.5f) break;   // (a line is drawn whole or not at all)
+        draw_line(c, p.lines[i], m, x, y, i == 0 && p.title.empty());
+        y += h[i], drawn = true;
     }
     c.d->PopClipRect();
 }
