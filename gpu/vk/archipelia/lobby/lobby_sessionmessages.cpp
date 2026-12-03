@@ -263,7 +263,7 @@ void OnRoomStatus(Step& s, const RoomStatusMsg& m) {
     LobbyState& st = s.state;
     const bool wasStopped = st.roomStopped;
     st.roomHosting = m.hosting;
-    st.roomStopped = !m.hosting; // a stopped room keeps the seat: the room is joined when a later room.status says hosting
+    st.roomStopped = !m.hosting; // a stopped room keeps the seat: on resume the lobby sends room.status, then lobby.started (D-205), which joins it
     if (!st.room || !m.hosting) {
         return;
     }
@@ -272,7 +272,7 @@ void OnRoomStatus(Step& s, const RoomStatusMsg& m) {
         st.room->address = m.address;
         st.room->localAddress.clear(); // the old loopback port no longer applies
     }
-    if (moved || wasStopped) { // resumed at the same address too: the game has not joined it yet
+    if (moved && !wasStopped) { // a running room that moved: joined at its new address (a resumed one joins on its lobby.started)
         Order(s, Effect::Kind::RoomReady);
     }
 }

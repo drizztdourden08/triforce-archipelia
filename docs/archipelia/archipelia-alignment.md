@@ -72,7 +72,7 @@ Archipelia's side:
    for the process (`gpu/vk/archipelia/lobby/lobby_transport.cpp:67`); it falls back to ws only when the handshake fails.
 7. [ ] A stopped room's resume sends `lobby.started` to its approved members (D-205 / I-195, asked 2026-12-03). Today a
    seat greeted while the room is stopped gets no `lobby.started`, and resume sends only `room.status`, so the game has no
-   password or patch to join with. Our side (I-73, 7c4fa8c) shows the stopped room and joins once `lobby.started` comes.
+   password or patch to join with. Our side (I-73) shows the stopped room and joins on that `lobby.started`. Archipelia fixed it in 475065b3.
 
 Our side:
 
