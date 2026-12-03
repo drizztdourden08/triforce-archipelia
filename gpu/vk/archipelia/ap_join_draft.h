@@ -18,7 +18,7 @@ bool detect_auto(const ApSettings& st);
 /// Reads host and port from st.lobby_url when it changed elsewhere; compose writes them back to it
 void draft_sync(JoinDraft& d, const ApSettings& st);
 void draft_compose(JoinDraft& d, ApSettings& st);
-/// The Manual address to join (Local with an empty host: localhost)
+/// The Manual address to join (Local: an empty host is localhost, an empty port the local lobby server's)
 std::string draft_address(const JoinDraft& d, const ApSettings& st);
 /// A lobby code as shown: capitals and digits, a hyphen after the fourth; valid when 8 of them
 std::string normalise_code(const std::string& typed);

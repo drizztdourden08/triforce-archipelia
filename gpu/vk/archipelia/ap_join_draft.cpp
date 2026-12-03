@@ -31,7 +31,8 @@ void draft_compose(JoinDraft& d, ApSettings& st) { st.lobby_url = d.last_url = d
 
 std::string draft_address(const JoinDraft& d, const ApSettings& st) {
     const std::string host = trim(d.host), port = trim(d.port);
-    if (st.lobby_where == LobbyWhere::Local) return (host.empty() ? "localhost" : host) + (port.empty() ? "" : ":" + port);
+    if (st.lobby_where == LobbyWhere::Local)   // (an empty port is the local lobby server's, as the Port field shows it)
+        return (host.empty() ? "localhost" : host) + ":" + (port.empty() ? std::to_string(st.local_port) : port);
     return host + (port.empty() || host.empty() ? "" : ":" + port);
 }
 
