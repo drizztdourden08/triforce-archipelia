@@ -16,10 +16,11 @@ void state_lines(State& s, const rando::view::Snapshot& n) {
     pan(s, PanelLine::Fact, "Preset", preset);
     pan(s, PanelLine::Fact, "Settings string", ok ? "ready" : n.make == Make::Making ? "being made" : bad ? "refused" : "not made yet",
         ok ? PanelLine::Good : bad ? PanelLine::Bad : PanelLine::Wait);
-    if (bad) pan(s, PanelLine::Text, n.text, "", PanelLine::Bad);
+    if (bad) pan(s, PanelLine::Status, n.text, "", PanelLine::Bad);
 }
 
-/// One page's lines: its heading, then its sections; nothing when every setting of it is hidden
+/// One page's lines: its heading (a subtitle), then its sections (each a smaller one), and under them each setting as an option block:
+/// name, value, its definition (the schema's tip); nothing when every setting of it is hidden
 void page_lines(State& s, const rando::view::Page& p) {
     const size_t before = s.panel.lines.size();
     pan(s, PanelLine::Heading, p.heading.empty() ? p.title : p.heading);
@@ -30,7 +31,7 @@ void page_lines(State& s, const rando::view::Page& p) {
         bool shown = false;
         for (const rando::view::Setting& st : sec.settings) {
             if (st.avail == rando::view::Avail::Hidden) continue;
-            pan(s, PanelLine::Fact, st.label, rando::value_text(st), st.avail == rando::view::Avail::Held ? PanelLine::Wait : PanelLine::Normal);
+            pan(s, PanelLine::Option, st.label, rando::value_text(st), st.avail == rando::view::Avail::Held ? PanelLine::Wait : PanelLine::Normal, st.tip);
             shown = any = true;
         }
         if (!shown) s.panel.lines.resize(at);
@@ -42,9 +43,9 @@ void page_lines(State& s, const rando::view::Page& p) {
 void options_panel(State& s) {
     s.panel.title = "Randomizer options";
     const rando::view::View* sv = rando::service_view();
-    if (!sv) return pan(s, PanelLine::Text, "The Randomizer settings are not available.");
+    if (!sv) return pan(s, PanelLine::Status, "The Randomizer settings are not available.", "", PanelLine::Wait);
     const rando::view::Snapshot n = sv->snapshot();
-    if (!n.loaded) return pan(s, PanelLine::Text, "Reading the Randomizer settings...");
+    if (!n.loaded) return pan(s, PanelLine::Status, "Reading the Randomizer settings...", "", PanelLine::Wait);
     state_lines(s, n);
     for (const rando::view::Page& p : n.pages) page_lines(s, p);
 }

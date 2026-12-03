@@ -2,6 +2,7 @@
 #include <algorithm>
 #include "rando_page.h"
 #include "../ap_panel_draw.h"
+#include "../ap_scrollbar.h"
 #include "../ap_screens.h"
 #include "rando_internal.h"
 #include "rando_layout.h"
@@ -57,14 +58,6 @@ void draw_header(ui::Ctx& c, const Line& l, float x0, float y, float h) {
     ui::text_mid(c, c.f.strong, 22 * c.s, x0 + ui::lu(c, 30), y + h * 0.5f, ui::kGoldHi, l.row.label.c_str());
 }
 
-/// The scroll bar in the strip bar0..bar1 over top..bottom: the thumb is the share of the list shown, where it is
-void draw_bar(ui::Ctx& c, const Bounds& bd, float top, float bottom, float before, float shown, float total) {
-    const float r = (bd.bar1 - bd.bar0) * 0.5f, th = std::max(ui::lu(c, 60), (bottom - top) * shown / total);
-    const float ty = top + ((bottom - top) - th) * (before / std::max(total - shown, 1.0f));
-    c.d->AddRectFilled(ImVec2(bd.bar0, top), ImVec2(bd.bar1, bottom), ui::rgba(255, 255, 255, 28), r);
-    c.d->AddRectFilled(ImVec2(bd.bar0, ty), ImVec2(bd.bar1, ty + th), ui::kGoldHi, r);
-}
-
 /// The lines from s.first, the cursor and its section's header kept in view; their rects kept for the mouse. Scrolled past a
 /// header, the header of the section holding the first line shown is pinned at the top; a scroll bar when the list is longer
 void draw_lines(ui::Ctx& c, RState& s, const Bounds& bd, float top, float bottom) {
@@ -101,7 +94,7 @@ void draw_lines(ui::Ctx& c, RState& s, const Bounds& bd, float top, float bottom
         if (i == s.first) before = total;
         total += line_h(c, s.lines[i]) + gap;
     }
-    draw_bar(c, bd, top, bottom, before, std::min(y - view_top, total), total);
+    scrollbar_draw(c, bd.bar0, bd.bar1, top, bottom, before, std::min(y - view_top, total), total);
 }
 
 void draw_prompts(ui::Ctx& c, const RState& s) {

@@ -10,12 +10,10 @@ void options_rows(State& s, const ApView& v) {
     add(s, Row::Toggle, "Auto reconnect", "", OPT_AUTO, s.st.auto_connect);
     add(s, Row::Button, "Randomizer options", "", OPT_RANDO);
     add(s, Row::Info, "Randomizer options are set on the Randomizer page, the same way as when you play the randomizer alone.", "", 0);
-    if (s.sel != s.scroll_sel) s.scroll_sel = s.sel, s.view_scroll = 0;   // (each row's panel starts at its top)
     OptionHelp h;
     const Row* f = focused_option(s);
     if (f && option_help(s, v, f->id, h)) return help_panel_lines(s, h);
     options_panel(s);
-    s.panel.scroll = (int)(s.view_scroll / 110.0f);
 }
 
 void options_act(State& s, const ApView&, int id, int) {

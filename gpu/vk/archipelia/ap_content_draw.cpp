@@ -17,7 +17,7 @@ void content_draw(ui::Ctx& c, State& s, float x0, float x1, float y0, float y1) 
         return h - gap <= y1 - y0;
     };
     // The cursor's row stays in view; on the first selectable row the lines above it show too, on the last the lines under it
-    auto pick = [&](int k) { const Row::Kind kd = s.rows[at[k]].kind; return kd != Row::Info && kd != Row::Heading && kd != Row::Fact && kd != Row::Step; };
+    auto pick = [&](int k) { return row_selectable(s.rows[at[k]]); };
     int top_row = pos, end_row = pos;
     if (pos >= 0) {
         bool any_before = false, any_after = false;

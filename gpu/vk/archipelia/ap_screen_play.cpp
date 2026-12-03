@@ -20,8 +20,9 @@ void panel_play(State& s, const ApView& v) {
 }
 
 void play_rows(State& s, const ApView& v) {
-    add(s, Row::Info, "Checks " + std::to_string(v.checked) + " of " + std::to_string(v.total) + (v.goal ? "  (goal done)" : ""), "", 0);
-    add(s, Row::Info, v.game_state.empty() ? "Playing as " + v.slot : "Game: " + v.game_state, "", 0);
+    add(s, Row::Status, "Checks " + std::to_string(v.checked) + " of " + std::to_string(v.total) + (v.goal ? "  (goal done)" : ""), "", 0);
+    s.rows.back().say = v.goal ? Say::Good : Say::Info;
+    add(s, Row::Status, v.game_state.empty() ? "Playing as " + v.slot : "Game: " + v.game_state, "", 0);
     add(s, Row::Toggle, "Pause", "", PLAY_PAUSE, v.paused);
     add(s, Row::Toggle, "DeathLink", "", PLAY_DEATHLINK, s.st.deathlink);
     add(s, Row::Field, "Say", "", PLAY_SAY);

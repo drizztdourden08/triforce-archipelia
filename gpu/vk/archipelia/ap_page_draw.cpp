@@ -1,5 +1,6 @@
 // Archipelia: the menu tab's page drawn (docs/archipelia/tab-design.md 5.2): the stepper at the left, the step's title and rows in a
 // box, the panel in a box at the right, the action line under them; all inside the Randomizer's bounds (ap_layout.h)
+#include <algorithm>
 #include "ap_content_draw.h"
 #include "ap_layout.h"
 #include "ap_list_draw.h"
@@ -16,12 +17,11 @@ void draw_frame(ui::Ctx& c, State& s, const Bounds& bd, float top, float bottom)
     ui::text_mid(c, c.f.strong, 26 * sc, bd.cont0 + pad, top + ui::lu(c, 40), ui::kGoldHi, step_title(s.st.mode, s.info.step));
     ui::box(c, ImVec2(bd.cont0, box_top), ImVec2(bd.cont1, box_bot));
     content_draw(c, s, bd.cont0 + pad, bd.cont1 - pad, box_top + vpad, box_bot - vpad);
+    PanelScroll ps;
     if (s.list_on) list_draw(c, s, bd.panel0, box_top, bd.panel1, box_bot);
-    else {
-        int most = 0;
-        panel_draw(c, s.panel, bd.panel0, box_top, bd.panel1, box_bot, &most);
-        if (s.view_scroll > most * 110.0f) s.view_scroll = most * 110.0f;   // (scrolled no further than the last line fitting)
-    }
+    else panel_draw(c, s.panel, bd.panel0, box_top, bd.panel1, box_bot, &ps);
+    s.panel_max = ps.max, s.panel_page = ps.page;   // (what the input scrolls by; the draw clamps the scroll itself)
+    s.view_scroll = std::min(s.view_scroll, ps.max);
     const float edge = ui::lu(c, 50);   // (the status starts as far in from the container's left edge as the buttons end from the panel's right)
     action_draw(c, s, bd.cont0 + edge, bd.panel1 - edge, act_top, bottom);
     if (s.edit.on) draw_edit(c, s.edit, s.kbd);
@@ -38,8 +38,11 @@ void page_draw(ui::Ctx& c) {
     else if (s.loading) ui::text_mid_centre(c, c.f.body, ui::lu(c, 54 * ui::kType), mid, top + 60 * sc, ui::kSoft, "Loading");
     else draw_frame(c, s, bd, top, bottom);
     static const ui::Prompt normal[] = {{ui::kUpDown, "Choose"}, {ui::kConfirm, "Select"}, {ui::kTabs, "Category"}, {ui::kBack, "Back"}};
+    const ui::Prompt scroll[] = {{ui::kUpDown, "Choose"}, {ui::kConfirm, "Select"}, {ui::kTabs, "Category"}, {ui::kBack, "Back"},
+                                 {ui::kKey, "Scroll", c.pad ? "R-stick" : "PgUp PgDn"}};   // (only while the panel is taller than its box)
     static const ui::Prompt typing[] = {{ui::kConfirm, "Done"}, {ui::kBack, "Cancel"}};
     if (s.edit.on) ui::prompt_bar(c, typing, 2);
+    else if (s.panel_max > 0 && !s.list_on && !unavailable && !s.loading) ui::prompt_bar(c, scroll, 5);
     else ui::prompt_bar(c, normal, 4);
 }
 }

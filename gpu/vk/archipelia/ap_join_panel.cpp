@@ -22,7 +22,7 @@ int picked_lobby(const ApView& v) {
 /// The check's state as a row: checking, or why it failed (Auto: the lobby picked is checked too)
 void check_rows(State& s, const LobbyCheckView& c) {
     if (c.state == LobbyCheckView::State::Checking) step_add(s, Row::Active, "Checking the lobby");
-    else if (c.state == LobbyCheckView::State::Failed) add(s, Row::Info, c.error, "", 0);
+    else if (c.state == LobbyCheckView::State::Failed) add(s, Row::Status, c.error, "", 0), s.rows.back().say = Say::Bad;
 }
 
 void fact(State& s, const std::string& label, const std::string& value) { add(s, Row::Fact, label, value, 0); }
@@ -47,13 +47,13 @@ void join_empty_panel(State& s, const ApView& v) {
         case ServerLine::State::Empty: pan(s, PanelLine::Item, l.title, "no lobby open"); break;
         }
     }
-    if (!v.scan_error.empty()) pan(s, PanelLine::Text, v.scan_error, "", Tone::Bad);
+    if (!v.scan_error.empty()) pan(s, PanelLine::Status, v.scan_error, "", Tone::Bad);
     if (waiting) return;
     if (s.st.lobby_where == LobbyWhere::Local)
-        pan(s, PanelLine::Text, "No Archipelia server answers on this computer (port " + std::to_string(s.st.local_port) +
-                                    "). Open Archipelia: its lobby server must be running (Archipelia > Servers).");
+        pan(s, PanelLine::Status, "No Archipelia server answers on this computer (port " + std::to_string(s.st.local_port) +
+                                      "). Open Archipelia: its lobby server must be running (Archipelia > Servers).", "", Tone::Wait);
     else if (s.st.lobby_where == LobbyWhere::Lan) {
-        pan(s, PanelLine::Text, "No Archipelia server heard on this network yet. Is the server running on this network?");
+        pan(s, PanelLine::Status, "No Archipelia server heard on this network yet. Is the server running on this network?", "", Tone::Wait);
         pan(s, PanelLine::Text, "Windows may ask to let the game use the network: allow it. Or use Manual.");
     }
 }
@@ -67,7 +67,7 @@ void join_details(State& s, const ApView& v) {
     const LobbyCheckView& c = v.check;
     if (detect_auto(s.st)) {
         const int i = picked_lobby(v);
-        if (i < 0) add(s, Row::Info, "No lobby selected. Pick one in the list at the right.", "", 0);
+        if (i < 0) add(s, Row::Status, "No lobby selected. Pick one in the list at the right.", "", 0);
         else {
             const LobbyRow& l = v.lobbies[(size_t)i];
             lobby_facts(s, l.name, l.server_name.empty() ? l.server : l.server_name, l.engine_ap, l.seats_free, l.seats_total, l.admission);
