@@ -4,6 +4,7 @@
 #include "../vk_ui.h"
 
 namespace ap {
+namespace ui = ::mkwvk::ui;   // (as ap_layout.h: the Triforce UI is mkwvk::ui)
 bool badge_showing();          // a room is joined and no save is being played (the title, its save list)
 void badge_draw(ui::Ctx& c);   // at the bottom left
 }  // namespace ap
