@@ -211,7 +211,7 @@ is another start. As SoH binds a save to a room (its `ApSave.cpp`), a save file 
   right, taking no line, the room's name (`room=` of the binding: the lobby's name, else the server) with `seed <key>` under it.
   While a room is joined or a seed mod is on, every file that is not the room's (another room's binding, or saves made outside
   any room) is drawn in grey shades (`ap_grey.cpp`: vertex colours to luminance, each picture swapped for a greyscale copy of
-  itself), its logo kept in colour with a red cancel sign over it, and cannot be chosen (controller, mouse); the room's own
+  itself), its logo kept whole and in colour with a small red prohibition sign at its left, and cannot be chosen (controller, mouse); the room's own
   file and empty files stay choosable. No line of words is drawn under a card or under the list. The header names the room,
   its game, seed and slot.
 - The file's saves are what `hos_save_files_has_save` sees at the start; a file bound in this run counts as having saves

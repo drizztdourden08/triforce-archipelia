@@ -13,8 +13,8 @@ void save_card_text(ui::Ctx& c, int file, float left, float right, float bottom,
     c.d->PopClipRect();
 }
 
-void save_card_logo(ui::Ctx& c, int file, ImVec2 centre, float size) {
+void save_card_logo(ui::Ctx& c, int file, ImVec2 right_mid, float size) {
     const bool refused = save_blocked(file);
-    if (refused || save_bound(file)) logo_draw(c, centre, size, refused);
+    if (refused || save_bound(file)) logo_draw(c, ImVec2(right_mid.x - logo_reach(size), right_mid.y), size, refused);
 }
 }  // namespace ap

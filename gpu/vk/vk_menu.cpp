@@ -7256,7 +7256,7 @@ void draw_files(ui::Ctx& c) {
         files_plate(c, items, P(plate_x, 141), tx);
         ap::save_card_text(c, i, P(text_x, 0).x, P(1404, 0).x, P(0, 226).y, ui::lu(c, ap::space::kSaveTagText));   // Archipelia: room and seed, bottom right
         if (ap_refused) ap::grey_end(ap_grey);   // Archipelia: everything of the card so far in grey shades
-        ap::save_card_logo(c, i, P(1414, 60), 56 * tx);   // Archipelia: the logo at the top right, in colour (a refused file: its red cancel)
+        ap::save_card_logo(c, i, P(1404, 60), 56 * tx);   // Archipelia: the logo at the top right, its edge on the room text's, in colour (a refused file: a red sign beside it)
         // (the game's cursor round the card: its white line on the card's edge, its glow outside. ((Triforce, 11-26) As the
         // game's settings move theirs: the card let go fades its cursor out while the new one fades its in (focus_anim.h,
         // PaCommonBtnThin_00's UnSelect and Select); none slides. Settled at once as the page opens, which fades in whole)
