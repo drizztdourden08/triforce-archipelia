@@ -13,7 +13,7 @@
 namespace ap {
 namespace {
 constexpr int kFiles = save_file_rows::kSlots;
-struct File { bool saved = false; ApBinding bound{}; int verdict = AP_BIND_FREE; std::string tag, why; };
+struct File { bool saved = false; ApBinding bound{}; int verdict = AP_BIND_FREE; };
 struct State {
     File file[kFiles];
     int shown = -1;
@@ -53,21 +53,8 @@ ApBinding read_binding(const char* picture) {
 }
 
 
-/// What a file's card says, and why it is refused, for its verdict
-void judge(File& f, bool in_room, const std::string& seed) {
-    f.verdict = ap_bind_verdict(&f.bound, f.saved, in_room, seed.c_str());
-    char why[256];
-    ap_bind_why(f.verdict, &f.bound, why, sizeof why);
-    f.why = why;
-    if (f.bound.seed[0]) {   // a bound file always names its room, game and seed, joined or not: "test 3 · OOTRR · seed 69b7fefe972b"
-        f.tag = f.bound.room[0] ? std::string(f.bound.room) + " \xc2\xb7 " : std::string();
-        f.tag += std::string(f.bound.game[0] ? f.bound.game : "Archipelago") + " \xc2\xb7 seed " + f.bound.seed;
-    } else if (f.saved) {
-        f.tag = in_room ? "Not this room's: saves made outside any room" : "";
-    } else {
-        f.tag = in_room ? "Empty: it becomes this room's when played" : "";
-    }
-}
+/// A file's verdict: whether the room may use it
+void judge(File& f, bool in_room, const std::string& seed) { f.verdict = ap_bind_verdict(&f.bound, f.saved, in_room, seed.c_str()); }
 }  // namespace
 
 void saves_update(const save_file_rows::List& files, const std::string& mods_folder, bool force) {
@@ -101,7 +88,11 @@ bool save_blocked(int file) {
     std::lock_guard<std::mutex> l(g_mu);
     return file >= 0 && file < kFiles && (g.file[file].verdict == AP_BIND_OTHER || g.file[file].verdict == AP_BIND_PROGRESS);
 }
-std::string save_tag(int file) { std::lock_guard<std::mutex> l(g_mu); return file >= 0 && file < kFiles ? g.file[file].tag : std::string(); }
-std::string save_why(int file) { std::lock_guard<std::mutex> l(g_mu); return file >= 0 && file < kFiles ? g.file[file].why : std::string(); }
+std::string save_room(int file) { std::lock_guard<std::mutex> l(g_mu); return file >= 0 && file < kFiles ? std::string(g.file[file].bound.room) : std::string(); }
+std::string save_seed(int file) {
+    std::lock_guard<std::mutex> l(g_mu);
+    return file >= 0 && file < kFiles && g.file[file].bound.seed[0] ? "seed " + std::string(g.file[file].bound.seed) : std::string();
+}
+bool save_bound(int file) { std::lock_guard<std::mutex> l(g_mu); return file >= 0 && file < kFiles && g.file[file].bound.seed[0]; }
 std::string saves_header() { std::lock_guard<std::mutex> l(g_mu); return g.header; }
 }  // namespace ap

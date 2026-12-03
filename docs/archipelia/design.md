@@ -206,12 +206,14 @@ is another start. As SoH binds a save to a room (its `ApSave.cpp`), a save file 
   it was played with this seed before bindings existed, and is bound then.
 - **Refused** means: the host reports `H foreign` and never watches, links, delivers to or kills the save, so not one of
   its flags is sent as a check (before, `N keep` could link any save and its old flags all went out). The client also
-  drops a `C` that comes while the state is not `linked`. Not joined, every file with a binding still shows, on its own plate
-  under its card (`ap_layout.h` `space::kSaveTag*`), `<room> · <game> · seed <key>` (`room=` of the binding: the lobby's name, else the
-  server; `room_info().label` is the same name, `lobby_room.name` else the server). While a room is joined or a seed mod is on,
-  every file that is not the room's (another room's binding, or saves made outside any room) is dimmed, says why under the cards
-  and cannot be chosen (controller, mouse); the room's own file and empty files stay choosable. The header names the room, its
-  game, seed and slot.
+  drops a `C` that comes while the state is not `linked`. A file with a binding always shows it on its card, joined or not
+  (`ap_save_card.cpp`): the Archipelia logo (`ap_logo_draw.cpp`, drawn with vectors) at the card's top right, and at its bottom
+  right, taking no line, the room's name (`room=` of the binding: the lobby's name, else the server) with `seed <key>` under it.
+  While a room is joined or a seed mod is on, every file that is not the room's (another room's binding, or saves made outside
+  any room) is drawn in grey shades (`ap_grey.cpp`: vertex colours to luminance, each picture swapped for a greyscale copy of
+  itself), its logo kept in colour with a red cancel sign over it, and cannot be chosen (controller, mouse); the room's own
+  file and empty files stay choosable. No line of words is drawn under a card or under the list. The header names the room,
+  its game, seed and slot.
 - The file's saves are what `hos_save_files_has_save` sees at the start; a file bound in this run counts as having saves
   from then on, so it is never bound again to another seed in the same run.
 
