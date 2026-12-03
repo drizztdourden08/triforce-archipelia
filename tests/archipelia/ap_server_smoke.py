@@ -67,7 +67,7 @@ def main():
         try:
             for _ in range(100):
                 try:
-                    socket.create_connection(("localhost", a.port), 0.2).close()
+                    socket.create_connection(("localhost", a.port), 0.2).close()   # (a bare TCP probe: the server logs it as a 400, harmless)
                     break
                 except OSError:
                     time.sleep(0.1)

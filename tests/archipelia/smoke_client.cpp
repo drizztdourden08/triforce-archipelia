@@ -31,7 +31,7 @@ int main(int argc, char** argv) {
     ap::Core core(ap::make_paths(argv[3], ""), argv[3], std::string(argv[3]) + "/mods", nullptr);
     core.init();
     ap::ApSettings s;
-    s.server = argv[1]; s.slot = argv[2];
+    s.mode = ap::Mode::Server; s.server = argv[1]; s.slot = argv[2];   // (an Archipelago server: Lobby, the default, waits for a lobby)
     core.set_settings(s);
     core.connect();
     int delivered = 0, asked = 0; bool goal_sent = false;
@@ -52,6 +52,7 @@ int main(int argc, char** argv) {
         std::this_thread::sleep_for(std::chrono::milliseconds(20));
     }
     for (const auto& c : core.view().console) std::printf("console: %s\n", c.c_str());
+    if (!core.view().error.empty()) std::printf("error: %s\n", core.view().error.c_str());
     std::printf("stage %d checked %d/%d goal %d records %d/%d\n", (int)core.view().stage, core.view().checked, core.view().total,
                 core.view().goal, delivered, asked);
     if (core.view().stage == ap::Stage::Playing && goal_sent && core.view().goal) { std::printf("PASS\n"); return 0; }
