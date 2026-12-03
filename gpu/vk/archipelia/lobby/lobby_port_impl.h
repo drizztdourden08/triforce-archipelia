@@ -37,10 +37,11 @@ private:
     void Begin(const std::string& address, const L::LobbyRef& lobby, const std::string& seat);
     void OnRoom(const L::StartedRoom& room);
     void PumpFetch();
+    void NoteRoomStopped(bool stopped);
 
     ApSettings settings_;
     std::string seats_, patches_, address_, server_, notice_, patch_name_;
-    bool browsing_ = false, joined_ = false, fetching_ = false, saved_seat_ = false, scanning_ = false;
+    bool browsing_ = false, joined_ = false, fetching_ = false, room_stopped_ = false, saved_seat_ = false, scanning_ = false;
     std::string seat_name_, seat_server_;   // the saved seat's lobby name and address, read when it is looked up
     std::string scan_error_;
     LobbyTarget target_;

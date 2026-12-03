@@ -114,7 +114,7 @@ struct LobbyState {
     std::string progressStep;
     double progress = 0;
     std::string generationFailure; // lobby.failed message, cleared by the next progress
-    bool roomHosting = false;
+    bool roomHosting = false, roomStopped = false; // roomStopped: room.status said "stopped" (the host stopped the room)
     std::optional<StartedRoom> room;
     std::optional<Problem> problem; // last non-fatal error
     std::optional<Problem> failure; // why the phase is Failed
@@ -186,7 +186,7 @@ struct LobbyView {
     double progress = 0;
     std::string generationFailure;
     std::string roomAddress;
-    bool roomHosting = false;
+    bool roomHosting = false, roomStopped = false; // roomStopped: room.status said "stopped" (the host stopped the room)
     std::optional<Problem> problem;
     std::optional<Problem> failure;
     std::optional<Problem> lastFailure; // a failed generation the host may retry: the session goes on

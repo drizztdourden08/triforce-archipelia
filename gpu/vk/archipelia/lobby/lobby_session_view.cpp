@@ -72,7 +72,7 @@ LobbyView ViewOf(const LobbyState& st) {
     v.progress = st.progress;
     v.generationFailure = st.generationFailure;
     v.roomAddress = st.room ? st.room->address : std::string();
-    v.roomHosting = st.roomHosting;
+    v.roomHosting = st.roomHosting, v.roomStopped = st.roomStopped;
     v.problem = st.problem;
     v.failure = st.failure;
     v.lastFailure = st.lastFailure;

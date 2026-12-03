@@ -244,6 +244,7 @@ void OnStarted(Step& s, const StartedMsg& m) {
     st.room = std::move(room);
     st.serverPhase = ServerPhase::Hosting;
     st.roomHosting = true;
+    st.roomStopped = false;
     st.generationFailure.clear();
     st.lastFailure.reset();
     st.reconnecting = false;
@@ -260,10 +261,18 @@ void OnLobbyFailed(Step& s, const FailedMsg& m) {
 
 void OnRoomStatus(Step& s, const RoomStatusMsg& m) {
     LobbyState& st = s.state;
+    const bool wasStopped = st.roomStopped;
     st.roomHosting = m.hosting;
-    if (st.room && m.hosting && !m.address.empty() && m.address != st.room->address) {
+    st.roomStopped = !m.hosting; // a stopped room keeps the seat: the room is joined when a later room.status says hosting
+    if (!st.room || !m.hosting) {
+        return;
+    }
+    const bool moved = !m.address.empty() && m.address != st.room->address;
+    if (moved) {
         st.room->address = m.address;
         st.room->localAddress.clear(); // the old loopback port no longer applies
+    }
+    if (moved || wasStopped) { // resumed at the same address too: the game has not joined it yet
         Order(s, Effect::Kind::RoomReady);
     }
 }

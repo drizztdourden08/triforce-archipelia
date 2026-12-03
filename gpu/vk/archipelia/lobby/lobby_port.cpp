@@ -15,6 +15,7 @@
 #include <filesystem>
 
 #include "../ap_client.h"
+#include "../ap_log.h"
 #include "../ap_settings.h"
 #include "../options/opt_ootrr.h"
 #include "lobby_address.h"
@@ -28,6 +29,9 @@
 
 namespace ap {
 namespace LM = Archipelia::Lobby::LobbyMode;
+
+static const char* const kRoomStopped =
+    "The room is stopped. The host can resume it in Archipelia; you join it by yourself when it runs again.";
 
 ErrorInfo OwnError(const std::string& code, const std::string& message) {
     ErrorInfo e;
@@ -50,7 +54,7 @@ void LobbyPortImpl::poll() {
     if (!joined_) {
         return;
     }
-    LM::Poll();
+    NoteRoomStopped(LM::State().roomStopped); // State() polls the session
     for (const std::string& n : LM::TakeNotices()) {
         notice_ = n;
     }
@@ -60,12 +64,21 @@ void LobbyPortImpl::poll() {
     PumpFetch();
 }
 
+// Logs the change once; the lobby pushes room.status, so no timer or poll is needed to see the room run again.
+void LobbyPortImpl::NoteRoomStopped(bool stopped) {
+    if (stopped == room_stopped_) return;
+    room_stopped_ = stopped;
+    log(stopped ? "the lobby room is stopped, keeping the seat and waiting for the host to resume it"
+                : "the lobby room runs again");
+}
+
 void LobbyPortImpl::leave() {
     if (joined_) {
         LM::Leave();
     }
     joined_ = false;
     fetching_ = false;
+    room_stopped_ = false;
     failure_.reset();
     started_.reset();
     patch_name_.clear();
@@ -121,6 +134,10 @@ LobbyReport LobbyPortImpl::report() const {
                 r.status = view.failure->message;
             }
             break;
+    }
+    if (view.roomStopped && r.stage != Stage::Failed) { // the seat is kept: the room is joined when the host resumes it
+        r.stage = Stage::Waiting;
+        r.status = kRoomStopped;
     }
     r.joined = r.stage != Stage::Failed;
     if (!notice_.empty() && r.stage != Stage::Failed) {
