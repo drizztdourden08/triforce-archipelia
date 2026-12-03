@@ -57,7 +57,7 @@ bool option_help(const State& s, const ApView& v, int id, OptionHelp& h) {
                "You die when another player with DeathLink dies, and they die when you do.", "Deaths are not shared with you or sent from you.");
         return true;
     case OPT_AUTO:
-        h.title = "Reconnect when the game starts";
+        h.title = "Auto reconnect";
         on_off(h, s.st.auto_connect, "Whether the game joins the room again by itself each time it starts. On is the default.",
                "The game rejoins with the saved seat or server as soon as it starts.", "You connect from this tab each time.");
         return true;

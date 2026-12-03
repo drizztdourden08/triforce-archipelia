@@ -7,7 +7,7 @@
 namespace ap {
 void options_rows(State& s, const ApView& v) {
     add(s, Row::Toggle, "DeathLink", "", OPT_DEATHLINK, s.st.deathlink);
-    add(s, Row::Toggle, "Reconnect when the game starts", "", OPT_AUTO, s.st.auto_connect);
+    add(s, Row::Toggle, "Auto reconnect", "", OPT_AUTO, s.st.auto_connect);
     add(s, Row::Button, "Randomizer options", "", OPT_RANDO);
     add(s, Row::Info, "Randomizer options are set on the Randomizer page, the same way as when you play the randomizer alone.", "", 0);
     if (s.sel != s.scroll_sel) s.scroll_sel = s.sel, s.view_scroll = 0;   // (each row's panel starts at its top)

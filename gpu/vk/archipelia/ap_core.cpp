@@ -39,10 +39,10 @@ void Core::init() {
         fs::remove(resume, ec);
         log(st_.mode == Mode::Lobby ? "rejoining the saved lobby seat after the restart" : "reconnecting to the saved server and slot after the restart");
         rejoin_saved();
-    } else if (!active_seed_.empty()) {   // a plain launch with a seed mod on: Reconnect when the game starts (On by default)
+    } else if (!active_seed_.empty()) {   // a plain launch with a seed mod on: Auto reconnect (On by default)
         if (!st_.auto_connect) log("not reconnecting at game start: the option is off");
         else if (!can_rejoin()) log("not reconnecting at game start: no saved lobby seat, or no saved server and slot");
-        else log("reconnecting at game start (Reconnect when the game starts is on)"), rejoin_saved();
+        else log("reconnecting at game start (Auto reconnect is on)"), rejoin_saved();
     }
     if (v_.stage == Stage::Options) warn_offline();
     v_.loaded = true;

@@ -63,6 +63,7 @@ Conflicts happen only in the files listed above. Rule: **keep upstream's new cod
 - `gpu/vk/vk_menu.cpp`: `TAB_ARCHIPELIA` stays before `TAB_COUNT`. Upstream's new tabs go where they put them. The
   tests that count tabs are updated to the new count. `vk_menu_i18n.cpp` and `vk_menu_keys.h`: our tab name is
   added for every language upstream has.
+- `gpu/vk/vk_menu.cpp` (save cards): in `draw_files` the `ap_tag` block after `files_plate` (the room line inside the card's bottom, `// Archipelia`) and the hearts' size `hs` (two rows of hearts are smaller while a tag shows). Keep both when upstream changes the card.
 - `gpu/vk/vk_menu.cpp` (Archipelia page's Back): the line `if (press[5] && !editing && !ap::page_back_taken())` after
   `ap::page_tick(in)` in the `kArchipeliaPage` branch. If upstream moved that branch, keep the `page_back_taken()` test and the
   close (`open_now = false, page = 0`): Back on a page that did not use it closes the menu, as on the tabs.

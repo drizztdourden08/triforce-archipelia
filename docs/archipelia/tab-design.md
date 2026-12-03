@@ -181,7 +181,7 @@ the seats.
   problem, the console or the build log (`ap_page_draw.cpp:8-22`). No title, no step indicator, no status line (the
   status appears only as an Info row on the seed screens, `ap/ap_screen_seed.cpp:8`).
 - Options (`ap/ap_screen_options.cpp:24-51`): `Connect through` Archipelia lobby / Archipelago server (28); in lobby mode
-  **`Lobby address`** (30), Slot name, the Randomizer summary and link, DeathLink, Reconnect when the game starts, `Find games`
+  **`Lobby address`** (30), Slot name, the Randomizer summary and link, DeathLink, Auto reconnect, `Find games`
   (43); in server mode Server, Slot, Password, Patch, `Build the seed`, `Connect`.
 - `Find games` -> Browsing (`ap/ap_screen_join.cpp:8-18`): one Button row per lobby (`LAN  host  n players`), "No game
   found yet", a field **`Address or code`** (15), `Join` (16), `Back` (17).
@@ -415,7 +415,7 @@ default).
   Action rows at the right, side by side, drawn as `ui::button`. Up/Down walk the List rows then the Action rows in
   order; Left/Right move between Action rows when the cursor is on one.
 - Step contents:
-  - 1 Options (both modes): the Randomizer summary and `Open Randomizer tab`, DeathLink, Reconnect when the game starts.
+  - 1 Options (both modes): the Randomizer summary and `Open Randomizer tab`, DeathLink, Auto reconnect.
     Action `Next: Join lobby` / `Next: Connect`.
   - 2 Join lobby: Lobby on, Detection (dim and held at Manual on Remote), Name; Auto: the server lines (waiting /
     failed / no lobby), the scan error in red, the lobby rows (Button rows, `on` = picked, `dim` = not joinable; value
@@ -594,13 +594,13 @@ line, small; with `panel.log` the newest stay in view. The panel never scrolls t
 ### 5.4 Each step
 
 1. **Connection.** One radio group of `Choice` rows (I-67): "Rejoin the saved seat" (lobby) or "Reconnect to the saved server"
-   (shown whenever a saved seat or server exists; the default choice while a seed is on and no room is connected; dim when nothing can be rejoined; the game rejoins by itself at launch when "Reconnect when the game starts" is On, the default, so this is the fallback after a failed rejoin or a lost connection), "Archipelia lobby"
+   (shown whenever a saved seat or server exists; the default choice while a seed is on and no room is connected; dim when nothing can be rejoined; the game rejoins by itself at launch when "Auto reconnect" is On, the default, so this is the fallback after a failed rejoin or a lost connection), "Archipelia lobby"
    ("Join a lobby on this computer, your network or the internet. The host builds the seed.") and "Archipelago server"
    ("Connect to a running Archipelago room with a seed you were given."). Choosing a radio only selects it (Confirm or a left
    click); `Next` (button or trigger) acts: rejoin, or go on to Options. The radio mark is centred and padded on all sides with
    the spacing constants. The panel explains the one under the cursor (Rejoin: what it restores, the save file bound to the seed,
-   the "Reconnect when the game starts" option, On by default). Action: `Next` (labelled "Rejoin" when Rejoin is chosen).
-2. **Options.** Rows: DeathLink, Reconnect when the game starts, a "Randomizer options" button that opens the Randomizer page,
+   the "Auto reconnect" option, On by default). Action: `Next` (labelled "Rejoin" when Rejoin is chosen).
+2. **Options.** Rows: DeathLink, Auto reconnect, a "Randomizer options" button that opens the Randomizer page,
    and a hint at the bottom. The panel of the button lists Preset, Settings string and every option of the Randomizer page with
    its value, grouped by section (`ap_options_lines.cpp` reads them from the Randomizer service's snapshot with the page's own
    `value_text`; no schema is copied), scrolled by whole rows with the right stick and the wheel (`ap_options_draw.cpp`). The
@@ -638,7 +638,7 @@ every value with the current one marked (`> `, green) and the mark moving as the
 page (`rando/rando_help.cpp`, `randomizer-page.md`). `ap_option_help.cpp` holds the words (the tab's own options have no
 apworld schema; the Patch row lists the files found), `ap_option_help_out.cpp` lays them out: `help_panel_lines` for the right
 panel (Heading, Text, one `Item` per value, tone Good for the current one), `help_rows` for the left column (a `Row::Info`
-with `on` set is drawn green). Where it shows: Options (DeathLink, Reconnect when the game starts) in the right panel, with
+with `on` set is drawn green). Where it shows: Options (DeathLink, Auto reconnect) in the right panel, with
 the Randomizer's preset and settings string facts kept under a "Randomizer" heading (the cursor never rests on the read-only
 list, so replacing them would hide them for good); Join (Lobby on, Detection, Seat) in the left column, where it takes the
 place of "Lobby details" while the cursor is on such a row (the left column scrolls to the cursor, so a block under the
