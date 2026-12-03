@@ -1,6 +1,7 @@
 // Archipelia: the Join lobby step (3): Lobby options (Lobby on, Detection, Name, the Manual fields, the seat), then Lobby details; the list at the right is ap_join_list.cpp
 #include "ap_join_draft.h"
 #include "ap_lobby_ids.h"
+#include "ap_option_help.h"
 #include "ap_screens.h"
 
 namespace ap {
@@ -31,7 +32,11 @@ void join_rows(State& s, const ApView& v) {
     add(s, Row::Field, "Name", s.st.slot, JL_NAME);
     if (!aut) join_manual_rows(s);
     seat_rows(s, v);
-    join_details(s, v);
+    // On a value row the left column's "Lobby details" give way to that option's help (the list stays at the right)
+    OptionHelp h;
+    const Row* f = focused_option(s);
+    if (f && option_help(s, v, f->id, h)) help_rows(s, h);
+    else join_details(s, v);
     if (aut) join_list_fill(s, v);
     else join_check_panel(s, v);
     draft_send(d, s.st);
