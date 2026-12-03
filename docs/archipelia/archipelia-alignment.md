@@ -73,6 +73,7 @@ Archipelia's side:
 7. [x] A stopped room's resume sends `lobby.started` to its approved members (D-205 / I-195, asked 2026-12-03). Today a
    seat greeted while the room is stopped gets no `lobby.started`, and resume sends only `room.status`, so the game has no
    password or patch to join with. Our side (I-73) shows the stopped room and joins on that `lobby.started`. Archipelia landed it on main at 5be28469.
+8. [ ] A member greeted while its room is stopped gets `room.status` "stopped" (D-207 / I-197, asked 2026-12-03 after   e2e17): today only the members connected at the moment of the stop hear it, so a saved-seat rejoin sits silent.
 
 Our side:
 
