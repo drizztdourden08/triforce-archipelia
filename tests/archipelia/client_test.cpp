@@ -141,7 +141,8 @@ static void misc() {
     CHECK(t.find("secret") == std::string::npos);
     ApSettings r = settings_from_text(t);
     CHECK(r.mode == Mode::Lobby && r.server == "h:1" && r.slot == "Me" && r.password.empty() && r.settings_string.empty() &&
-          r.deathlink && !r.auto_connect && r.preset.empty() && r.lobby_url == "u");   // (the preset and string live in randomizer.json)
+          r.deathlink && !r.auto_connect && settings_from_text("auto_connect=0
+").auto_connect && r.preset.empty() && r.lobby_url == "u");   // (the preset and string live in randomizer.json)
     CHECK(settings_from_text("preset=p\nsettings_string=abc\n").preset == "p" &&
           settings_from_text("settings_string=abc\n").settings_string == "abc");   // (an old file is still read, for the migration)
     CHECK(refusals_text({"InvalidPassword"}).find("password") != std::string::npos);

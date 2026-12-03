@@ -16,6 +16,7 @@ inline constexpr float kFactGap = 12;      // fact to fact
 inline constexpr float kHeadAbove = 30, kHeadBelow = 16;   // a heading's air above and below it
 inline constexpr float kRowPad = 50;       // a row's inner side padding (its label, its radio mark)
 inline constexpr float kMarkGap = 28;      // a radio mark to its label
+inline constexpr float kSaveTagH = 46, kSaveTagGap = 6, kSaveTagSide = 40, kSaveTagText = 32;   // the save list's room plate under a card (its height, its gap to the card, its side inset, its text)
 inline constexpr float kRim = 28;          // a plate's soft rim, which the next thing keeps clear of
 }
 /// Pixels. The backdrop is the dark column; everything else lies inside it, padded on both sides

@@ -24,7 +24,7 @@ std::string settings_to_text(const ApSettings& s) {
       << "lobby_code=" << s.lobby_code << "\n" << "local_port=" << s.local_port << "\n"
       << "server=" << s.server << "\n" << "slot=" << s.slot << "\n" << "lobby_url=" << s.lobby_url << "\n"
       // (Archipelia: the preset and settings string live in randomizer.json now; they are read below once, for that file's first values)
-      << "deathlink=" << (s.deathlink ? 1 : 0) << "\n" << "auto_connect=" << (s.auto_connect ? 1 : 0) << "\n";
+      << "deathlink=" << (s.deathlink ? 1 : 0) << "\n" << "reconnect=" << (s.auto_connect ? 1 : 0) << "\n";
     return o.str();
 }
 
@@ -47,7 +47,7 @@ ApSettings settings_from_text(const std::string& text) {
         else if (k == "preset") s.preset = v;
         else if (k == "settings_string") s.settings_string = v;
         else if (k == "deathlink") s.deathlink = truthy(v);
-        else if (k == "auto_connect") s.auto_connect = truthy(v);
+        else if (k == "reconnect") s.auto_connect = truthy(v);   // (the old key "auto_connect" is ignored: its Off was only the old default, so an old file reads as On)
     }
     return s;
 }

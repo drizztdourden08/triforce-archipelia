@@ -59,11 +59,9 @@ void judge(File& f, bool in_room, const std::string& seed) {
     char why[256];
     ap_bind_why(f.verdict, &f.bound, why, sizeof why);
     f.why = why;
-    const bool bound = f.bound.seed[0] != 0;
-    if (f.saved && bound) {
-        f.tag = std::string(f.bound.game[0] ? f.bound.game : "Archipelago") + " seed " + f.bound.seed;
-        if (f.bound.slot[0]) f.tag += std::string(", slot ") + f.bound.slot;
-        if (f.verdict == AP_BIND_OTHER) f.tag += ": another room's";
+    if (f.bound.seed[0]) {   // a bound file always names its room, game and seed, joined or not: "test 3 · OOTRR · seed 69b7fefe972b"
+        f.tag = f.bound.room[0] ? std::string(f.bound.room) + " Â· " : std::string();
+        f.tag += std::string(f.bound.game[0] ? f.bound.game : "Archipelago") + " Â· seed " + f.bound.seed;
     } else if (f.saved) {
         f.tag = in_room ? "Not this room's: saves made outside any room" : "";
     } else {
@@ -85,7 +83,7 @@ void saves_update(const save_file_rows::List& files, const std::string& mods_fol
         for (int i = 0; i < kFiles; i++) {
             File& f = g.file[i];
             f.saved = i < shown && files.saved(i) && files.pictures[i][0];
-            f.bound = f.saved ? read_binding(files.pictures[i]) : ApBinding{};
+            f.bound = i < shown && files.pictures[i][0] ? read_binding(files.pictures[i]) : ApBinding{};
         }
         g.shown = shown;
     } else if (key == g.key) {
@@ -95,7 +93,7 @@ void saves_update(const save_file_rows::List& files, const std::string& mods_fol
     for (File& f : g.file) judge(f, in_room, seed);
     if (!room.in_room && mod_seed.empty()) g.header.clear();
     else if (!room.in_room) g.header = "OOTRR seed " + mod_seed + " (no room joined)";
-    else g.header = room.game + (seed.empty() ? " | seed not known yet" : " seed " + seed) +
+    else g.header = (room.label.empty() ? std::string() : room.label + " | ") + room.game + (seed.empty() ? " | seed not known yet" : " seed " + seed) +
                     (room.slot.empty() ? "" : " | slot " + room.slot);
 }
 
