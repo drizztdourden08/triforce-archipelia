@@ -375,7 +375,7 @@ Commands post to the service thread's queue and return at once. The service thre
   `build_log` and the host log. Exit 0: rename the folder to `~Archipelia <seed_key>` (replacing an old one), write `next-mod.txt`, stage Restart; the page offers Restart (host callback).
   After the restart the service always rejoins (resume.txt is the marker, whatever `auto_connect` is): the saved lobby seat in lobby mode,
   the saved server and slot in server mode (`archipelia: rejoining the saved lobby seat after the restart`). `auto_connect` (the
-  Options row "Reconnect when the game starts", **On by default**, as SoH's CVAR_AP_AUTO_CONNECT; `settings.ini` key `reconnect`, an old `auto_connect` key is ignored so its Off, only the old default, reads as On) governs a plain launch: `page_boot` starts the
+  Options row "Auto reconnect", **On by default**, as SoH's CVAR_AP_AUTO_CONNECT; `settings.ini` key `reconnect`, an old `auto_connect` key is ignored so its Off, only the old default, reads as On) governs a plain launch: `page_boot` starts the
   service when resume.txt is there or a `~Archipelia <seed_key>` folder is in the mods folder (`active_seed_key`), and `Core::init`
   rejoins when the option is on and a seat (or server and slot) is saved; the log says `reconnecting at game start ...` or
   `not reconnecting at game start: ...`. While a seed is on and no room is connected the Options page shows a "Not connected to the

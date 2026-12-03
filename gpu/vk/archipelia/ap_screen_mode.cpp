@@ -4,8 +4,13 @@
 
 namespace ap {
 namespace {
-void explain_rejoin(State& s, bool lobby) {
+void explain_rejoin(State& s, bool lobby, bool usable) {
     s.panel.title = lobby ? "Rejoin the saved seat" : "Reconnect to the saved server";
+    if (!usable) {   // (shown but dim: say why it cannot be chosen)
+        pan(s, PanelLine::Heading, "Not available");
+        pan(s, PanelLine::Text, "No saved seat for this seed: this computer has no lobby seat or server to go back to. Join the room again from the Archipelia lobby or an Archipelago server; your save file stays bound to its seed.");
+        return;
+    }
     pan(s, PanelLine::Text, "Goes back to the room you were in, with the same seed and the same save file. No new seed is made.");
     pan(s, PanelLine::Heading, "How it works");
     if (lobby)
@@ -15,7 +20,7 @@ void explain_rejoin(State& s, bool lobby) {
     pan(s, PanelLine::Text, "The items other players sent you arrive, and the checks you made while offline are sent.");
     pan(s, PanelLine::Text, "Your save file stays the one bound to that seed. A restart after a build rejoins by itself.");
     if (lobby) pan(s, PanelLine::Text, "If the lobby no longer knows the seat (its server restarted), the seat is cleared and you join again from the Join step.");
-    pan(s, PanelLine::Text, "With \"Reconnect when the game starts\" On in Options (the default), the game does this by itself at every launch; use this choice when that failed or the connection was lost.");
+    pan(s, PanelLine::Text, "With \"Auto reconnect\" On in Options (the default), the game does this by itself at every launch; use this choice when that failed or the connection was lost.");
 }
 
 void explain(State& s, bool lobby) {
@@ -45,7 +50,7 @@ void connection_rows(State& s, const ApView& v) {
     add(s, Row::Choice, "Archipelago server", "Connect to a running Archipelago room with a seed you were given.", CONN_SERVER, !lobby && !rejoin);
     const bool on_choice = s.sel >= 0 && s.sel < (int)s.rows.size() && s.rows[s.sel].kind == Row::Choice;   // (that one is explained)
     const int at = on_choice ? s.rows[s.sel].id : 0;
-    if (at == CONN_REJOIN) explain_rejoin(s, lobby);
+    if (at == CONN_REJOIN) explain_rejoin(s, lobby, v.can_rejoin);
     else explain(s, on_choice ? at == CONN_LOBBY : lobby);
 }
 

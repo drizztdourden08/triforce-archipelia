@@ -87,13 +87,14 @@ void draw_row(ui::Ctx& c, const Row& r, ImVec2 a, ImVec2 b, bool sel) {
         const float dx = a.x + side + 2 * mr + ui::lu(c, space::kMarkGap), w = b.x - dx - side;
         const ImVec2 m(a.x + side + mr, mid);
         if (r.on) c.d->AddCircleFilled(m, mr, ui::kGoldHi);
-        else c.d->AddCircle(m, mr, ui::kSoft, 0, 1.5f * s);
+        else c.d->AddCircle(m, mr, r.dim ? ui::kDim : ui::kSoft, 0, 1.5f * s);
         const float ty = a.y + ui::lu(c, space::kCardTop);
         ui::fit_text(r.label.c_str(), c.f.body, px, w, &t);
-        ui::text(c, c.f.body, px, ImVec2(dx, ty), r.dim ? ui::kSoft : ui::kInk, t.c_str());
+        ui::text(c, c.f.body, px, ImVec2(dx, ty), r.dim ? ui::kDim : ui::kInk, t.c_str());
         c.d->PushClipRect(a, b, true);
-        ui::para(c, c.f.body, dpx, ImVec2(dx, ty + px + ui::lu(c, space::kTitleGap)), ui::kSoft, r.value.c_str(), w);
+        ui::para(c, c.f.body, dpx, ImVec2(dx, ty + px + ui::lu(c, space::kTitleGap)), r.dim ? ui::kDim : ui::kSoft, r.value.c_str(), w);
         c.d->PopClipRect();
+        if (r.dim) c.d->AddRectFilled(a, b, ui::rgba(12, 8, 4, 140), ui::lu(c, 24));   // (a choice that cannot be used: dark, as a button that does nothing)
         return;
     }
     if (r.kind == Row::Button) {

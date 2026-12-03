@@ -14,6 +14,7 @@ void join_list_fill(State& s, const ApView& v) {
         s.lobbies.push_back(std::move(it));
     }
     s.list_on = true, s.scanning = v.scanning;
+    for (const ServerLine& l : v.servers) s.scanning = s.scanning || l.state == ServerLine::State::Waiting;   // (a server still being asked is waiting too: the spinner)
     s.panel.title = "Lobbies";
     if (v.lobbies.empty()) join_empty_panel(s, v);
 }

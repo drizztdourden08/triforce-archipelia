@@ -111,6 +111,8 @@ def main():
     # the two texts whose dash and dot were encoded twice (they showed as three wrong characters)
     check("â\u0080\u0093" not in menu and "Â·" not in menu and '"%d\\xe2\\x80\\x93%d of %d"' in menu and '"%s \\xc2\\xb7 %s"' in menu,
           "the Inventory's range or the Teleport's note is mis-encoded")
+    for src in sorted((ROOT / "gpu/vk/archipelia").rglob("*.cpp")):   # the Archipelia folder: a separator is an escaped literal, never double-encoded
+        check("Â·" not in src.read_text(encoding="utf-8") and "Ã" not in src.read_text(encoding="utf-8"), "%s has a double-encoded dot" % src.name)
     # the Debug tools turned off: what was asked and not yet taken by the game's side is dropped
     check("if (!cheats_on() && names_asked.exchange(false, std::memory_order_relaxed)) {" in function(menu, "void names_tick(")
           and "names_ask.drop_but('W');" in function(menu, "void names_tick("), "lines asked with the Debug tools on are sent after they were turned off")

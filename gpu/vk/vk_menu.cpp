@@ -7243,22 +7243,20 @@ void draw_files(ui::Ctx& c) {
         ui::text_mid(c, c.f.strong, ui::lu(c, 75), P(text_x, 121).x, P(0, 121).y, saved ? ui::kInkBright : ui::kSoft, place);
         c.d->PopClipRect();
         if (!card) c.d->AddLine(P(text_x, 156), ImVec2(text_right, P(0, 156).y), ui::alpha(ui::kEdge, 0.7f), std::max(1.0f, tx));
+        const std::string ap_tag = ap::save_tag(i);   // Archipelia: the room's line, drawn at the card's bottom (after the hearts)
         const int hearts = carded ? save_files.hearts[i] : 0;   // (ten to a row, as the game's own life gauge)
+        const float hs = hearts > 10 && !ap_tag.empty() ? 30 : 41;   // Archipelia: two rows of hearts are smaller to leave the tag's line
         for (int k = 0; k < hearts; k++) {
-            const float y = hearts > 10 ? (k < 10 ? 182 : 222) : 196, x = 484 + 20.5f + (k % 10) * 41;
-            files_heart(c, P(x, 0).x, P(0, y).y, 41 * tx);
+            const float y = hearts > 10 ? (k < 10 ? (hs < 41 ? 176 : 182) : (hs < 41 ? 206 : 222)) : 196, x = 484 + hs / 2 + (k % 10) * hs;   // Archipelia
+            files_heart(c, P(x, 0).x, P(0, y).y, hs * tx);   // Archipelia
         }
         files_plate(c, items, P(plate_x, 141), tx);
-        if (const std::string ap_tag = ap::save_tag(i); !ap_tag.empty()) {   // Archipelia: the file's room, game and seed, on its own plate under the card
-            namespace sp = ap::space;
-            const bool no = ap::save_blocked(i);
-            const ImVec2 ba(a.x + ui::lu(c, sp::kSaveTagSide), b.y + ui::lu(c, sp::kSaveTagGap)), bb(b.x - ui::lu(c, sp::kSaveTagSide), ba.y + ui::lu(c, sp::kSaveTagH));
-            c.d->AddRectFilled(ba, bb, ui::rgba(10, 8, 5, no ? 150 : 215), ui::lu(c, 8));
-            c.d->PushClipRect(ba, bb, true);
-            ui::text_mid_centre(c, c.f.body, ui::lu(c, sp::kSaveTagText), (ba.x + bb.x) * 0.5f, (ba.y + bb.y) * 0.5f, no ? ui::kDim : ui::kInkBright, ap_tag.c_str());
+        if (ap::save_blocked(i)) c.d->AddRectFilled(a, b, ui::rgba(0, 0, 0, 120));   // Archipelia: a file the room may not use, dimmed
+        if (!ap_tag.empty()) {   // Archipelia: the file's room, game and seed, one line inside the card's bottom, over the dimming
+            c.d->PushClipRect(ImVec2(P(text_x, 0).x, P(0, 218).y), ImVec2(text_right, b.y), true);
+            ui::text_mid(c, c.f.body, ui::lu(c, ap::space::kSaveTagText), P(text_x, 0).x, P(0, 231).y, ap::save_blocked(i) ? ui::kDim : ui::kInk, ap_tag.c_str());   // Archipelia
             c.d->PopClipRect();
         }
-        if (ap::save_blocked(i)) c.d->AddRectFilled(a, b, ui::rgba(0, 0, 0, 120));   // Archipelia: a file the room may not use, dimmed
         // (the game's cursor round the card: its white line on the card's edge, its glow outside. ((Triforce, 11-26) As the
         // game's settings move theirs: the card let go fades its cursor out while the new one fades its in (focus_anim.h,
         // PaCommonBtnThin_00's UnSelect and Select); none slides. Settled at once as the page opens, which fades in whole)

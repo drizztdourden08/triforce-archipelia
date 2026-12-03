@@ -60,8 +60,8 @@ void judge(File& f, bool in_room, const std::string& seed) {
     ap_bind_why(f.verdict, &f.bound, why, sizeof why);
     f.why = why;
     if (f.bound.seed[0]) {   // a bound file always names its room, game and seed, joined or not: "test 3 · OOTRR · seed 69b7fefe972b"
-        f.tag = f.bound.room[0] ? std::string(f.bound.room) + " Â· " : std::string();
-        f.tag += std::string(f.bound.game[0] ? f.bound.game : "Archipelago") + " Â· seed " + f.bound.seed;
+        f.tag = f.bound.room[0] ? std::string(f.bound.room) + " \xc2\xb7 " : std::string();
+        f.tag += std::string(f.bound.game[0] ? f.bound.game : "Archipelago") + " \xc2\xb7 seed " + f.bound.seed;
     } else if (f.saved) {
         f.tag = in_room ? "Not this room's: saves made outside any room" : "";
     } else {
