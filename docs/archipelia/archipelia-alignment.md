@@ -38,8 +38,8 @@ updates its own column and reads the other's.
       against this contract 2026-12-01
 - [x] Host-side OOTRR for custom settings strings: fetch the pinned OOTRR from our mirror (size and SHA-256 checked), set
       `ootrr_options.ootrr_exe` for generation (a18596cc; registry `hostTools` win32 and linux match docs/archipelia/ootrr-pin.md)
-- [x] A current server build to test against (`apps/desktop/dist/server/main.mjs`, rebuilt at f952f47d on 2026-12-03
-      14:49, 3183227 bytes, with the version-minimum rule and lobby.started on resume, D-206), run headless with a local engine without the auto-install (I-180)
+- [x] A current server build to test against (`apps/desktop/dist/server/main.mjs`, rebuilt at 0476b74e on 2026-12-03
+      15:25, 3183492 bytes, with the version-minimum rule, lobby.started on resume (D-206) and room.status stopped on greet (D-207)), run headless with a local engine without the auto-install (I-180)
 - [ ] The host's UI for an unlisted world: allow unlisted, approve the member, consent to the world (asked 2026-12-02,
       D-203 / I-183)
 - [ ] An Archipelia app release with the Triforce work: host-side OOTRR (a18596cc) and the offline switch (18b4539e)
@@ -73,7 +73,9 @@ Archipelia's side:
 7. [x] A stopped room's resume sends `lobby.started` to its approved members (D-205 / I-195, asked 2026-12-03). Today a
    seat greeted while the room is stopped gets no `lobby.started`, and resume sends only `room.status`, so the game has no
    password or patch to join with. Our side (I-73) shows the stopped room and joins on that `lobby.started`. Archipelia landed it on main at 5be28469.
-8. [ ] A member greeted while its room is stopped gets `room.status` "stopped" (D-207 / I-197, asked 2026-12-03 after   e2e17): today only the members connected at the moment of the stop hear it, so a saved-seat rejoin sits silent.
+8. [x] A member greeted while its room is stopped gets `room.status` "stopped" after the welcome (D-207 / I-197, asked
+   2026-12-03 after e2e17; on Archipelia main at 0476b74e). Before, only the members connected at the stop heard it, so a
+   saved-seat rejoin sat silent. Our side (I-73, 804ad43) keeps reading the lobby in the room and shows the stop.
 
 Our side:
 
