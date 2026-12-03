@@ -139,6 +139,7 @@ LobbyReport LobbyPortImpl::report() const {
         r.stage = Stage::Waiting;
         r.status = kRoomStopped;
     }
+    r.room_stopped = view.roomStopped;
     r.joined = r.stage != Stage::Failed;
     if (!notice_.empty() && r.stage != Stage::Failed) {
         r.status += " (" + notice_ + ")";

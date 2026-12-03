@@ -17,6 +17,7 @@ struct LobbyReport {
     std::optional<ErrorInfo> error;     // set with Failed
     bool approval_needed = false;
     bool joined = false;                // a session runs and has not failed
+    bool room_stopped = false;          // the host stopped the room (room.status "stopped"): the seat is kept
     std::vector<LobbyRow> lobbies;      // the browse state below is filled whenever browse(true) is on
     std::vector<ServerLine> servers;
     std::string scan_error;
