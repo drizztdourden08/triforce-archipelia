@@ -3,6 +3,14 @@
 #include "ap_content_draw.h"
 
 namespace ap {
+float content_height(ui::Ctx& c, const State& s, float width) {
+    const float gap = 8 * c.s;
+    float h = 0;
+    for (const Row& r : s.rows)
+        if (r.place == Row::List) h += row_height(c, r, gap, width) + gap;
+    return std::max(0.0f, h - gap);
+}
+
 void content_draw(ui::Ctx& c, State& s, float x0, float x1, float y0, float y1) {
     const float gap = 8 * c.s;
     std::vector<int> at;

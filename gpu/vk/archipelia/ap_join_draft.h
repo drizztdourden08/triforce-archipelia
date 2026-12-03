@@ -39,8 +39,8 @@ void join_manual_rows(State& s);
 bool join_manual_act(State& s, int id);
 /// A typed Manual field finished: true when it was one of them
 bool join_manual_done(State& s);
-/// The step's details and the panel's lines (ap_join_panel.cpp): the "Lobby details" rows of the lobby picked (Auto) or
-/// checked (Manual); why no lobby is listed (in the panel); the Manual check (in the panel)
+/// The step's panel lines (ap_join_panel.cpp): the lobby picked (Auto) or checked (Manual) as "Lobby details"; why no lobby is
+/// listed (the list's own lines); the Manual check (details under a line saying how the lobby is found)
 void join_details(State& s, const ApView& v);
 void join_empty_panel(State& s, const ApView& v);
 void join_check_panel(State& s, const ApView& v);

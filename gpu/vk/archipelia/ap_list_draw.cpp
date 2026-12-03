@@ -1,8 +1,9 @@
 // Archipelia: the Join step's lobby list drawn: a plate per lobby, the Refresh icon (a circular arrow) at the box's top right
 #include <algorithm>
 #include <cmath>
+#include "ap_layout.h"
 #include "ap_list_draw.h"
-#include "ap_panel_draw.h"
+#include "ap_panel_line.h"
 #include "ap_spinner.h"
 
 namespace ap {
@@ -30,18 +31,29 @@ void item_draw(ui::Ctx& c, const LobbyItem& l, ImVec2 a, ImVec2 b, bool lit) {
     ui::text_mid(c, c.f.body, px, x, mid, l.joinable ? (l.picked ? ui::kGoldHi : ui::kInk) : ui::kSoft, t.c_str());
     ui::text_mid_right(c, c.f.body, px * 0.8f, b.x - pad, mid, ui::kSoft, l.free.c_str());
 }
+
+/// With no lobby: the list's own lines (why, per source) from list_first, as the panel draws its lines
+void lines_draw(ui::Ctx& c, State& s, float x, float w, float top, float bottom) {
+    const int n = (int)s.list_lines.size();
+    s.list_first = std::max(0, std::min(s.list_first, n - 1));
+    const PanelMetrics m = panel_metrics(c, w);
+    c.d->PushClipRect(ImVec2(x, top), ImVec2(x + w, bottom), true);
+    float y = top;
+    for (int i = s.list_first; i < n && y < bottom; i++) {
+        panel_line_draw(c, s.list_lines[(size_t)i], m, x, y, i == s.list_first);
+        y += panel_line_h(c, s.list_lines[(size_t)i], m, i == s.list_first);
+    }
+    c.d->PopClipRect();
+}
 }
 
 void list_draw(ui::Ctx& c, State& s, float x0, float y0, float x1, float y1) {
-    const float pad = ui::lu(c, 50), cy = y0 + ui::lu(c, 40) + 14 * c.s, r = ui::lu(c, 40);
+    const float pad = ui::lu(c, space::kBoxSide), cy = y0 + ui::lu(c, 40) + 14 * c.s, r = ui::lu(c, 40);
     s.list_box = ImVec4(x0, y0, x1, y1);
-    if (s.lobbies.empty() && (!s.panel.title.empty() || !s.panel.lines.empty())) panel_draw(c, s.panel, x0, y0, x1, y1);
-    else {
-        ui::box(c, ImVec2(x0, y0), ImVec2(x1, y1));
-        std::string t;
-        ui::fit_text("Lobbies", c.f.strong, 24 * c.s, x1 - x0 - 2 * pad - 2 * r - ui::lu(c, 30), &t);
-        ui::text_mid(c, c.f.strong, 24 * c.s, x0 + pad, cy, ui::kInkBright, t.c_str());
-    }
+    ui::box(c, ImVec2(x0, y0), ImVec2(x1, y1));
+    std::string t;
+    ui::fit_text("Lobbies", c.f.strong, 24 * c.s, x1 - x0 - 2 * pad - 2 * r - ui::lu(c, 30), &t);
+    ui::text_mid(c, c.f.strong, 24 * c.s, x0 + pad, cy, ui::kInkBright, t.c_str());
     const ImVec2 ra(x1 - pad - 2 * r, cy - r), rb(x1 - pad, cy + r);   // (the Refresh icon: no text)
     s.refresh_rect = ImVec4(ra.x, ra.y, rb.x, rb.y);
     ui::value_plate(c, ra, rb);
@@ -50,8 +62,9 @@ void list_draw(ui::Ctx& c, State& s, float x0, float y0, float x1, float y1) {
     else refresh_icon(c, ra, rb, ui::kInk);
     const int n = (int)s.lobbies.size();
     s.list_rects.assign(n, ImVec4(0, 0, 0, 0));
-    if (!n) return;
-    const float top = cy + 40 * c.s + ui::lu(c, 10), bottom = y1 - ui::lu(c, 36), step = ui::lu(c, 92 + 48);
+    const float top = cy + 40 * c.s + ui::lu(c, 10), bottom = y1 - ui::lu(c, 36);
+    if (!n) return lines_draw(c, s, x0 + pad, x1 - x0 - 2 * pad, top, bottom);
+    const float step = ui::lu(c, 92 + 48);
     const int cap = std::max(1, (int)((bottom - top + ui::lu(c, 48)) / step));
     s.list_first = std::max(0, std::min(s.list_first, n - cap));
     if (s.list_focus && s.list_cur >= 0) {   // (the cursor's lobby stays in view)

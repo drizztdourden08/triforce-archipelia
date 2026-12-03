@@ -14,7 +14,7 @@ void server_step_rows(State& s, const ApView& v) {
 }
 
 void rows_for(State& s, const ApView& v) {
-    s.rows.clear(), s.panel = Panel{}, s.lobbies.clear(), s.list_on = false;
+    s.rows.clear(), s.panel = Panel{}, s.lobbies.clear(), s.list_lines.clear(), s.list_on = false;
     if (s.sel != s.scroll_sel) s.scroll_sel = s.sel, s.view_scroll = 0;   // (each row's panel starts at its top)
     const bool lobby = s.st.mode == Mode::Lobby;
     if (s.info.step == 1) connection_rows(s, v);

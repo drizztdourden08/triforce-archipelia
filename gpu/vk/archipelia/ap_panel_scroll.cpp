@@ -6,8 +6,10 @@
 
 namespace ap {
 void panel_scroll(State& s, const Input& in) {
-    if (s.list_on || s.panel.log || s.panel_max <= 0) return;   // (the lobby list and a console scroll themselves; the draw found nothing to scroll)
-    float to = s.view_scroll + in.stick * space::kScrollStick - in.wheel * space::kScrollWheel;   // (the draw clamps it too)
+    if (s.panel.log || s.panel_max <= 0) return;   // (a console scrolls itself; the draw found nothing to scroll)
+    const ImVec4& lb = s.list_box;
+    const bool on_list = s.list_on && in.mouse && in.mx >= lb.x && in.mx <= lb.z && in.my >= lb.y && in.my <= lb.w;   // (the wheel over the lobby list scrolls the list)
+    float to = s.view_scroll + in.stick * space::kScrollStick - (on_list ? 0 : in.wheel) * space::kScrollWheel;   // (the draw clamps it too)
     to += (in.press[14] - in.press[13]) * s.panel_page * space::kScrollPage;
     if (in.press[15]) to = 0;
     if (in.press[16]) to = s.panel_max;

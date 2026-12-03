@@ -18,6 +18,4 @@ const Row* focused_option(const State& s);
 bool option_help(const State& s, const ApView& v, int id, OptionHelp& out);
 /// The help as the right panel: title, description, "Values" and one Item per value (the current one checked and Good)
 void help_panel_lines(State& s, const OptionHelp& h);
-/// The help as rows of the left column (the Join step): a Heading, the description, one Info per value (the current one green)
-void help_rows(State& s, const OptionHelp& h);
 }

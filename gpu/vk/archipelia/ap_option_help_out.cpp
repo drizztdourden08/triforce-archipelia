@@ -1,4 +1,4 @@
-// Archipelia: an option's help laid out: as the right panel's lines, or as the left column's rows (the Join step)
+// Archipelia: an option's help laid out: as the right panel's lines
 #include "ap_option_help.h"
 
 namespace ap {
@@ -12,16 +12,6 @@ void help_panel_lines(State& s, const OptionHelp& h) {
         const std::string& tip = h.values[(size_t)i].tip;
         pan(s, PanelLine::Item, h.values[(size_t)i].label, tip.empty() && cur ? "Selected" : tip, cur ? PanelLine::Good : PanelLine::Normal);
         s.panel.lines.back().pick = cur ? PanelLine::Picked : PanelLine::Unpicked;   // (the check marks the current one)
-    }
-}
-
-void help_rows(State& s, const OptionHelp& h) {
-    add(s, Row::Heading, h.title, "", 0);
-    if (!h.tip.empty()) add(s, Row::Info, h.tip, "", 0);
-    for (int i = 0; i < (int)h.values.size(); i++) {
-        const bool cur = i == h.current;
-        const HelpValue& v = h.values[(size_t)i];
-        add(s, Row::Info, (cur ? "> " : "") + v.label + (v.tip.empty() ? "" : ": " + v.tip), "", 0, cur);   // (on: the current one, drawn green)
     }
 }
 }

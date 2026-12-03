@@ -60,8 +60,10 @@ struct State {
     bool prev_failed = false, browsing = false;
     std::string status;              // the action line's text; status_bad: drawn red
     bool status_bad = false;
-    // The Join step's lobby list (Auto detection): the panel at the right is the list, not lines. list_cur -1 is the Refresh icon
+    // The Join step's lobby list (Auto detection): a box at the left under the rows. list_cur -1 is the Refresh icon; list_lines say why
+    // the list is empty (drawn inside it with the panel's line drawer)
     std::vector<LobbyItem> lobbies;
+    std::vector<PanelLine> list_lines;
     bool list_on = false, list_focus = false, scanning = false;
     int list_cur = 0, list_first = 0;
     std::vector<ImVec4> list_rects;  // each lobby's place (pixels), and the Refresh icon's
@@ -87,6 +89,8 @@ void server_connect_steps(State& s, const ApView& v);    // the server's attempt
 void add(State& s, Row::Kind kind, const std::string& label, const std::string& value, int id, bool on = false, bool dim = false);
 void pan(State& s, PanelLine::Kind kind, const std::string& label, const std::string& value = "",
          PanelLine::Tone tone = PanelLine::Normal, const std::string& note = "");   // a line appended to s.panel
+void pan_to(std::vector<PanelLine>& to, PanelLine::Kind kind, const std::string& label, const std::string& value = "",
+            PanelLine::Tone tone = PanelLine::Normal, const std::string& note = "");   // the same, appended to any list of lines
 void save_settings(State& s);
 void rows_for(State& s, const ApView& v);               // the rows of the step the view is on (ap_page_rows.cpp)
 void act(State& s, const ApView& v, int id, int dir);   // what a row does, by its hundreds
