@@ -14,7 +14,7 @@ void server_step_rows(State& s, const ApView& v) {
 }
 
 void rows_for(State& s, const ApView& v) {
-    s.rows.clear(), s.panel = Panel{}, s.lobbies.clear(), s.view_lines.clear(), s.list_on = false;
+    s.rows.clear(), s.panel = Panel{}, s.lobbies.clear(), s.list_on = false;
     const bool lobby = s.st.mode == Mode::Lobby;
     if (s.info.step == 1) connection_rows(s, v);
     else if (s.info.step == 2) options_rows(s, v);

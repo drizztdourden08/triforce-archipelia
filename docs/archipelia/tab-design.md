@@ -593,15 +593,19 @@ line, small; with `panel.log` the newest stay in view. The panel never scrolls t
 
 ### 5.4 Each step
 
-1. **Connection.** Two `Choice` rows: "Archipelia lobby" ("Join a lobby on this computer, your network or the internet.
-   The host builds the seed.") and "Archipelago server" ("Connect to a running Archipelago room with a seed you were
-   given."). The panel explains the one under the cursor, in two or three short paragraphs. Action: `Next`.
-2. **Options.** Two switches, DeathLink and Reconnect when the game starts. Under them "Randomizer settings (read only)": a
-   container with every setting of the Randomizer page and its value (`ap_options_lines.cpp` reads them from the Randomizer
-   service's snapshot, with the page's own `value_text`; no schema is copied), scrolled by the right stick and the mouse wheel
-   (`ap_options_draw.cpp`). At the bottom a hint: randomizer options are set on the Randomizer page, the same way as when you
-   play the randomizer alone. Panel: the help of the switch under the cursor (see "Option help" below), then a "Randomizer"
-   heading with the preset and settings string state, and OOTRR's refusal when there is one. Actions: `Back`, `Next`.
+1. **Connection.** One radio group of `Choice` rows (I-67): "Rejoin the saved seat" (lobby) or "Reconnect to the saved server"
+   (only when a seed is on and no room is connected; the default then; dim when nothing can be rejoined), "Archipelia lobby"
+   ("Join a lobby on this computer, your network or the internet. The host builds the seed.") and "Archipelago server"
+   ("Connect to a running Archipelago room with a seed you were given."). Choosing a radio only selects it (Confirm or a left
+   click); `Next` (button or trigger) acts: rejoin, or go on to Options. The radio mark is centred and padded on all sides with
+   the spacing constants. The panel explains the one under the cursor (Rejoin: what it restores, the save file bound to the seed,
+   the "Reconnect when the game starts" option). Action: `Next` (labelled "Rejoin" when Rejoin is chosen).
+2. **Options.** Rows: DeathLink, Reconnect when the game starts, a "Randomizer options" button that opens the Randomizer page,
+   and a hint at the bottom. The panel of the button lists Preset, Settings string and every option of the Randomizer page with
+   its value, grouped by section (`ap_options_lines.cpp` reads them from the Randomizer service's snapshot with the page's own
+   `value_text`; no schema is copied), scrolled by whole rows with the right stick and the wheel (`ap_options_draw.cpp`). The
+   panel of a switch is its help (see "Option help" below). Names and the panel title are wrapped, never cut with "...".
+   Actions: `Back`, `Next`.
 3. **Join lobby.** Content: a "Lobby options" section (Lobby on, Detection, Name, the Manual Host, Port and Lobby code, the Seat
    row when the lobby has named seats, Forget saved seat), then a "Lobby details" section of read-only facts (`Row::Fact`):
    the lobby picked in the list (Auto) or checked (Manual): Lobby, Server, Archipelago, Seats free, Joining, Saved seat; "No
@@ -649,3 +653,10 @@ The launcher takes a hidden screenshot of every step of both modes, in this orde
 (lobby with host approval, approved through the admin API, the seed built, the game restarted into Playing): Lobby 1, 2, 3
 (empty with no server; listed, Local; listed, LAN), 4 (waiting for approval), 5 (building), 6 (playing); Server 1, 2, 3, 4 (connected, building, restart), 5 (playing).
 The lead looks at every picture before the owner gets the build.
+
+### 5.6 Spacing, hover and waiting (I-67)
+
+- **One set of spacing constants**, `ap_layout.h` `namespace space` (layout units; `ui::lu` turns them to pixels): box padding `kBoxSide 50`, `kBoxTop 40`, `kBoxBottom 36`; card padding `kCardSide 40`, `kCardTop 30`, `kCardBottom 30`; title to body `kTitleGap 16`; paragraph gap `kParaGap 22`; card gap `kCardGap 28`; fact gap `kFactGap 12`; heading above/below `kHeadAbove 30`, `kHeadBelow 16`; row padding `kRowPad 50`; radio mark to label `kMarkGap 28`; rim `kRim 28`. Heights are measured with the real wrapped text (`ui::para` with draw off), never guessed; the panel and the Randomizer help share `panel_line_height` so trimming matches drawing. A panel line is drawn whole or not at all.
+- **Side menus: hover highlights, a left click selects.** The stepper and the Randomizer sidebar light on hover and only change on a click. Triforce own rows move their focus on hover (hover or press sets `sel`); the content rows here keep that. Keyboard and controller are unchanged.
+- **No empty plate.** `panel_draw` returns at once when the title and the lines are both empty (an empty help panel drew a bare brown box on the Randomizer page).
+- **Waiting is shown.** `ap_spinner.{h,cpp}` draws a gold spinner from the clock; it is shown on the Join list while scanning, on "Checking the lobby", and on every in-progress sub-step. A wizard step lists its sub-steps (`ap_substeps.cpp`, `Row::Step`): done (check), in progress (spinner), waiting (dim), failed (red with the reason). Host approval: joined, each world checked by the host, the host approves, move on. Ready to Connecting: waiting for the host, patch received, seed built, restart, connected to the room. Server: reaching the server, the room accepts the name. The page redraws every tick once started, so the spinner turns. Not derivable: which of Fetching, Building or Restart failed (the last stage reached is remembered), and the server attempt has no step of its own, so "The room accepts the name" is only a waiting row.

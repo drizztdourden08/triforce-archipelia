@@ -25,7 +25,7 @@ void status_for(State& s, const ApView& v, const std::string& missing) {
 void action_rows(State& s, const ApView& v) {
     const bool lobby = s.st.mode == Mode::Lobby;
     std::string missing;
-    if (s.info.step == 1) put(s, ACT_NEXT, "Next");
+    if (s.info.step == 1) put(s, ACT_NEXT, rejoin_chosen(s, v) ? "Rejoin" : "Next");
     else if (s.info.in_session) {
         if (connecting_server(s, v)) put(s, ACT_CANCEL, "Cancel");
         else if (!lobby) put(s, ACT_DISCONNECT, "Disconnect", false, true);
@@ -60,7 +60,10 @@ void action_act(State& s, const ApView& v, int id, int) {
     s.failed_note.clear();
     std::string missing;
     switch (id) {
-    case ACT_NEXT: s.pre_join = s.info.step == 1 ? Pre::Options : Pre::Join; break;
+    case ACT_NEXT:
+        if (s.info.step == 1 && rejoin_chosen(s, v)) rejoin();   // (the Connection step's Rejoin radio: the saved room, no Options step)
+        else s.pre_join = s.info.step == 1 ? Pre::Options : Pre::Join;
+        break;
     case ACT_BACK: back_pressed(s, v); break;
     case ACT_JOIN: if (join_ready(s, v, missing)) join_go(s, v); break;
     case ACT_CONNECT: if (!s.st.server.empty()) connect(); break;

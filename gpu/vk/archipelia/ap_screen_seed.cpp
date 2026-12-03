@@ -10,6 +10,12 @@ void say_stage(State& s, const char* stage, const char* next) {
     add(s, Row::Info, stage, "", 0);
     add(s, Row::Info, next, "", 0);
 }
+
+/// The seed's sub-steps (each with its mark), then one sentence on what happens next
+void steps_then(State& s, const ApView& v, const char* next) {
+    seed_steps(s, v, s.st.mode == Mode::Lobby);
+    add(s, Row::Info, next, "", 0);
+}
 }
 
 void panel_build(State& s, const ApView& v) {
@@ -23,19 +29,17 @@ void panel_build(State& s, const ApView& v) {
 void seed_rows(State& s, const ApView& v) {
     switch (v.stage) {
     case Stage::Fetching:
-        say_stage(s, "Getting your patch file", "The patch holds your world's seed. It is built into a mod for the game next.");
+        steps_then(s, v, "The patch holds your world's seed. It is built into a mod for the game next.");
         break;
     case Stage::Building:
-        say_stage(s, "Building the seed into a mod", "The game loads its mods only as it starts, so it has to restart when this is done. The build takes a few minutes: its log is at the right.");
+        steps_then(s, v, "The game loads its mods only as it starts, so it has to restart when this is done. The build takes a few minutes: its log is at the right.");
         break;
     case Stage::Restart:
-        say_stage(s, "The seed is built: the game has to restart to load it",
-                  "Restart now saves and closes the game, then opens it again with the seed loaded. It reconnects to the room by itself, and then you play. Until you restart, the game runs without the seed.");
+        steps_then(s, v, "Restart now saves and closes the game, then opens it again with the seed loaded. It reconnects to the room by itself, and then you play. Until you restart, the game runs without the seed.");
         add(s, Row::Button, "Restart now", "", SEED_RESTART);
         break;
     case Stage::Connecting:
-        say_stage(s, v.room.empty() ? "Connecting to the room" : "Connected to the room",
-                  "The seed is loaded. Load a save in the game: it joins the room once a save is loaded.");
+        steps_then(s, v, "The seed is loaded. Load a save in the game: it joins the room once a save is loaded.");
         break;
     case Stage::Linking:
         say_stage(s, "This slot has been played before on this seed",
@@ -43,7 +47,7 @@ void seed_rows(State& s, const ApView& v) {
         add(s, Row::Button, "Keep the progress", "", SEED_KEEP);
         add(s, Row::Button, "Start fresh", "", SEED_FRESH);
         break;
-    case Stage::Failed: say_stage(s, "It did not work", "Leave and try again: the problem is at the right."); break;
+    case Stage::Failed: steps_then(s, v, "Leave and try again: the problem is at the right."); break;
     default: break;
     }
     if (s.st.mode != Mode::Server) return;   // (the lobby's screen draws its own panel)

@@ -18,7 +18,7 @@ void server_panel(State& s, const ApView& v) {
 
 void connect_rows(State& s, const ApView& v) {
     if (s.info.in_session) {   // (an attempt in flight: the sentence, Cancel is the action line's; the fields are not editable now)
-        add(s, Row::Info, "Connecting to " + (s.st.server.empty() ? std::string("archipelago.gg:38281") : s.st.server) + "...", "", 0);
+        server_connect_steps(s, v);
         add(s, Row::Info, "This screen moves on by itself once the room accepts the name.", "", 0);
         server_panel(s, v);
         return;

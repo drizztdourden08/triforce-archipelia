@@ -105,13 +105,18 @@ void tick_edit(RState& s, const Input& in, const std::string& typed) {
     if (finish || cancel) s.edit.on = false, s.text.store(false, std::memory_order_relaxed), s.back_taken = cancel, sound(finish ? 1 : 2);
 }
 
-/// The pointer: over an entry of the sidebar it chooses it, over a line of the pane the cursor goes there
+/// The pointer: over an entry of the sidebar it only lights it, a left click chooses it (as Triforce's tabs: hover highlights, click
+/// switches); over a line of the pane the cursor goes there (as Triforce's own rows)
 void tick_mouse(RState& s, const Input& in, int& under) {
     under = -1;
+    s.side_hover = -1;
     for (int i = 0; i < (int)s.side_rects.size(); i++)
         if (inside(s.side_rects[i], in.mx, in.my) && i < (int)s.entries.size()) {
-            if (s.focus != Focus::Side || i != s.side) s.focus = Focus::Side, set_side(s, i), sound(0);
-            under = 0;
+            s.side_hover = i;
+            if (!in.press[7]) return;
+            if (i != s.side) s.focus = Focus::Side, set_side(s, i), sound(0);
+            else if (s.focus == Focus::Side) under = 0;   // (a click on the page shown, the sidebar having focus: into its settings)
+            else s.focus = Focus::Side, sound(0);
             return;
         }
     for (int i = 0; i < (int)s.lines.size() && i < (int)s.rects.size(); i++)
@@ -178,6 +183,7 @@ bool page_tick(const Input& in) {
     if (s.edit.on) return tick_edit(s, in, typed), true;
     int under = -1;
     if (in.mouse) tick_mouse(s, in, under);
+    else if (in.press[1] || in.press[2] || in.press[3] || in.press[4]) s.side_hover = -1;   // (the keys take over from the pointer)
     const bool clicked = in.mouse && in.press[7] && under >= 0 && s.focus != Focus::Side;
     if (s.focus == Focus::Side) tick_side(s, in, in.mouse && in.press[7] && under >= 0);
     else if (!s.lines.empty()) tick_lines(s, in, clicked);

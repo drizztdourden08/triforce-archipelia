@@ -6,9 +6,10 @@
 namespace ap {
 /// A row of a list: a line of text, a button, a field typed into, a switch, or a value stepped with Left and Right; a Choice is a
 /// tall card (label large, value a line of description under it, `on` when it is the one chosen); a Heading names the rows under it
-/// (not selectable); a Fact is a read-only line in a plate, its label at the left and its value at the right (not selectable)
+/// (not selectable); a Fact is a read-only line in a plate, its label at the left and its value at the right (not selectable); a Step is a sub-step of the wizard step with its mark (a check, the spinner, dim, red) (not selectable)
 struct Row {
-    enum Kind { Info, Button, Field, Toggle, Cycle, Choice, Heading, Fact } kind = Info;
+    enum Kind { Info, Button, Field, Toggle, Cycle, Choice, Heading, Fact, Step } kind = Info;
+    enum Mark { Waiting, Active, Done, Failed } mark = Waiting;   // (Step: where the sub-step is; value is the reason it failed)
     enum Place { List, Action } place = List;   // where the Archipelia page puts it (the Randomizer page keeps List)
     std::string label, value;
     bool on = false;   // (Toggle: its state)

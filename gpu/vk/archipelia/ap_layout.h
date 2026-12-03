@@ -3,6 +3,21 @@
 #include "../vk_ui.h"
 namespace ap {
 namespace ui = ::mkwvk::ui;   // (as ap_page.h: the Triforce UI is mkwvk::ui)
+/// ONE set of spacings (layout units, ui::lu) for every text block of our two pages: a box's inner padding, the gap between a
+/// title and its body, between paragraphs, between cards, and around a heading. Triforce's own panels use 50 units at the sides
+/// (vk_menu.cpp panels), so a box here pads 50 at its sides
+namespace space {
+inline constexpr float kBoxSide = 50, kBoxTop = 40, kBoxBottom = 36;    // a box's inner padding (the panel, the tip, the warning)
+inline constexpr float kCardSide = 40, kCardTop = 30, kCardBottom = 30; // a plated card's inner padding (a choice, an item)
+inline constexpr float kTitleGap = 16;     // a title (a card's name, the panel's title) to the text under it
+inline constexpr float kParaGap = 22;      // paragraph to paragraph
+inline constexpr float kCardGap = 28;      // card to card (the plate's soft rim is 28 units outside it)
+inline constexpr float kFactGap = 12;      // fact to fact
+inline constexpr float kHeadAbove = 30, kHeadBelow = 16;   // a heading's air above and below it
+inline constexpr float kRowPad = 50;       // a row's inner side padding (its label, its radio mark)
+inline constexpr float kMarkGap = 28;      // a radio mark to its label
+inline constexpr float kRim = 28;          // a plate's soft rim, which the next thing keeps clear of
+}
 /// Pixels. The backdrop is the dark column; everything else lies inside it, padded on both sides
 struct Bounds {
     float back0, back1;   // the backdrop's columns (its soft edges are inside these, not drawn on)

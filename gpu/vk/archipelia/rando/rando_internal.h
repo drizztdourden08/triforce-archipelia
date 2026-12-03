@@ -31,6 +31,7 @@ struct RState {
     View* view = nullptr;
     std::vector<Entry> entries;
     int side = 0, side_first = 0;
+    int side_hover = -1;                   // (the entry under the pointer: lit only; a left click chooses it, as Triforce's tabs)
     std::vector<Line> lines;
     int sel = 0, first = 0;
     Focus focus = Focus::Side;
