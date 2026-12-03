@@ -79,7 +79,7 @@ bool join_ready(const State& s, const ApView& v, std::string& missing) {
     const JoinDraft& d = join_draft();
     if (detect_auto(s.st)) {
         if (d.pick.token.empty()) {
-            missing = "Select a lobby in the list below, or set Detection to Manual and type a lobby code.";
+            missing = "Select a lobby in the Lobbies list, or set Detection to Manual and type a lobby code.";
             return false;
         }
     } else {
