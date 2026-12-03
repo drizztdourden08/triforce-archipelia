@@ -9,6 +9,7 @@
 #include <thread>
 #include "ap_channel.h"   // P3: declarations only; the functions are defined below
 #include "ap_core.h"
+#include "rando/rando_options.h"   // (the Randomizer service is stood in for below)
 
 namespace ap {
 static std::deque<std::string> g_to_host, g_from_host;
@@ -21,6 +22,7 @@ void channel_send(const std::string& l) { g_to_host.push_back(l); }
 bool channel_take_line(std::string& l) { if (g_from_host.empty()) return false; l = g_from_host.front(); g_from_host.pop_front(); return true; }
 void channel_reset() { g_to_host.clear(); g_from_host.clear(); }
 std::unique_ptr<LobbyPort> make_lobby_port() { return nullptr; }
+namespace rando { PlayerOptions player_options() { PlayerOptions o; o.error = "no Randomizer service in the smoke"; return o; } }   // (no lobby is joined here)
 }
 
 int main(int argc, char** argv) {
