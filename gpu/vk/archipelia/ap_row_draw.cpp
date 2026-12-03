@@ -88,18 +88,20 @@ void draw_row(ui::Ctx& c, const Row& r, ImVec2 a, ImVec2 b, bool sel) {
     }
     if (r.kind == Row::Choice) {   // (a card padded all round: the mark centred at the left, the label, a gap, the description)
         ui::button(c, a, b, "", sel);
+        if (r.dim) c.d->AddRectFilled(a, b, ui::rgba(12, 8, 4, 70), ui::lu(c, 24));   // (a choice that cannot be used: a light veil under its text, which stays readable)
         const float side = ui::lu(c, space::kCardSide), mr = ui::lu(c, kMarkR), dpx = ui::lu(c, 40 * ui::kType);
         const float dx = a.x + side + 2 * mr + ui::lu(c, space::kMarkGap), w = b.x - dx - side;
         const ImVec2 m(a.x + side + mr, mid);
         if (r.on) c.d->AddCircleFilled(m, mr, ui::kGoldHi);
         else c.d->AddCircle(m, mr, r.dim ? ui::kDim : ui::kSoft, 0, 1.5f * s);
         const float ty = a.y + ui::lu(c, space::kCardTop);
-        ui::fit_text(r.label.c_str(), c.f.body, px, w, &t);
-        ui::text(c, c.f.body, px, ImVec2(dx, ty), r.dim ? ui::kDim : ui::kInk, t.c_str());
+        const float tag = r.dim ? ui::fit_text("Not available", c.f.body, dpx, w * 0.4f, &t) + ui::lu(c, space::kMarkGap) : 0;
+        if (r.dim) ui::text(c, c.f.body, dpx, ImVec2(b.x - side - tag + ui::lu(c, space::kMarkGap), ty + (px - dpx) * 0.5f), ui::kGoldHi, t.c_str());   // (says why it is dim)
+        ui::fit_text(r.label.c_str(), c.f.body, px, w - tag, &t);
+        ui::text(c, c.f.body, px, ImVec2(dx, ty), r.dim ? ui::kSoft : ui::kInk, t.c_str());
         c.d->PushClipRect(a, b, true);
-        ui::para(c, c.f.body, dpx, ImVec2(dx, ty + px + ui::lu(c, space::kTitleGap)), r.dim ? ui::kDim : ui::kSoft, r.value.c_str(), w);
+        ui::para(c, c.f.body, dpx, ImVec2(dx, ty + px + ui::lu(c, space::kTitleGap)), ui::kSoft, r.value.c_str(), w);
         c.d->PopClipRect();
-        if (r.dim) c.d->AddRectFilled(a, b, ui::rgba(12, 8, 4, 140), ui::lu(c, 24));   // (a choice that cannot be used: dark, as a button that does nothing)
         return;
     }
     if (r.kind == Row::Button) {
@@ -118,11 +120,14 @@ void draw_row(ui::Ctx& c, const Row& r, ImVec2 a, ImVec2 b, bool sel) {
         }
         return;
     }
-    const ImVec2 va(a.x + (b.x - a.x) * 0.58f, a.y + 6 * s), vb(b.x - pad * 0.4f, b.y - 6 * s);
+    const std::string shown = r.kind == Row::Toggle ? (r.on ? "On" : "Off") : r.value.empty() ? "-" : r.value;
+    const float right = b.x - pad * 0.4f, need = ui::fit_text(shown.c_str(), c.f.body, px, 1e6f, &t) + 2 * pad;   // (the value's own width, padded)
+    const float label_end = a.x + pad + ui::fit_text(r.label.c_str(), c.f.body, px, 1e6f, &t) + ui::lu(c, 20);
+    const float va_x = std::max(label_end, std::min(a.x + (b.x - a.x) * 0.58f, right - need));   // (the plate grows left for a long value, never over the label)
+    const ImVec2 va(va_x, a.y + 6 * s), vb(right, b.y - 6 * s);
     ui::fit_text(r.label.c_str(), c.f.body, px, va.x - a.x - pad - ui::lu(c, 20), &t);   // (the label ends before the plate)
     ui::text_mid(c, c.f.body, px, a.x + pad, mid, r.dim ? ui::kSoft : ui::kInk, t.c_str());
     ui::value_plate(c, va, vb, r.kind == Row::Toggle && r.on);
-    const std::string shown = r.kind == Row::Toggle ? (r.on ? "On" : "Off") : r.value.empty() ? "-" : r.value;
     ui::fit_text(shown.c_str(), c.f.body, px, vb.x - va.x - 2 * pad * 0.5f, &t);
     ui::text_mid_centre(c, c.f.body, px, (va.x + vb.x) * 0.5f, mid, r.kind == Row::Toggle && r.on ? ui::kValueOnInk : ui::kInk, t.c_str());
     if (sel) ui::glow(c, va, vb);

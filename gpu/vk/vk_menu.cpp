@@ -7254,7 +7254,7 @@ void draw_files(ui::Ctx& c) {
         if (ap::save_blocked(i)) c.d->AddRectFilled(a, b, ui::rgba(0, 0, 0, 120));   // Archipelia: a file the room may not use, dimmed
         if (!ap_tag.empty()) {   // Archipelia: the file's room, game and seed, one line inside the card's bottom, over the dimming
             c.d->PushClipRect(ImVec2(P(text_x, 0).x, P(0, 218).y), ImVec2(text_right, b.y), true);
-            ui::text_mid(c, c.f.body, ui::lu(c, ap::space::kSaveTagText), P(text_x, 0).x, P(0, 231).y, ap::save_blocked(i) ? ui::kDim : ui::kInk, ap_tag.c_str());   // Archipelia
+            ui::text_mid(c, c.f.body, ui::lu(c, ap::space::kSaveTagText), P(text_x, 0).x, P(0, 231).y, ap::save_blocked(i) ? ui::kDim : ui::kInkBright, ap_tag.c_str());   // Archipelia
             c.d->PopClipRect();
         }
         // (the game's cursor round the card: its white line on the card's edge, its glow outside. ((Triforce, 11-26) As the
