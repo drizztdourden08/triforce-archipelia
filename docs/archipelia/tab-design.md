@@ -573,6 +573,17 @@ Rows are the Randomizer's size (`lu 112`, its gap). A `Heading` row is a gold ca
 two rows tall: its label large, its value a line of description in soft ink, a gold mark at its left when `on`. A
 `Button` with a value draws the label at the left and the value at the right (6a1983a).
 
+**Title, action line and triggers.** The step's title has room under it before the content box. The action line's status text
+starts as far in from the content box's left edge as the buttons end from the panel's right edge. The left trigger is Back and
+the right trigger is Next: they act wherever the step shows that button (Back on steps 2 and 3, Next on 1 and 2, before a
+session), and the buttons carry the triggers' icons (ZL / ZR of the game's icon font, else an LT / RT cap; none while the
+keyboard is the last input used). The menu gives the page the triggers instead of stepping the tabs with them (the shoulders
+and Q / E still do). The right stick and the wheel reach the page as `Input::stick` and `Input::wheel`.
+
+**The Ready step's text** says why the game restarts: the seed is built into a mod and the game loads mods only as it starts.
+Restart now saves and closes the game and opens it again; it reconnects to the room by itself and then you play. Until then
+the game runs without the seed.
+
 ### 5.3 The panel
 
 `State::panel`: a title and `PanelLine`s (`ap_screens.h`). `Heading`: gold caption. `Fact`: label in soft ink at the left,
@@ -585,16 +596,23 @@ line, small; with `panel.log` the newest stay in view. The panel never scrolls t
 1. **Connection.** Two `Choice` rows: "Archipelia lobby" ("Join a lobby on this computer, your network or the internet.
    The host builds the seed.") and "Archipelago server" ("Connect to a running Archipelago room with a seed you were
    given."). The panel explains the one under the cursor, in two or three short paragraphs. Action: `Next`.
-2. **Options.** The Randomizer line, Open Randomizer tab, DeathLink, Reconnect when the game starts. Panel: the Randomizer
-   settings in facts (preset, string state) and OOTRR's refusal when there is one. Actions: `Back`, `Next`.
-3. **Join lobby.** Rows: Lobby on, Detection, Name, then a `Heading` "Lobbies" and one `Button` per lobby (name; value
-   "2/4 free"), then Refresh (value "scanning" while it scans); Manual: the address and code fields. The seat row under
-   the list when the lobby has named seats. Panel: the lobby under the cursor, else the one picked: title its name, facts
-   Server, Archipelago, Seats free, Joining (open / host approval), Saved seat. With no lobby: the panel says why in a
-   `Text`, per source: Local "No Archipelia server answers on this computer (port 38290). Open Archipelia: its lobby
-   server must be running (Archipelia > Servers).", a refused or failed server line as its own `Item` (Bad), LAN "No
-   Archipelia server heard on this network yet..." with the Windows firewall sentence. The content column shows one soft
-   line "No lobby found" in place of the list. Actions: `Back`, `Join lobby`.
+2. **Options.** Two switches, DeathLink and Reconnect when the game starts. Under them "Randomizer settings (read only)": a
+   container with every setting of the Randomizer page and its value (`ap_options_lines.cpp` reads them from the Randomizer
+   service's snapshot, with the page's own `value_text`; no schema is copied), scrolled by the right stick and the mouse wheel
+   (`ap_options_draw.cpp`). At the bottom a hint: randomizer options are set on the Randomizer page, the same way as when you
+   play the randomizer alone. Panel: preset and settings string state, and OOTRR's refusal when there is one. Actions: `Back`, `Next`.
+3. **Join lobby.** Content: a "Lobby options" section (Lobby on, Detection, Name, the Manual Host, Port and Lobby code, the Seat
+   row when the lobby has named seats, Forget saved seat), then a "Lobby details" section of read-only facts (`Row::Fact`):
+   the lobby picked in the list (Auto) or checked (Manual): Lobby, Server, Archipelago, Seats free, Joining, Saved seat; "No
+   lobby selected" when none is. The panel at the right is the list of every lobby found (`ap_list_draw.cpp`): a plate per lobby
+   (name, "2/4 free"; the picked one has a gold dot), a small Refresh icon (a circular arrow, no text) at its top right. Right
+   from a row that does not step a value (the Name field, the Manual fields, the buttons) moves the cursor into the list, Left
+   or Back goes back, Up and Down move (Up from the first lobby reaches the Refresh icon), Confirm picks the lobby (it is marked,
+   the list stays as it is, only the details change) or refreshes (`ap_list_input.cpp`). The mouse works on the list, the
+   icon and the wheel. With no lobby the panel says why, per source: Local "No Archipelia server answers on this computer (port
+   38290). Open Archipelia: its lobby server must be running (Archipelia > Servers).", a refused or failed server line as its
+   own `Item` (Bad), LAN "No Archipelia server heard on this network yet..." with the Windows firewall sentence. Manual shows no
+   list: the panel only says that the lobby is looked up from its address and code. Actions: `Back`, `Join lobby`.
 4. **Host approval** / 5. **Getting ready** / 6. **Playing** (lobby). Content: the stage as a sentence in large ink
    ("Waiting for the host to approve you", "The host is checking the world", "Ready: the game starts when everyone is",
    "Building the seed", "The seed is built: restart to load it", ...), one short line under it saying what happens next,

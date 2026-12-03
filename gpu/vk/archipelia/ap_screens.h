@@ -30,6 +30,17 @@ struct Panel {
     std::vector<PanelLine> lines;
     bool log = false;                // the lines are a console: the newest kept in view (the oldest scroll off the top)
 };
+/// One lobby of the Join step's list at the right
+struct LobbyItem {
+    std::string name, free;       // free: "2/4 free"
+    bool joinable = true, picked = false;
+};
+/// One line of the Options step's read-only settings
+struct ViewLine {
+    enum Kind { Page, Section, Setting, Text } kind = Setting;
+    std::string label, value;
+    bool dim = false;             // (a setting held at its value)
+};
 struct State {
     std::vector<Row> rows;           // the screen's rows (List), then the Action rows
     std::vector<ImVec4> rects;       // where each row was drawn (x0 y0 x1 y1, pixels; zero when off the screen): for the mouse
@@ -49,6 +60,15 @@ struct State {
     bool prev_failed = false, browsing = false;
     std::string status;              // the action line's text; status_bad: drawn red
     bool status_bad = false;
+    // The Join step's lobby list (Auto detection): the panel at the right is the list, not lines. list_cur -1 is the Refresh icon
+    std::vector<LobbyItem> lobbies;
+    bool list_on = false, list_focus = false, scanning = false;
+    int list_cur = 0, list_first = 0;
+    std::vector<ImVec4> list_rects;  // each lobby's place (pixels), and the Refresh icon's
+    ImVec4 refresh_rect, list_box;
+    // The Options step's settings (read only) and how far they are scrolled (layout units)
+    std::vector<ViewLine> view_lines;
+    float view_scroll = 0;
 };
 State& state();
 const MenuHost* host();
@@ -61,6 +81,9 @@ void pan(State& s, PanelLine::Kind kind, const std::string& label, const std::st
 void save_settings(State& s);
 void rows_for(State& s, const ApView& v);               // the rows of the step the view is on (ap_page_rows.cpp)
 void act(State& s, const ApView& v, int id, int dir);   // what a row does, by its hundreds
+bool list_tick(State& s, const ApView& v, const Input& in);   // the lobby list's input (ap_list_input.cpp): true when it took the tick
+void options_scroll(State& s, const Input& in);
+bool trigger_step(State& s, const ApView& v, const Input& in);   // the triggers: Back and Next where the step has the button (ap_action.cpp)               // the Options step's wheel and right stick (ap_options_draw.cpp)
 void done(State& s, const ApView& v);                   // what the typed text does, by the field's hundreds
 
 /// The action line (ap_action.cpp): the rows at its right, its text, and Back

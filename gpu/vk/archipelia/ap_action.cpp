@@ -70,4 +70,15 @@ void action_act(State& s, const ApView& v, int id, int) {
     default: break;
     }
 }
+
+bool trigger_step(State& s, const ApView& v, const Input& in) {
+    if (s.info.in_session || (!in.trig_prev && !in.trig_next)) return false;
+    const int want = in.trig_prev ? ACT_BACK : ACT_NEXT;
+    for (const Row& r : s.rows) {
+        if (r.place != Row::Action || r.id != want) continue;
+        action_act(s, v, want, 0), sound(in.trig_prev ? 2 : 1);
+        return true;
+    }
+    return false;
+}
 }
