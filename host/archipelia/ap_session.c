@@ -5,7 +5,7 @@
 #include "ap_csv.h"
 #include "ap_names.h"
 
-static const char *const state_names[] = {"title", "nomod", "unlinked", "linked"};
+static const char *const state_names[] = {"title", "nomod", "unlinked", "linked", "foreign"};
 
 void ap_session_init(ApSession *s, ApRoomPathFn room_path, void *room_user) {
     memset(s, 0, sizeof *s);
@@ -44,10 +44,15 @@ void ap_session_free(ApSession *s) {
 
 int ap_session_pop(ApSession *s) { return ap_out_pop(&s->sh.out); }
 
-/* -2 title (no game data), -1 nomod, 0 unlinked, 1 linked */
+void ap_session_set_bind(ApSession *s, ApBindGate *bind) { s->bind = bind; }
+
+/* -2 title (no game data), -1 nomod, 0 unlinked, 1 linked, 2 foreign: the seed's mod is on but the save file is not this
+   room's (ap_bindgate.h), so nothing of it is read, linked or sent */
 static int seed_state(const ApSession *s, const ApGameData *gd) {
     if (!gd->ready(gd->self)) return -2;
-    return gd->get_bool(gd->self, s->h_seed);
+    const int seed = gd->get_bool(gd->self, s->h_seed);
+    if (seed < 0 || !s->bind) return seed;
+    return ap_bindgate_check(s->bind, s->sh.seed_key, seed == 1, &s->label) ? seed : 2;
 }
 
 static void send_state(ApSession *s, int state) {
@@ -55,6 +60,7 @@ static void send_state(ApSession *s, int state) {
     snprintf(version, sizeof version, "%d", AP_WIRE_VERSION);
     const char *fields[2] = {version, state_names[state + 2]};
     ap_out_line(&s->sh.out, 'H', 2, fields);
+    if (state == 2 && s->state != 2) ap_out_info(&s->sh.out, "%s", s->bind->why);
     s->state = state;
 }
 
@@ -65,6 +71,8 @@ static void start(ApSession *s, const ApGameData *gd, const ApWireLine *w) {
         return;
     }
     memcpy(s->sh.seed_key, w->field[0], 13);
+    memset(&s->label, 0, sizeof s->label);   /* (S's optional fields: the slot, the game, the room, kept with the binding) */
+    ap_bind_set(&s->label, NULL, w->n > 2 ? w->field[2] : NULL, w->n > 3 ? w->field[3] : NULL, w->n > 4 ? w->field[4] : NULL);
     s->path[0] = 0;
     if (!s->room_path || !s->room_path(s->room_user, s->sh.seed_key, s->path, sizeof s->path)) {
         s->path[0] = 0;
@@ -78,6 +86,7 @@ static void start(ApSession *s, const ApGameData *gd, const ApWireLine *w) {
     ap_deliver_begin(&s->deliver, &s->sh);
     ap_deathlink_init(&s->dl);
     s->next_state_ns = 0;
+    s->state = -3;
     send_state(s, seed_state(s, gd));
     save_room(s);
 }
@@ -98,7 +107,10 @@ static void acknowledge(ApSession *s, const char *ids) {
 
 static void link_save(ApSession *s, const ApGameData *gd, const char *how) {
     const int keep = !strcmp(how, "keep");
-    if (seed_state(s, gd) != 0) {
+    const int state = seed_state(s, gd);
+    if (state == 2) {
+        ap_out_info(&s->sh.out, "N refused: %s", s->bind->why);
+    } else if (state != 0) {
         ap_out_info(&s->sh.out, "N refused: this save is not waiting to be linked");
     } else if (!keep && strcmp(how, "fresh")) {
         ap_out_info(&s->sh.out, "N needs keep or fresh");

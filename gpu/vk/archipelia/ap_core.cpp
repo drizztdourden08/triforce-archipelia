@@ -77,6 +77,7 @@ void Core::update_counts() {
     v_.checked = bridge_.checked(); v_.total = bridge_.total(); v_.goal = bridge_.goal_reached();
     v_.game_state = bridge_.game_state();
     v_.seed_offline = !active_seed_.empty() && v_.stage == Stage::Options;
+    v_.mod_seed = active_seed_;
     v_.can_rejoin = can_rejoin();
     if (v_.stage == Stage::Playing)
         v_.status = v_.room + " | " + v_.slot + " | " + std::to_string(v_.checked) + "/" + std::to_string(v_.total) + " | " + v_.game_state;

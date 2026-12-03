@@ -44,7 +44,17 @@ void Bridge::begin(const SlotData& sd, const std::set<int64_t>& checked, const s
     sd_ = sd; checked_ = checked; missing_ = missing; total_ = (int)(checked.size() + missing.size());
     sent_.clear(); known_.clear(); items_.clear(); lost_seen_ = 0;
     started_ = true; active_ = false; goal_ = false; state_.clear();
-    send('S', {sd.seed_key, std::to_string(AP_WIRE_VERSION)});
+    std::vector<std::string> s{sd.seed_key, std::to_string(AP_WIRE_VERSION)};
+    if (!label_[0].empty()) s.insert(s.end(), label_, label_ + 3);   // (the slot, the game, the room: kept with the save file's binding)
+    send('S', s);
+}
+
+void Bridge::set_label(const std::string& slot, const std::string& game, const std::string& room) {
+    const std::string in[3] = {slot, game, room};
+    for (int i = 0; i < 3; i++) {
+        label_[i] = in[i];
+        for (char& ch : label_[i]) if ((unsigned char)ch < 32) ch = ' ';   // (no tab or line end inside a field)
+    }
 }
 
 void Bridge::end() {
@@ -111,6 +121,10 @@ void Bridge::on_host_line(const std::string& line) {
         else active_ = false;
         break;
     case 'C': {
+        if (state_ != "linked") {   // (only a linked save, of this room's save file, has checks: design.md "Save files and rooms")
+            sink_.console("A check came from a save that is not linked to this room. It was not sent.");
+            break;
+        }
         int64_t id = std::strtoll(f(0).c_str(), nullptr, 10);
         checked_.insert(id);
         sink_.location_checks({id});

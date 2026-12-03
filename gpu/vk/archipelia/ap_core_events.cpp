@@ -34,6 +34,8 @@ void Core::game_state(const std::string& state) {   // H
     if (v_.stage == Stage::Failed || v_.stage == Stage::Restart || v_.stage == Stage::Building) return;
     if (state == "linked") set_stage(Stage::Playing, "");
     else if (state == "unlinked") set_stage(Stage::Linking, "Link this save to the seed: keep its progress or start fresh.");
+    else if (state == "foreign")   // (design.md "Save files and rooms": the host tells why on an I line)
+        set_stage(Stage::Connecting, "This save file is not this room's, so its checks are not sent. Choose this room's save file, or an empty one, at the title.");
     else if (state == "title" && !picked_patch_.empty() && !seed_key_.empty() && !mod_installed(mods_, seed_key_)) build();   // (the game reports a missing mod only once a save is loaded, so the title screen is the time to build)
     else if (state == "nomod") {
         if (picked_patch_.empty()) fail("This seed's mod is not installed. Put its .apootrr patch in " + paths_.patches.string() + ", pick it, and connect again.");
@@ -57,6 +59,7 @@ void Core::on_slot_connected(const nlohmann::json& slot_data, const std::set<int
     }
     seed_key_ = sd.seed_key;
     in_room_ = true;
+    bridge_.set_label(v_.slot, kGameName, !v_.lobby_room.name.empty() ? v_.lobby_room.name : room_server_);
     bridge_.begin(sd, checked, missing);
     warned_offline_ = false;
     send_pending(checked);

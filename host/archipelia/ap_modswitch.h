@@ -16,3 +16,5 @@ typedef struct ApFs {
 
 /* renames made; -1 when there is no next-mod.txt (or its name is no folder name) */
 int ap_modswitch_apply(const ApFs *fs, const char *game_dir, const char *mods_dir);
+/* the seed key of the `~Archipelia <seed_key>` folder that is on in the mods folder (after the switch): 1 found */
+int ap_modswitch_active(const ApFs *fs, const char *mods_dir, char seed[13]);

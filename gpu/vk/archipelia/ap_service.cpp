@@ -1,6 +1,7 @@
 // Archipelia: the service thread. Commands from the menu post to a queue and return at once; the thread (20 ms loop)
 // drains them, runs Core::tick and publishes a copy of ApView. Design 2c.
 #include "ap_service.h"
+#include "ap_client.h"   // kGameName
 #include "ap_core.h"
 #include "ap_log.h"
 #include "ap_ootrr.h"
@@ -87,6 +88,22 @@ void stop() {
 }
 
 ApView view() { std::lock_guard<std::mutex> l(g_mu); return g_view; }
+
+RoomInfo room_info() {
+    std::lock_guard<std::mutex> l(g_mu);
+    const ApView& v = g_view;
+    RoomInfo r;
+    r.joined = !v.room.empty() && !v.seed_key.empty();
+    const bool going = v.stage != Stage::Options && v.stage != Stage::Unavailable && v.stage != Stage::Failed;
+    r.in_room = r.joined || v.in_lobby || going;
+    r.label = !v.lobby_room.name.empty() ? v.lobby_room.name : v.room;
+    r.game = kGameName;
+    r.seed = r.joined ? v.seed_key : "";
+    r.slot = v.slot;
+    r.game_state = v.game_state;
+    r.mod_seed = v.mod_seed;
+    return r;
+}
 
 std::vector<std::string> take_notices() {
     std::lock_guard<std::mutex> l(g_mu);

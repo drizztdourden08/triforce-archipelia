@@ -69,6 +69,44 @@ static int fs_read(void *user, const char *path, char *buf, size_t cap) {
 
 static void fs_log(void *user, const char *text) { (void)user; hos_log("%s", text); }
 
+extern const char *hos_user_dir;   /* host/nn_fs.c: the game folder this run plays (a save file's, host/save_files.h) */
+
+static int bind_path(char *out, size_t cap) {
+    if (!hos_user_dir || !hos_user_dir[0]) return 0;
+    return snprintf(out, cap, "%s%c%s", hos_user_dir, strchr(hos_user_dir, '\\') ? '\\' : '/', AP_BIND_FILE) < (int)cap;
+}
+
+static int bind_read(void *user, char *buf, size_t cap) {
+    char path[MAX_PATH + 64];
+    return bind_path(path, sizeof path) ? fs_read(user, path, buf, cap) : -1;
+}
+
+/* (written beside, then moved over: a binding is never half written) */
+static int bind_write(void *user, const char *text) {
+    (void)user;
+    char path[MAX_PATH + 64], tmp[MAX_PATH + 72];
+    if (!bind_path(path, sizeof path)) return 0;
+    snprintf(tmp, sizeof tmp, "%s.tmp", path);
+    FILE *f = fopen(tmp, "wb");
+    const size_t n = strlen(text);
+    int ok = f && fwrite(text, 1, n, f) == n;
+    if (f) ok &= fclose(f) == 0;
+    ok = ok && MoveFileExA(tmp, path, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
+    if (!ok) hos_log("archipelia: the save file's binding %s could not be written", path);
+    return ok;
+}
+
+int ap_osfs_bind_io(ApBindIo *io) {
+    char path[MAX_PATH + 64];
+    if (!bind_path(path, sizeof path)) return 0;
+    io->user = NULL;
+    io->read = bind_read;
+    io->write = bind_write;
+    return 1;
+}
+
+int ap_osfs_had_save(void) { return hos_save_files_has_save(hos_user_dir); }
+
 void ap_osfs_real(ApFs *fs) {
     fs->user = NULL;
     fs->list = fs_list;

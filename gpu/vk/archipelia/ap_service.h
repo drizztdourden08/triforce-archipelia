@@ -48,6 +48,7 @@ struct ApView {
     std::vector<ServerLine> servers; std::string scan_error; bool scanning = false;
     LobbyCheckView check; RoomView lobby_room; bool saved_seat = false; std::string seat_name, seat_server; bool in_lobby = false; bool join_failed = false;
     bool seed_offline = false;                                  // a seed mod is on and no room is connected: its checks wait
+    std::string mod_seed;                                       // the seed key of the seed mod on at start, "" none
     bool can_rejoin = false;                                    // a saved lobby seat (lobby mode) or a saved server and slot (server mode)
     bool loaded = false;                                        // Core::init ran: settings.ini is read, settings() is true
 };
@@ -55,6 +56,13 @@ bool available(const std::string& game_folder);   // false without websockets or
 void start(const std::string& game_folder, const std::string& mods_folder);   // once, from ap_page_boot (a reconnect is pending) or ap_page_open
 void stop();                                   // the exit: vk_replay.cpp option_set(HOS_OPT_EXITING)
 ApView view();                                 // copy under the service mutex
+// What the title and its save list show of the room (ap_saves.h, ap_badge.cpp): a few fields, cheap to copy every frame
+struct RoomInfo {
+    bool joined = false;          // the slot is connected (room, slot and seed known)
+    bool in_room = false;         // joined, in a lobby, or on the way to a room: the save list follows the room's rule
+    std::string label, game, seed, slot, game_state, mod_seed;   // label: the lobby's name, else the server; seed: "" not known yet
+};
+RoomInfo room_info();
 std::vector<std::string> take_notices();
 ApSettings settings(); void set_settings(const ApSettings& s);   // saved to settings.ini
 void browse(bool on);                      // starts or stops browsing; changes no stage

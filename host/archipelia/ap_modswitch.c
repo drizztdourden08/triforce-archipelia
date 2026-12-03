@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "ap_roomfile.h"   /* ap_key_ok */
 
 #define NAME_MAX_LEN 256
 #define NAMES_MAX 2048
@@ -74,4 +75,20 @@ int ap_modswitch_apply(const ApFs *fs, const char *game_dir, const char *mods_di
     free(names.name);
     fs->remove(fs->user, file);
     return renames;
+}
+
+typedef struct Active { char *seed; int found; } Active;
+
+static void find_active(void *ctx, const char *name) {
+    Active *a = (Active *)ctx;
+    if (a->found || strncmp(name, "~Archipelia ", 12) || !ap_key_ok(name + 12)) return;
+    memcpy(a->seed, name + 12, 13);
+    a->found = 1;
+}
+
+int ap_modswitch_active(const ApFs *fs, const char *mods_dir, char seed[13]) {
+    Active a = {seed, 0};
+    seed[0] = 0;
+    if (!fs->list(fs->user, mods_dir, find_active, &a)) return 0;
+    return a.found;
 }
