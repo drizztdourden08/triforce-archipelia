@@ -122,10 +122,10 @@ void draw_row(ui::Ctx& c, const Row& r, ImVec2 a, ImVec2 b, bool sel) {
     }
     const std::string shown = r.kind == Row::Toggle ? (r.on ? "On" : "Off") : r.value.empty() ? "-" : r.value;
     const float right = b.x - pad * 0.4f, need = ui::fit_text(shown.c_str(), c.f.body, px, 1e6f, &t) + 2 * pad;   // (the value's own width, padded)
-    const float label_end = a.x + pad + ui::fit_text(r.label.c_str(), c.f.body, px, 1e6f, &t) + ui::lu(c, 20);
-    const float va_x = std::max(label_end, std::min(a.x + (b.x - a.x) * 0.58f, right - need));   // (the plate grows left for a long value, never over the label)
+    const float label_end = a.x + pad + ui::fit_text(r.label.c_str(), c.f.body, px, 1e6f, &t) + ui::lu(c, space::kLabelGap);
+    const float va_x = std::min(std::max(label_end, std::min(a.x + (b.x - a.x) * 0.58f, right - need)), right - need);   // (the plate grows left for a long value, keeps the label's gap; a label too long for both is cut instead)
     const ImVec2 va(va_x, a.y + 6 * s), vb(right, b.y - 6 * s);
-    ui::fit_text(r.label.c_str(), c.f.body, px, va.x - a.x - pad - ui::lu(c, 20), &t);   // (the label ends before the plate)
+    ui::fit_text(r.label.c_str(), c.f.body, px, va.x - a.x - pad - ui::lu(c, space::kLabelGap), &t);   // (the label ends before the plate)
     ui::text_mid(c, c.f.body, px, a.x + pad, mid, r.dim ? ui::kSoft : ui::kInk, t.c_str());
     ui::value_plate(c, va, vb, r.kind == Row::Toggle && r.on);
     ui::fit_text(shown.c_str(), c.f.body, px, vb.x - va.x - 2 * pad * 0.5f, &t);
