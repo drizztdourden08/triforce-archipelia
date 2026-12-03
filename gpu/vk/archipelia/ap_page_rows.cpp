@@ -15,12 +15,16 @@ void server_step_rows(State& s, const ApView& v) {
 
 void rows_for(State& s, const ApView& v) {
     s.rows.clear(), s.panel = Panel{}, s.lobbies.clear(), s.list_on = false;
+    if (s.sel != s.scroll_sel) s.scroll_sel = s.sel, s.view_scroll = 0;   // (each row's panel starts at its top)
     const bool lobby = s.st.mode == Mode::Lobby;
     if (s.info.step == 1) connection_rows(s, v);
     else if (s.info.step == 2) options_rows(s, v);
     else if (!s.info.in_session && s.info.step == 3) lobby ? join_rows(s, v) : connect_rows(s, v);
     else lobby ? lobby_step_rows(s, v) : server_step_rows(s, v);
     action_rows(s, v);
+    s.panel.scroll = s.view_scroll;
+    // A note of our own (no patch chosen ...) is a status too: last, so no row's index moves when it comes and goes
+    if (!s.failed_note.empty()) add(s, Row::Status, s.failed_note, "", 0), s.rows.back().say = Say::Bad;
 }
 
 void act(State& s, const ApView& v, int id, int dir) {

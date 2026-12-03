@@ -14,7 +14,7 @@ bool g_started = false;
 bool g_take_settings = false;      // (page_open: st is taken from the service once it has loaded them)
 
 /// A row the cursor can rest on: not a line of text, not a heading
-bool selectable(const Row& r) { return r.kind != Row::Info && r.kind != Row::Heading && r.kind != Row::Fact && r.kind != Row::Step; }
+bool selectable(const Row& r) { return row_selectable(r); }
 
 /// The next row a choice can rest on (not a line of text) from `from` in dir, wrapping; `from` when there is none
 int next(const State& s, int from, int dir) {
@@ -103,7 +103,7 @@ void page_open() {
     if (!g_started) start(g_host->game_folder, g_host->mods_folder), g_started = true;
     g_take_settings = true;
     g_state.sel = 0, g_state.first = 0, g_state.shown_step = 0, g_state.edit.on = false, g_state.failed_note.clear();
-    g_state.conn_touched = false, g_state.rejoin_pick = false;   // (the Connection step's default again)
+    g_state.conn_touched = false, g_state.rejoin_pick = false, g_state.view_scroll = 0;   // (the Connection step's default again)
     g_state.browsing = false;   // (the Join step asks for browsing again)
     g_text.store(false, std::memory_order_relaxed);
 }
@@ -126,7 +126,7 @@ bool page_tick(const Input& in) {
     // attempt ended on the same step (Cancel, a failure) is a new screen too, so the cursor goes back to its top
     const int step_key = s.info.step == 1 ? 1 : (s.info.step * 2 + (int)s.st.mode) * 2 + (int)s.info.in_session;
     if (step_key != s.shown_step) {   // (a new step: the cursor at its top, the list and the settings back at their tops)
-        s.shown_step = step_key, s.sel = first_choice(s), s.first = 0, s.list_focus = false, s.list_cur = 0, s.list_first = 0, s.view_scroll = 0;
+        s.shown_step = step_key, s.sel = first_choice(s), s.first = 0, s.list_focus = false, s.list_cur = 0, s.list_first = 0, s.view_scroll = 0, s.panel_max = 0;
     }
     if (s.sel < 0 || s.sel >= n || !selectable(s.rows[s.sel])) s.sel = first_choice(s);
     if (trigger_step(s, v, in)) return true;
@@ -143,7 +143,7 @@ bool page_tick(const Input& in) {
             if (selectable(s.rows[i]) && in.mx >= r.x && in.mx <= r.z && in.my >= r.y && in.my <= r.w) under = i;
         }
     if (under >= 0 && in.moved) s.list_focus = false;
-    options_scroll(s, in);
+    panel_scroll(s, in);
     if (list_tick(s, v, in)) return true;
     if (in.press[5] && back_pressed(s, v)) return s.back_taken = true, sound(2), true;
     if (under >= 0 && under != s.sel) s.sel = under, sound(0);

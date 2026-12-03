@@ -44,7 +44,8 @@ float row_height(ui::Ctx& c, const Row& r, float gap, float width) {
         if (!r.value.empty()) h += ui::lu(c, space::kTitleGap) * 0.5f + ui::para(c, c.f.body, px * 0.8f, ImVec2(0, 0), ui::kSoft, r.value.c_str(), w, false);
         return std::max(ui::lu(c, 2 * kMarkR) + 2 * vpad, h + 2 * vpad);
     }
-    if (r.kind == Row::Heading) return ui::lu(c, 76);
+    if (r.kind == Row::Heading) return ui::lu(c, space::kHeadAbove + space::kHeadBelow) + 22 * c.s;   // (air above, the caption's 22 points, air below)
+    if (r.kind == Row::Status) return status_height(c, r.label.c_str(), ui::lu(c, 54 * ui::kType), width) + ui::lu(c, space::kParaGap);
     if (r.kind == Row::Fact) return ui::lu(c, 84);
     if (r.kind != Row::Info) return line;
     const float px = ui::lu(c, 54 * ui::kType), w = width - 2 * ui::lu(c, 50);
@@ -70,7 +71,11 @@ void draw_row(ui::Ctx& c, const Row& r, ImVec2 a, ImVec2 b, bool sel) {
         return;
     }
     if (r.kind == Row::Heading) {   // (a gold caption as the Randomizer's section header)
-        ui::text_mid(c, c.f.strong, 22 * s, a.x + ui::lu(c, 30), mid, ui::kGoldHi, r.label.c_str());
+        ui::text_mid(c, c.f.strong, 22 * s, a.x + ui::lu(c, 30), a.y + ui::lu(c, space::kHeadAbove) + 11 * s, ui::kGoldHi, r.label.c_str());
+        return;
+    }
+    if (r.kind == Row::Status) {   // (the callout over the row, the paragraph gap kept under it)
+        status_draw(c, r.say, r.label.c_str(), px, a, b.x - a.x);
         return;
     }
     if (r.kind == Row::Fact) {   // (read only: a plate, the label soft at the left, the value at the right)

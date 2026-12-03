@@ -41,7 +41,8 @@ bool rejoin_chosen(const State& s, const ApView& v) {
 
 void connection_rows(State& s, const ApView& v) {
     const bool lobby = s.st.mode == Mode::Lobby, rejoin = rejoin_chosen(s, v);
-    if (v.seed_offline) add(s, Row::Info, "Not connected to the multiworld room: your checks are sent when you rejoin.", "", 0);
+    if (v.seed_offline) add(s, Row::Status, "Not connected to the multiworld room: your checks are sent when you rejoin.", "", 0), s.rows.back().say = Say::Warn;
+    add(s, Row::Heading, "How to connect", "", 0);   // (the radios are a titled group)
     if (v.seed_offline || v.can_rejoin) {   // (a saved seat or server: shown whenever there is one, dim when it cannot be used)
         add(s, Row::Choice, lobby ? "Rejoin the saved seat" : "Reconnect to the saved server",
             "Go back to the room you were in, with the same seed and save.", CONN_REJOIN, rejoin, !v.can_rejoin);

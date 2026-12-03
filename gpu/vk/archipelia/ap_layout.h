@@ -10,10 +10,17 @@ namespace space {
 inline constexpr float kBoxSide = 50, kBoxTop = 40, kBoxBottom = 36;    // a box's inner padding (the panel, the tip, the warning)
 inline constexpr float kCardSide = 40, kCardTop = 30, kCardBottom = 30; // a plated card's inner padding (a choice, an item)
 inline constexpr float kTitleGap = 16;     // a title (a card's name, the panel's title) to the text under it
-inline constexpr float kParaGap = 22;      // paragraph to paragraph
+inline constexpr float kParaGap = 40;      // paragraph to paragraph (a text line is 65 units tall: the gap reads as a blank half line)
 inline constexpr float kCardGap = 28;      // card to card (the plate's soft rim is 28 units outside it)
 inline constexpr float kFactGap = 12;      // fact to fact
-inline constexpr float kHeadAbove = 30, kHeadBelow = 16;   // a heading's air above and below it
+inline constexpr float kHeadAbove = 64, kHeadBelow = 22;   // a heading's air above and below it (never above the first line of a column or panel)
+inline constexpr float kSectionAbove = 28, kSectionBelow = 12;   // a section caption (smaller than a heading) above and below
+inline constexpr float kOptionGap = 34;    // option block to option block (the options panel); kOptionTip: its name to its description
+inline constexpr float kOptionTip = 8;
+inline constexpr float kStatusBar = 9, kStatusIcon = 17, kStatusGap = 24, kStatusRound = 22;   // a status callout: accent bar, icon radius, icon to text, plate corners
+inline constexpr float kScrollW = 12, kScrollThumbMin = 60;   // a scroll bar's width, its thumb's least height
+inline constexpr float kScrollStick = 14, kScrollWheel = 110;   // layout units a right-stick tick and a wheel notch scroll
+inline constexpr float kScrollPage = 0.9f;                      // PgUp and PgDn: this share of the visible height
 inline constexpr float kRowPad = 50;       // a row's inner side padding (its label, its radio mark)
 inline constexpr float kMarkGap = 28;      // a radio mark to its label
 inline constexpr float kSaveTagText = 40;   // the save card's room line, inside the card's bottom (its text, in units)

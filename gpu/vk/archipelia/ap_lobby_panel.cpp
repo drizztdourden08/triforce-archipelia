@@ -15,7 +15,7 @@ void worlds(State& s, const RoomView& r) {
     pan(s, PanelLine::Heading, "Your worlds");
     for (const RoomSlot& w : r.slots) {
         pan(s, PanelLine::Item, w.game.empty() ? w.name : w.name + " (" + w.game + ")", w.state, state_tone(w.state));
-        if (!w.reason.empty()) pan(s, PanelLine::Text, w.reason, "", state_tone(w.state));
+        if (!w.reason.empty()) pan(s, PanelLine::Status, w.reason, "", state_tone(w.state));
     }
 }
 }
@@ -37,6 +37,6 @@ void lobby_panel(State& s, const ApView& v) {
     if (r.others_approved >= 0 && r.others_pending >= 0)
         pan(s, PanelLine::Fact, "Other players",
             std::to_string(r.others_approved) + " approved, " + std::to_string(r.others_pending) + " waiting");
-    if (!v.error.empty()) pan(s, PanelLine::Text, v.error, "", PanelLine::Bad);
+    if (!v.error.empty()) pan(s, PanelLine::Status, v.error, "", PanelLine::Bad);
 }
 }

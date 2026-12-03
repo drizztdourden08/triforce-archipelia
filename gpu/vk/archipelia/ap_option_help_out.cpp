@@ -5,7 +5,7 @@ namespace ap {
 void help_panel_lines(State& s, const OptionHelp& h) {
     s.panel.title = h.title;
     if (!h.tip.empty()) pan(s, PanelLine::Text, h.tip);
-    if (h.held) pan(s, PanelLine::Text, "Held at its value while another option decides it.", "", PanelLine::Wait);
+    if (h.held) pan(s, PanelLine::Status, "Held at its value while another option decides it.", "", PanelLine::Wait);
     pan(s, PanelLine::Heading, "Values");
     for (int i = 0; i < (int)h.values.size(); i++) {
         const bool cur = i == h.current;

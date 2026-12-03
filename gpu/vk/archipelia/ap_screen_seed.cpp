@@ -7,7 +7,7 @@
 namespace ap {
 namespace {
 void say_stage(State& s, const char* stage, const char* next) {
-    add(s, Row::Info, stage, "", 0);
+    add(s, Row::Status, stage, "", 0), s.rows.back().say = Say::Warn;
     add(s, Row::Info, next, "", 0);
 }
 
@@ -52,7 +52,7 @@ void seed_rows(State& s, const ApView& v) {
     }
     if (s.st.mode != Mode::Server) return;   // (the lobby's screen draws its own panel)
     server_panel(s, v);
-    if (!v.error.empty()) pan(s, PanelLine::Text, v.error, "", PanelLine::Bad);
+    if (!v.error.empty()) pan(s, PanelLine::Status, v.error, "", PanelLine::Bad);
     panel_build(s, v);
 }
 

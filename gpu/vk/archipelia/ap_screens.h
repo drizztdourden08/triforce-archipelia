@@ -20,16 +20,19 @@ enum Id {
 };
 /// One line of the detail panel at the right (tab-design.md 5.3)
 struct PanelLine {
-    enum Kind { Heading, Section, Fact, Text, Item, Log } kind = Text;
+    enum Kind { Heading, Section, Fact, Text, Item, Log, Status, Option } kind = Text;
     std::string label, value;   // Fact: "Server" / "localhost:38290"; Item: a list entry, label left, value right;
-                                // Heading, Section (a smaller caption under a heading), Text (wrapped paragraph), Log (one console line, newest last): label only
-    enum Tone { Normal, Good, Wait, Bad } tone = Normal;   // the value's (Item, Fact) or the text's colour
+                                // Option: its name at the left, its value at the right, `note` (its definition) under both across the width;
+                                // Heading, Section (a smaller caption under a heading), Text (wrapped paragraph), Log (one console line, newest last): label only;
+                                // Status: a line that reports a state, in a tinted callout (tone: Normal info, Good, Wait warn, Bad)
+    std::string note;           // Option: the definition under it ("" none)
+    enum Tone { Normal, Good, Wait, Bad } tone = Normal;   // the value's (Item, Fact, Option) or the text's colour, or the callout's
 };
 struct Panel {
     std::string title;               // drawn large at the panel's top; empty: no panel title
     std::vector<PanelLine> lines;
     bool log = false;                // the lines are a console: the newest kept in view (the oldest scroll off the top)
-    int scroll = 0;                  // lines skipped from the top (a long list scrolled by whole lines; panel_draw clamps it)
+    float scroll = 0;                // layout units scrolled from the top (smooth; panel_draw clamps it and clips the partial lines)
 };
 /// One lobby of the Join step's list at the right
 struct LobbyItem {
@@ -62,8 +65,8 @@ struct State {
     int list_cur = 0, list_first = 0;
     std::vector<ImVec4> list_rects;  // each lobby's place (pixels), and the Refresh icon's
     ImVec4 refresh_rect, list_box;
-    // The Options step's randomizer details in the panel: how far they are scrolled (layout units; 110 a line), and the row it is for
-    float view_scroll = 0;
+    // The detail panel's scroll (layout units), the row it is for, and what the last draw found: the furthest it goes and a page of it
+    float view_scroll = 0, panel_max = 0, panel_page = 0;
     int scroll_sel = -1;
     // The Connection step's radio group: Rejoin (when a seed is offline), the lobby, the server. Chosen by Confirm or a click only;
     // Next acts on it. Untouched, Rejoin is the default when it can be done
@@ -82,13 +85,13 @@ void seed_steps(State& s, const ApView& v, bool lobby);  // Ready to Connecting:
 void server_connect_steps(State& s, const ApView& v);    // the server's attempt in flight
 void add(State& s, Row::Kind kind, const std::string& label, const std::string& value, int id, bool on = false, bool dim = false);
 void pan(State& s, PanelLine::Kind kind, const std::string& label, const std::string& value = "",
-         PanelLine::Tone tone = PanelLine::Normal);   // a line appended to s.panel
+         PanelLine::Tone tone = PanelLine::Normal, const std::string& note = "");   // a line appended to s.panel
 void save_settings(State& s);
 void rows_for(State& s, const ApView& v);               // the rows of the step the view is on (ap_page_rows.cpp)
 void act(State& s, const ApView& v, int id, int dir);   // what a row does, by its hundreds
 bool list_tick(State& s, const ApView& v, const Input& in);   // the lobby list's input (ap_list_input.cpp): true when it took the tick
-void options_scroll(State& s, const Input& in);
-bool trigger_step(State& s, const ApView& v, const Input& in);   // the triggers: Back and Next where the step has the button (ap_action.cpp)               // the Options step's wheel and right stick (ap_options_draw.cpp)
+void panel_scroll(State& s, const Input& in);          // the detail panel's wheel, right stick, PgUp, PgDn, Home and End (ap_panel_scroll.cpp)
+bool trigger_step(State& s, const ApView& v, const Input& in);   // the triggers: Back and Next where the step has the button (ap_action.cpp)
 void done(State& s, const ApView& v);                   // what the typed text does, by the field's hundreds
 
 /// The action line (ap_action.cpp): the rows at its right, its text, and Back
