@@ -4,6 +4,7 @@
 #include "ap_layout.h"
 #include "ap_list_draw.h"
 #include "ap_panel_line.h"
+#include "ap_scrollbar.h"
 #include "ap_spinner.h"
 
 namespace ap {
@@ -15,8 +16,10 @@ void refresh_icon(ui::Ctx& c, ImVec2 a, ImVec2 b, ImU32 col) {
     c.d->PathArcTo(ctr, rad, a0, a1, 24);
     c.d->PathStroke(col, 0, th);
     const ImVec2 n(std::cos(a1), std::sin(a1)), t(-std::sin(a1), std::cos(a1)), e(ctr.x + n.x * rad, ctr.y + n.y * rad);
-    const float w = rad * 0.62f, h = rad * 0.9f;
-    c.d->AddTriangleFilled(ImVec2(e.x + n.x * w, e.y + n.y * w), ImVec2(e.x - n.x * w, e.y - n.y * w), ImVec2(e.x + t.x * h, e.y + t.y * h), col);
+    const float w = th * 1.9f, h = th * 2.6f;   // (the head sits on the arc: its base across the stroke, its tip along the tangent, beyond the ring)
+    const ImVec2 base(e.x - t.x * th * 0.5f, e.y - t.y * th * 0.5f);   // (its base starts inside the stroke's end: no gap, no bulge over the ring)
+    c.d->AddTriangleFilled(ImVec2(base.x + n.x * w, base.y + n.y * w), ImVec2(base.x - n.x * w, base.y - n.y * w),
+                           ImVec2(base.x + t.x * (h + th * 0.5f), base.y + t.y * (h + th * 0.5f)), col);
 }
 
 void item_draw(ui::Ctx& c, const LobbyItem& l, ImVec2 a, ImVec2 b, bool lit) {
@@ -32,18 +35,28 @@ void item_draw(ui::Ctx& c, const LobbyItem& l, ImVec2 a, ImVec2 b, bool lit) {
     ui::text_mid_right(c, c.f.body, px * 0.8f, b.x - pad, mid, ui::kSoft, l.free.c_str());
 }
 
-/// With no lobby: the list's own lines (why, per source) from list_first, as the panel draws its lines
-void lines_draw(ui::Ctx& c, State& s, float x, float w, float top, float bottom) {
+/// With no lobby: the list's own lines (why, per source) from list_first, as the panel draws its lines. They wrap in the box's width;
+/// when they are taller than it the wheel scrolls them (never past the end, so the last line shows whole) and the shared bar shows it
+void lines_draw(ui::Ctx& c, State& s, float x, float w, float top, float bottom, float bar_x) {
     const int n = (int)s.list_lines.size();
-    s.list_first = std::max(0, std::min(s.list_first, n - 1));
     const PanelMetrics m = panel_metrics(c, w);
+    std::vector<float> h((size_t)n);
+    float total = 0;
+    for (int i = 0; i < n; i++) total += h[(size_t)i] = panel_line_h(c, s.list_lines[(size_t)i], m, i == 0);
+    const float room = bottom - top;
+    float tail = 0;
+    int last = n;   // (the first line from which all the rest fits: the furthest the list scrolls)
+    while (last > 0 && tail + h[(size_t)last - 1] <= room) tail += h[(size_t)--last];
+    s.list_first = std::max(0, std::min(s.list_first, std::min(last, n - 1)));   // (a line taller than the box alone still shows)
+    float before = 0, y = top;
+    for (int i = 0; i < s.list_first; i++) before += h[(size_t)i];
     c.d->PushClipRect(ImVec2(x, top), ImVec2(x + w, bottom), true);
-    float y = top;
     for (int i = s.list_first; i < n && y < bottom; i++) {
         panel_line_draw(c, s.list_lines[(size_t)i], m, x, y, i == s.list_first);
-        y += panel_line_h(c, s.list_lines[(size_t)i], m, i == s.list_first);
+        y += h[(size_t)i];
     }
     c.d->PopClipRect();
+    if (total > room) scrollbar_draw(c, bar_x - ui::lu(c, space::kScrollW) * 0.5f, bar_x + ui::lu(c, space::kScrollW) * 0.5f, top, bottom, before, room, total);
 }
 }
 
@@ -63,7 +76,7 @@ void list_draw(ui::Ctx& c, State& s, float x0, float y0, float x1, float y1) {
     const int n = (int)s.lobbies.size();
     s.list_rects.assign(n, ImVec4(0, 0, 0, 0));
     const float top = cy + 40 * c.s + ui::lu(c, 10), bottom = y1 - ui::lu(c, 36);
-    if (!n) return lines_draw(c, s, x0 + pad, x1 - x0 - 2 * pad, top, bottom);
+    if (!n) return lines_draw(c, s, x0 + pad, x1 - x0 - 2 * pad, top, bottom, x1 - pad * 0.5f);
     const float step = ui::lu(c, 92 + 48);
     const int cap = std::max(1, (int)((bottom - top + ui::lu(c, 48)) / step));
     s.list_first = std::max(0, std::min(s.list_first, n - cap));
