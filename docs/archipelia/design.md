@@ -84,7 +84,7 @@ tests/
   archipelia/wire_test.c, wire_test.cpp   P1  the same vectors through C and C++
   archipelia/client_test.cpp      P2  records, slotdata, bridge (fake APClient events), options/YAML
   archipelia/lobby_test.cpp       P2  lobby session against lobby-protocol fixtures; lobby_files
-  archipelia/ap_server_smoke.py   P2  manual: local Archipelago server + the client test binary (not in run_all)
+  archipelia/ap_server_smoke.py   P2  manual: installed ArchipelagoServer.exe (`--server`, or a MultiServer.py) + the client test binary (not in run_all)
 ```
 
 Edits to Triforce files (each line or block marked `// Archipelia`):
@@ -487,8 +487,9 @@ Each driver `tests/test_archipelia_*.py` follows `tests/test_achievements.py` (`
 - **lobby** (P2): `lobby_test.cpp` runs our lobby session against the lobby-protocol JSON fixtures
   (`X:/archipelia/packages/lobby-protocol`, path given by env `ARCHIPELIA_PROTOCOL_DIR`; the driver skips with one line
   when unset) and `lobby_files` (chunks out of order, sha mismatch, size mismatch).
-- **manual integration** (P2, checker runs it on request): `ap_server_smoke.py` starts a local Archipelago
-  `MultiServer.py` on a seed generated from the pinned OOTRR apworld and a dummy second slot, drives the client test
+- **manual integration** (P2, checker runs it on request): `ap_server_smoke.py` starts the installed
+  `ArchipelagoServer.exe` (`--server <path>`; a `.py` path runs a checkout's `MultiServer.py`; compilers default to the
+  llvm-mingw clang, else gcc) on a seed generated from the pinned OOTRR apworld and a dummy second slot, drives the client test
   binary through connect/items/checks/goal; the Archipelia fake server (`createFakeServer`, node) for a full lobby
   run including `file.get` of the `.apootrr`.
 
