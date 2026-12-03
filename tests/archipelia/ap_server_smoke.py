@@ -56,7 +56,7 @@ def main():
         miniz_flags = ["-DMINIZ_NO_ZLIB_COMPATIBLE_NAMES", "-DMINIZ_NO_STDIO", "-DMINIZ_NO_TIME", "-DMINIZ_NO_ARCHIVE_APIS"]
         miniz_obj = tmp / "miniz.o"
         subprocess.run([a.cc, "-O2", "-c", str(miniz / "miniz.c"), "-o", str(miniz_obj)] + miniz_flags, check=True)
-        cmd = [a.cxx, "-std=c++20", "-DAP_NO_SCHEMA", "-I" + str(AP), "-I" + str(AP / "net"), "-I" + str(apclient), "-I" + str(miniz),
+        cmd = [a.cxx, "-std=c++20", "-DAP_NO_SCHEMA", "-DAP_NO_DEFAULT_DATA_PACKAGE_STORE", "-I" + str(AP), "-I" + str(AP / "net"), "-I" + str(apclient), "-I" + str(miniz),
                "-I" + str(ROOT / "third_party" / "nlohmann" / "include"), str(ROOT / "tests" / "archipelia" / "smoke_client.cpp")]
         cmd += [str(s) for s in sources] + [str(miniz_obj), "-o", str(exe)]
         if os.name == "nt":
