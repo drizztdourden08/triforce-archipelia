@@ -67,6 +67,7 @@ Conflicts happen only in the files listed above. Rule: **keep upstream's new cod
 - `gpu/vk/vk_menu.cpp` (Archipelia page's backdrop): the line `if (page == kArchipeliaPage) ap::page_backdrop(...)` beside the
   `kRandoPage` one before `ui::column_bg`, and the `#include "archipelia/ap_layout.h"`. Without them the page draws on the
   menu's narrow column.
+- `gpu/vk/vk_replay.cpp` (exit): the line `ap::stop()` (`// Archipelia`) in `option_set` under `HOS_OPT_EXITING`, and the `#include "archipelia/ap_service.h"`. It joins the service threads before the exit; without it the joinable service thread ends the game in `libc++abi: terminating`.
 - `nx2/build.py`: keep upstream's build steps; re-add our two folders and the third-party deps.
 - `host/hos_update.c`: keep our release URL; take upstream's logic around it.
 - `launcher/Logic/Randomizer/Ootrr.cs`: take upstream's changes, keep our pin (next sections).

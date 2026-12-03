@@ -31,6 +31,7 @@
 #include <shared_mutex>   // (RX_VK_SEG_EARLY: ub_grow_mu)
 
 #include "vk_dlssg.h"
+#include "archipelia/ap_service.h"   // Archipelia: ap::stop at the exit
 #include "archipelia/ap_channel.h"   // Archipelia: HOS_OPT_AP_DOWN / HOS_OPT_AP_ACTIVE
 #include "vk_n64.h"   // ((Triforce, N64 Classic) its frame rate for the host: HOS_OPT_N64_FPS)
 #include "colour_vision.h"   // ((Triforce) the Colour vision correction row: the picture to vk_framegen.cpp framegen_scale)
@@ -11126,6 +11127,7 @@ void fill_replay_table(MkwVkRenderer& t) {
                      "RX_VK_WRITERS_WAIT_MS)", s.waited_ms, s.left ? (", " + std::to_string(s.left) + " still under way: cut, "
                      "their old files stay").c_str() : "", s.refused);
         }
+        if (id == HOS_OPT_EXITING) ap::stop();   // Archipelia: the service thread and the randomizer's are joined before the exit, not left joinable at the libraries' unloading
         if (id == HOS_OPT_EXITING) framegen_exiting();   // (Triforce: no call into AMD's frame generation library from here on)
         if (id == HOS_OPT_EXITING) pace::exiting();   // (Triforce: RivaTuner Statistics Server's profile gets back what it held)
         if (id == HOS_OPT_EXITING) return dlssg::shutdown();   // (the process is about to exit: host/hos_relaunch.c)
