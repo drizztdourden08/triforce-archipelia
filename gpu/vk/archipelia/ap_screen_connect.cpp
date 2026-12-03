@@ -1,5 +1,6 @@
 // Archipelia: the server's Connect step (3, ids 7xx): the address, the name, the password, the patch, building the seed
 #include "ap_lobby_panel.h"
+#include "ap_option_help.h"
 #include "ap_screens.h"
 
 namespace ap {
@@ -28,6 +29,9 @@ void connect_rows(State& s, const ApView& v) {
     if (s.patch >= (int)v.patches.size()) s.patch = 0;
     add(s, Row::Cycle, "Patch", v.patches.empty() ? "None found" : v.patches[s.patch], CON_PATCH);
     add(s, Row::Button, "Build the seed", "", CON_BUILD, false, v.patches.empty());
+    OptionHelp h;
+    const Row* f = focused_option(s);
+    if (f && option_help(s, v, f->id, h)) return help_panel_lines(s, h);   // (the Patch row's help takes the panel while it is under the cursor)
     server_panel(s, v);
     panel_build(s, v);
 }

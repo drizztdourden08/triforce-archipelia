@@ -22,11 +22,10 @@ void activate(State& s, const ApView& v) {
     sound(1);
 }
 
-/// Right from a row that does not step a value (a field, a heading's neighbour) enters the list
+/// Right from any row of the left side (a value row too: Confirm steps it forward, Left back) enters the list
 bool enters(const State& s) {
     if (s.sel < 0 || s.sel >= (int)s.rows.size()) return false;
-    const Row& r = s.rows[(size_t)s.sel];
-    return r.place == Row::List && r.kind != Row::Cycle && r.kind != Row::Toggle;
+    return s.rows[(size_t)s.sel].place == Row::List;
 }
 }
 

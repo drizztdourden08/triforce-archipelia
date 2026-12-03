@@ -600,14 +600,16 @@ line, small; with `panel.log` the newest stay in view. The panel never scrolls t
    container with every setting of the Randomizer page and its value (`ap_options_lines.cpp` reads them from the Randomizer
    service's snapshot, with the page's own `value_text`; no schema is copied), scrolled by the right stick and the mouse wheel
    (`ap_options_draw.cpp`). At the bottom a hint: randomizer options are set on the Randomizer page, the same way as when you
-   play the randomizer alone. Panel: preset and settings string state, and OOTRR's refusal when there is one. Actions: `Back`, `Next`.
+   play the randomizer alone. Panel: the help of the switch under the cursor (see "Option help" below), then a "Randomizer"
+   heading with the preset and settings string state, and OOTRR's refusal when there is one. Actions: `Back`, `Next`.
 3. **Join lobby.** Content: a "Lobby options" section (Lobby on, Detection, Name, the Manual Host, Port and Lobby code, the Seat
    row when the lobby has named seats, Forget saved seat), then a "Lobby details" section of read-only facts (`Row::Fact`):
    the lobby picked in the list (Auto) or checked (Manual): Lobby, Server, Archipelago, Seats free, Joining, Saved seat; "No
    lobby selected" when none is. The panel at the right is the list of every lobby found (`ap_list_draw.cpp`): a plate per lobby
    (name, "2/4 free"; the picked one has a gold dot), a small Refresh icon (a circular arrow, no text) at its top right. Right
-   from a row that does not step a value (the Name field, the Manual fields, the buttons) moves the cursor into the list, Left
-   or Back goes back, Up and Down move (Up from the first lobby reaches the Refresh icon), Confirm picks the lobby (it is marked,
+   from EVERY row of the left side (the value rows Lobby on, Detection and Seat too) moves the cursor into the list; on those
+   value rows Confirm steps the value forward and Left steps it back (with Detection Manual there is no list, so Right steps
+   the value forward as before). From the list, Left or Back goes back, Up and Down move (Up from the first lobby reaches the Refresh icon), Confirm picks the lobby (it is marked,
    the list stays as it is, only the details change) or refreshes (`ap_list_input.cpp`). The mouse works on the list, the
    icon and the wheel. With no lobby the panel says why, per source: Local "No Archipelia server answers on this computer (port
    38290). Open Archipelia: its lobby server must be running (Archipelia > Servers).", a refused or failed server line as its
@@ -626,6 +628,20 @@ line, small; with `panel.log` the newest stay in view. The panel never scrolls t
 
 `ApView::lobby_room` (`RoomView`) carries our slots, our admission, ready, the lobby's phase and the others' counts from
 `lobby.state`.
+
+**Option help (I-65).** The options are not dropdowns, so a value row under the cursor is explained: its description, then
+every value with the current one marked (`> `, green) and the mark moving as the value steps; the same look as the Randomizer
+page (`rando/rando_help.cpp`, `randomizer-page.md`). `ap_option_help.cpp` holds the words (the tab's own options have no
+apworld schema; the Patch row lists the files found), `ap_option_help_out.cpp` lays them out: `help_panel_lines` for the right
+panel (Heading, Text, one `Item` per value, tone Good for the current one), `help_rows` for the left column (a `Row::Info`
+with `on` set is drawn green). Where it shows: Options (DeathLink, Reconnect when the game starts) in the right panel, with
+the Randomizer's preset and settings string facts kept under a "Randomizer" heading (the cursor never rests on the read-only
+list, so replacing them would hide them for good); Join (Lobby on, Detection, Seat) in the left column, where it takes the
+place of "Lobby details" while the cursor is on such a row (the left column scrolls to the cursor, so a block under the
+details would be out of view; the lobby list stays at the right, the details come back on any other row); server Connect
+(Patch) in the right panel in place of the server facts. Not covered: Playing's Pause and DeathLink (the panel is the live
+hints and console) and the Connection choices (they already explain themselves at the right). Each help ends with the keys:
+Confirm, Left or Right on a switch; on Join, Confirm forward, Left back, Right opens the lobby list.
 
 ### 5.5 Proof before the owner sees it
 

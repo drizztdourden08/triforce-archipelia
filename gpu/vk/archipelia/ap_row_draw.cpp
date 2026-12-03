@@ -19,7 +19,7 @@ void draw_row(ui::Ctx& c, const Row& r, ImVec2 a, ImVec2 b, bool sel) {
     std::string t;
     if (r.kind == Row::Info) {   // (wrapped, never cut: row_height gave it the lines' height)
         const float w = b.x - a.x - 2 * pad, h = ui::para(c, c.f.body, px, ImVec2(0, 0), ui::kSoft, r.label.c_str(), w, false);
-        ui::para(c, c.f.body, px, ImVec2(a.x + pad, mid - h * 0.5f), ui::kSoft, r.label.c_str(), w);
+        ui::para(c, c.f.body, px, ImVec2(a.x + pad, mid - h * 0.5f), r.on ? ui::rgba(130, 215, 120) : ui::kSoft, r.label.c_str(), w);   // (on: the current value in an option's help)
         return;
     }
     if (r.kind == Row::Heading) {   // (a gold caption as the Randomizer's section header)
