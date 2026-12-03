@@ -2,7 +2,7 @@
 
 Compiled and run here: tests/archipelia/host_logic_test.c with the fake game (tests/archipelia/fake_gamedata.c): the seed
 state for Seed flag -1/0/1, locations on two reads, the goal, the Deliverer (ask, Got, pause, retry), DeathLink out and in,
-`N keep` order, the room file round trip, crash counting and the mod switch on a fake file system.
+`N keep` order, the room file round trip, crash counting and the mod switch on a fake file system; tests/archipelia/bind_test.c: a save file's binding to a room.
 
     python -I -B tests/test_archipelia_host.py [--cc gcc]
 """
@@ -15,7 +15,7 @@ import tempfile
 RUN_ALL_ARGS = ["--cc", "gcc", "--cxx", "g++"]
 
 ROOT = Path(__file__).resolve().parents[1]
-LOGIC = ["ap_out.c", "ap_names.c", "ap_roomfile.c", "ap_watch.c", "ap_deliver.c", "ap_deathlink.c", "ap_session.c", "ap_modswitch.c"]
+LOGIC = ["ap_out.c", "ap_names.c", "ap_roomfile.c", "ap_watch.c", "ap_deliver.c", "ap_deathlink.c", "ap_session.c", "ap_modswitch.c", "ap_bindgate.c"]
 
 
 def check(cond, what):
@@ -46,6 +46,10 @@ def main():
              str(ROOT / "tests" / "archipelia" / "host_logic_test.c"), str(ROOT / "tests" / "archipelia" / "fake_gamedata.c")]
             + [str(ROOT / "host" / "archipelia" / n) for n in LOGIC] + ["-o", str(exe)])
         run([str(exe)], says="host logic ok", cwd=tmp, env=dict(os.environ, AP_TEST_DIR=tmp))
+        bind = Path(tmp) / "bind.exe"   # (a save file's binding to a room: ap_bind.h, ap_bindgate.c)
+        run([a.cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-I" + str(ROOT / "host" / "archipelia"),
+             str(ROOT / "tests" / "archipelia" / "bind_test.c"), str(ROOT / "host" / "archipelia" / "ap_bindgate.c"), "-o", str(bind)])
+        run([str(bind)], says="bind ok", cwd=tmp)
     print("PASS")
 
 

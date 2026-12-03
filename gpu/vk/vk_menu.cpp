@@ -55,6 +55,7 @@
 #include "archipelia/ap_text.h"   // Archipelia: the keyboard's text field
 #include "archipelia/ap_channel.h"   // Archipelia: HOS_OPT_AP_UP's bytes
 #include "archipelia/ap_open.h"      // Archipelia: HOS_OPT_AP_OPEN, the test hook
+#include "archipelia/ap_saves.h"     // Archipelia: the save list's side of a room
 #include "archipelia/rando/rando_global.h"   // Archipelia: the Randomizer tab's service and opening
 #include "archipelia/rando/rando_page.h"     // Archipelia: the Randomizer tab's page
 #include "vk_draw.h"   // (pipeline_cache_save: Restart now keeps what was built)
@@ -7087,6 +7088,7 @@ void files_open(bool at_title) {
     page = kFilesPage, files_at_title = at_title, files_wait = -1, files_failed = false;
     files_choice = std::max(0, save_files.current());
     files_pictures_load();
+    ap::saves_update(save_files, mods::mods_folder(), true);   // Archipelia: the files' rooms read again
 }
 /// (Triforce) The file select (kFilesPage): a card for each file the host named, its save's picture, when it was saved,
 /// where, the hearts and the stones and medallions held, its name on the tag; the one this run plays is marked
@@ -7169,7 +7171,9 @@ void draw_files(ui::Ctx& c) {
     const int n = save_files.shown(), cur = save_files.current();
     files_choice = std::clamp(files_choice, 0, std::max(0, n - 1));
     const bool here = files_choice == cur, waiting = files_wait >= 0;
-    title_banner(c, "Save Select", nullptr);
+    ap::saves_update(save_files, mods::mods_folder(), false);   // Archipelia: the room joined, its game, seed and slot
+    const std::string ap_header = ap::saves_header();           // Archipelia
+    title_banner(c, "Save Select", ap_header.empty() ? nullptr : ap_header.c_str());   // Archipelia: the room's line
     const char* act = here ? "Play" : "Switch file";
     const ui::Prompt prompts[] = {{ui::kUpDown, "Move"}, {ui::kConfirm, act}, {ui::kBack, "Back"}};
     const float tx = ui::lu(c, 1.5f);   // (a texel of the cards' textures, in pixels)
@@ -7245,6 +7249,14 @@ void draw_files(ui::Ctx& c) {
             files_heart(c, P(x, 0).x, P(0, y).y, 41 * tx);
         }
         files_plate(c, items, P(plate_x, 141), tx);
+        if (const std::string ap_tag = ap::save_tag(i); !ap_tag.empty()) {   // Archipelia: which seed the file belongs to, on its picture
+            const ImVec2 ba = P(16, 215), bb = P(440, 261);
+            c.d->AddRectFilled(ba, bb, ui::rgba(10, 8, 5, 210));
+            c.d->PushClipRect(ba, bb, true);
+            ui::text_mid_centre(c, c.f.body, ui::lu(c, 34), (ba.x + bb.x) * 0.5f, (ba.y + bb.y) * 0.5f, ap::save_blocked(i) ? ui::kGoldHi : ui::kInkBright, ap_tag.c_str());
+            c.d->PopClipRect();
+        }
+        if (ap::save_blocked(i)) c.d->AddRectFilled(a, b, ui::rgba(0, 0, 0, 120));   // Archipelia: a file the room may not use, dimmed
         // (the game's cursor round the card: its white line on the card's edge, its glow outside. ((Triforce, 11-26) As the
         // game's settings move theirs: the card let go fades its cursor out while the new one fades its in (focus_anim.h,
         // PaCommonBtnThin_00's UnSelect and Select); none slides. Settled at once as the page opens, which fades in whole)
@@ -7261,13 +7273,15 @@ void draw_files(ui::Ctx& c) {
     // (what choosing the chosen card does, under the cards, in the middle; the host's word on a choice in its place)
     if (n > 0) {
         const bool saved = save_files.saved(files_choice);
-        const char* line = waiting ? "Starting the game on this file..." :
+        const std::string ap_why = waiting ? std::string() : ap::save_why(files_choice);   // Archipelia: why the room refuses it
+        const char* line = !ap_why.empty() ? ap_why.c_str() :   // Archipelia
+                           waiting ? "Starting the game on this file..." :
                            files_failed ? "The choice could not be kept: nothing changed." :
                            here ? "The file the game is playing now. Its saves and autosaves are its own." :
                            saved ? "Another file, with its own saves and autosaves. The game starts again to play it: what is not saved in the "
                                    "file you are playing now is lost." :
                                    "An empty file: a new game of its own. The game starts again to play it.";
-        const ImU32 col = waiting || files_failed ? ui::kGoldHi : ui::kSoft;
+        const ImU32 col = waiting || files_failed || !ap_why.empty() ? ui::kGoldHi : ui::kSoft;   // (Archipelia: its reason too)
         const float px = ui::lu(c, 48), wrap = kFileCardW * tx, mid = ui::at(c, 0, 0).x;
         float y = bottom + ui::lu(c, 110);
         for (const char *t = line, *end = line + strlen(line); t < end;) {   // (each line in the middle, as the game sets a caption's)
@@ -10711,6 +10725,7 @@ void menu_tick() {
         };
         if (files_wait >= 0) {}   // (asked of the host: its word comes at the next tick or two, menu_tick's top)
         else if (press[5] || !n) leave(false);
+        else if (press[7] && ap::save_blocked(files_choice)) mods_sound(HOS_MENU_SOUND_CANCEL), tick_sound_done = true, changed = true;   // Archipelia: not this room's file
         else if (press[7]) {
             files_failed = false;
             if (save_files.choose(files_choice)) leave(true);   // (the file this run plays: on with it)

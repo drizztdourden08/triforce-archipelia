@@ -27,7 +27,9 @@ host/archipelia/
   ap_deliver.h/.c       P1  the Deliverer (records, retry, set-aside, quiet group, stuck nudge, Busy cut-off)
   ap_deathlink.h/.c     P1  Life to 0 out (Y), kill in (K -> k)
   ap_roomfile.h/.c      P1  the per-save state file
-  ap_modswitch.h/.c     P1  apply <game>/archipelia/next-mod.txt before mods are indexed
+  ap_modswitch.h/.c     P1  apply <game>/archipelia/next-mod.txt before mods are indexed; the seed mod that is on
+  ap_bind.h             I-66 a save file's binding to a room, and the rule of which files a room may use (C and C++)
+  ap_bindgate.h/.c      I-66 the gate of this run's save file: binds it on first use, refuses a foreign one
 gpu/vk/archipelia/
   ap_channel.h/.cpp     P3  byte queues both ways, line assembly (thread-safe)
   ap_page.h             P3  the menu hand-off (section 2d)
@@ -37,6 +39,8 @@ gpu/vk/archipelia/
   ap_screen_seed.cpp    P3  wizard: patch pick (Server mode), build progress, restart prompt
   ap_screen_play.cpp    P3  playing: status, console, hints (read only), pause/skip/link buttons
   ap_notice.cpp         P3  received/sent toast, drawn beside the achievement notice
+  ap_badge.h/.cpp       I-66 "Connected: <room> as <slot>" at the title and its save list
+  ap_saves.h/.cpp       I-66 the save list's side of a room: each file's seed, files refused, the room's header
   ap_text.h/.cpp        P3  page strings (English; keys for vk_menu_i18n later)
   ap_service.h          P2  the service API the menu uses (section 2c)
   ap_service.cpp        P2  the service thread: owns everything below, publishes ApView
@@ -180,8 +184,32 @@ CUT_OFF 120, CONFIRM 10, CRASHES 2):
 - **Goal**: `OOTRR.Goal.<seed_key>` true goes up as `W` until the roomfile's `goal_due` is cleared by `A 0` (see 2b).
 - **DeathLink out**: Life (Int) falling from >0 to 0 sends `Y` once per death. **In**: `K` sets Life to 0 through
   `set_int` when no event plays and not loading; after 30 s without a chance, dropped; answers `k 1|0|2` (2: already 0).
-- **Seed state**: `get_bool(Seed)` -1 `nomod`, 0 `unlinked`, 1 `linked`; sent as `H` on every change. `N keep` sets Got
-  on every known record, then Seed true; `N fresh` sets Seed true.
+- **Seed state**: `get_bool(Seed)` -1 `nomod`, 0 `unlinked`, 1 `linked`, and 2 `foreign` when the save file is not
+  the room's (see "Save files and rooms" below); sent as `H` on every change, a `foreign` one with an `I` line that says
+  why. `N keep` sets Got on every known record, then Seed true; `N fresh` sets Seed true. `N` is refused on a `foreign`
+  file. Watch, deliver and DeathLink run on `linked` alone.
+
+### Save files and rooms (I-66)
+
+A save file is one of the title's files (`host/save_files.h`: a folder, `user`, `user-2`, `user-3`, with every save and
+autosave of one playthrough). The game reads one file's saves at its start, so a file is chosen at the title and another
+is another start. As SoH binds a save to a room (its `ApSave.cpp`), a save file is bound to one seed:
+
+- **Where**: `<file folder>/archipelia-bound.txt` (`ap_bind.h`), beside the game's saves, never in them. Text:
+  `seed=<seed key>`, `slot=`, `game=`, `room=` (the lobby's name, else the server). A seed that is no seed key is no binding.
+- **When**: on the first use with a seed: a save loaded while a room is joined (the session's seed) or while a seed mod
+  is on with no room (`ap_link.c`, the mod's seed, four times a second until bound). `S` carries the labels.
+- **The rule** (`ap_bind_verdict`, one function for the host and the save list): with no room and no seed mod every file
+  is free. Otherwise a file with no save is free (bound, or bound again, on first use); a file bound to the seed is the
+  room's; a file bound to another seed is refused; an unbound file with saves (vanilla, or another randomizer) is refused,
+  unless its loaded save already carries this seed's own `OOTRR.Seed.<key>` flag, which only a link to this seed sets:
+  it was played with this seed before bindings existed, and is bound then.
+- **Refused** means: the host reports `H foreign` and never watches, links, delivers to or kills the save, so not one of
+  its flags is sent as a check (before, `N keep` could link any save and its old flags all went out). The client also
+  drops a `C` that comes while the state is not `linked`. The save list dims the file, says why on its card and under
+  the cards, and refuses to choose it; its header names the room's game, seed and slot.
+- The file's saves are what `hos_save_files_has_save` sees at the start; a file bound in this run counts as having saves
+  from then on, so it is never bound again to another seed in the same run.
 
 Room file (`ap_roomfile`): `<save dir>/archipelia-<seed_key>.txt` from `hos_save_files_dir(&first)`; when that returns
 NULL, `hos_game_path_a("archipelia/rooms/<seed_key>.txt")`. Text, one key per line, written to `.tmp` then renamed:
@@ -229,7 +257,7 @@ Lines, renderer to host (down). Lists inside a field are comma separated.
 
 | Kind | Fields | Meaning |
 |---|---|---|
-| `S` | seed_key, version | start a session for this seed (host loads its room file, answers `H`) |
+| `S` | seed_key, version[, slot, game, room] | start a session for this seed (host loads its room file, answers `H`); the labels, sent when the slot is known, are kept with the save file's binding |
 | `L` | location_id, flags, object_keys | one watched location (empty list fields allowed) |
 | `E` | - | end of the watch list; watching starts |
 | `D` | record_key, quiet 0/1 | a record to deliver, in received order |
@@ -245,7 +273,7 @@ Host to renderer (up):
 
 | Kind | Fields | Meaning |
 |---|---|---|
-| `H` | version, state | state: `title` (no game data), `nomod`, `unlinked`, `linked` |
+| `H` | version, state | state: `title` (no game data), `nomod`, `unlinked`, `linked`, `foreign` (the save file is not the room's) |
 | `C` | location_id | location found |
 | `W` | - | goal reached |
 | `T` | record_key | record got |

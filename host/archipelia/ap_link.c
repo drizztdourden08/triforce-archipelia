@@ -3,6 +3,7 @@
 #include <stdatomic.h>
 #include "ap_link.h"
 #include "ap_gamedata.h"
+#include "ap_names.h"
 #include "ap_osfs.h"
 #include "ap_session.h"
 #include "oot_gamedata.h"
@@ -17,6 +18,8 @@ int rx_option(int id, int otherwise);
 void rx_option_set(int id, int value);
 
 static ApSession session;
+static ApBindGate bind_gate;   /* (this run's save file: ap_bindgate.h) */
+static char mod_seed[13];      /* the seed of the `~Archipelia` mod that is on, "" none */
 static int session_ready, was_active;
 static char line[AP_WIRE_LINE_MAX];
 static size_t line_len;
@@ -39,6 +42,25 @@ static void take_byte(const ApGameData *gd, int byte, int64_t now) {
     line_over = 0;
 }
 
+/* No room joined, a seed's mod on: the save file played with it is bound to that seed (four times a second until it is),
+   so a room of another seed never sends its checks. The verdict is logged when it changes */
+static void bind_offline(Ctx *c, int64_t now_ns) {
+    static int64_t next_ns;
+    static int logged = AP_BIND_FREE;
+    if (!mod_seed[0] || !bind_gate.on || bind_gate.verdict == AP_BIND_OURS || now_ns < next_ns) return;
+    next_ns = now_ns + AP_STATE_EVERY_NS;
+    ApGameData gd;
+    ap_gamedata_oot(c, &gd);
+    if (!gd.ready(gd.self)) return;
+    const int linked = gd.get_bool(gd.self, AP_HASH_SEED(mod_seed));
+    if (linked < 0) return;
+    ap_bindgate_check(&bind_gate, mod_seed, linked == 1, NULL);
+    if (bind_gate.verdict == logged) return;
+    logged = bind_gate.verdict;
+    if (logged == AP_BIND_OURS) hos_log("archipelia: this save file is bound to the seed %s", mod_seed);
+    else hos_log("archipelia: %s", bind_gate.why);
+}
+
 static void tick(Ctx *c, int64_t now_ns) {
     if (!rx_option(AP_OPT_ACTIVE, 0)) {   /* (the service wants no host side: one option call, nothing else) */
         if (was_active) {
@@ -46,9 +68,14 @@ static void tick(Ctx *c, int64_t now_ns) {
             ap_session_end(&session);
             line_len = line_over = 0;
         }
+        bind_offline(c, now_ns);
         return;
     }
-    if (!session_ready) ap_session_init(&session, ap_osfs_room_path, NULL), session_ready = 1;
+    if (!session_ready) {
+        ap_session_init(&session, ap_osfs_room_path, NULL);
+        ap_session_set_bind(&session, &bind_gate);
+        session_ready = 1;
+    }
     was_active = 1;
     ApGameData gd;
     ap_gamedata_oot(c, &gd);
@@ -76,10 +103,14 @@ void hos_archipelia_tick(Ctx *c, int64_t now_ns) {
 
 void hos_archipelia_start(const char *image_path) {
     (void)image_path;
+    ApBindIo io;
+    const int known = ap_osfs_bind_io(&io);
+    ap_bindgate_init(&bind_gate, known ? &io : NULL, known && ap_osfs_had_save());
     char game[1024], mods[1024];
     ApFs fs;
     if (!ap_osfs_game_dir(game, sizeof game) || !ap_osfs_mods_dir(mods, sizeof mods)) return;
     ap_osfs_real(&fs);
     const int renames = ap_modswitch_apply(&fs, game, mods);
     if (renames >= 0) hos_log("archipelia: mod switch done, %d folder(s) renamed", renames);
+    if (ap_modswitch_active(&fs, mods, mod_seed)) hos_log("archipelia: the seed %s's mod is on", mod_seed);
 }

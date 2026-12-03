@@ -1,0 +1,9 @@
+// Archipelia: the small plate at the title and on its save list while a room is joined: "Connected: <room> as <slot>"
+// (ap_notice.cpp shows it with the toasts, over the menu and the game)
+#pragma once
+#include "../vk_ui.h"
+
+namespace ap {
+bool badge_showing();          // a room is joined and no save is being played (the title, its save list)
+void badge_draw(ui::Ctx& c);   // at the bottom left
+}  // namespace ap

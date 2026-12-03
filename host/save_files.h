@@ -203,6 +203,7 @@ void hos_save_card_note(const char *map, int items, int life, int64_t now_ns);
 void hos_save_card_wrote(const char *guest_path);
 int hos_save_files_on(void);
 const char *hos_save_files_dir(int *first);
+int hos_save_files_has_save(const char *dir);   /* Archipelia */
 const char *hos_save_files_start(const char *game_dir, const char *base_user);
 void hos_save_files_frame(void);
 #endif

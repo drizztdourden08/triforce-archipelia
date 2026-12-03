@@ -30,6 +30,9 @@ public:
 
     // slot connected: S out, then wait for H. `missing` are the locations the server still lacks.
     void begin(const SlotData& sd, const std::set<int64_t>& checked, const std::set<int64_t>& missing);
+    // what S carries after the seed when slot is not empty: the slot, the game, the room (the host keeps them with the save
+    // file's binding). Set before begin
+    void set_label(const std::string& slot, const std::string& game, const std::string& room);
     void end();                                                        // X out, forget the session
     void on_items(const std::vector<ReceivedItem>& items, int first_index);   // items_received (index 0 restarts the list)
     void on_checked(const std::vector<int64_t>& ids);                  // the server's checked list grew: A
@@ -62,6 +65,7 @@ private:
     std::set<std::string> sent_;           // record keys already sent as D
     std::set<int64_t> missing_;
     std::string state_;
+    std::string label_[3];
     int total_ = 0;
     size_t lost_seen_ = 0;
     bool started_ = false, active_ = false, goal_ = false;

@@ -285,6 +285,8 @@ const char *hos_save_files_dir(int *first) {
     *first = files.current == 0;
     return user_dir;
 }
+/* Archipelia (host/archipelia/ap_osfs.c): 1 when a game folder (a file's) holds a save, as the file select tells it */
+int hos_save_files_has_save(const char *dir) { return dir && dir[0] && folder_saved(dir) != 0; }
 static void name_files(void) {
     for (int i = 0; i < SAVE_FILES; i++) {
         char when[32], picture[FILES_PATH + 96], shown[SAVE_CARD_PLACE + 96], made[32] = "";

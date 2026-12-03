@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <chrono>
 #include <deque>
+#include "ap_badge.h"
 #include "ap_screens.h"
 
 namespace ap {
@@ -29,11 +30,12 @@ void poll() {
 
 bool notice_showing() {
     poll();
-    return !toasts.empty();
+    return !toasts.empty() || badge_showing();   // (and the room's plate at the title: ap_badge.h)
 }
 
 void notice_draw(ui::Ctx& c) {
     poll();
+    badge_draw(c);
     const float s = c.s, h = 46 * s, gap = 8 * s;
     float y = 20 * s;
     for (const Toast& t : toasts) {

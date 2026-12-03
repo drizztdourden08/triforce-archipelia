@@ -3,6 +3,7 @@
 #pragma once
 #include <stddef.h>
 #include <stdint.h>
+#include "ap_bindgate.h"
 #include "ap_deathlink.h"
 #include "ap_deliver.h"
 #include "ap_watch.h"
@@ -22,11 +23,14 @@ typedef struct ApSession {
     void *room_user;
     char path[1024];
     uint32_t h_seed;
-    int state;              /* the last H sent: -3 none yet, -2 title, -1 nomod, 0 unlinked, 1 linked */
+    int state;              /* the last H sent: -3 none yet, -2 title, -1 nomod, 0 unlinked, 1 linked, 2 foreign */
+    ApBindGate *bind;       /* this run's save file (ap_bindgate.h); NULL: no gate */
+    ApBinding label;        /* the room as S names it: slot, game, room (kept with the binding) */
     int64_t next_state_ns;
 } ApSession;
 
 void ap_session_init(ApSession *s, ApRoomPathFn room_path, void *room_user);
+void ap_session_set_bind(ApSession *s, ApBindGate *bind);            /* the save file's gate: a foreign save file is `foreign` */
 void ap_session_free(ApSession *s);
 void ap_session_end(ApSession *s);                                   /* `X`, or the service went away: room file saved */
 void ap_session_line(ApSession *s, const ApGameData *gd, char *line, int64_t now);   /* one whole down line, no '\n' */
