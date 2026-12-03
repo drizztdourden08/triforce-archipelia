@@ -2,6 +2,8 @@
 // box, the panel in a box at the right, the action line under them; all inside the Randomizer's bounds (ap_layout.h)
 #include "ap_content_draw.h"
 #include "ap_layout.h"
+#include "ap_list_draw.h"
+#include "ap_options_lines.h"
 #include "ap_panel_draw.h"
 #include "ap_stepper_draw.h"
 
@@ -9,14 +11,18 @@ namespace ap {
 namespace {
 void draw_frame(ui::Ctx& c, State& s, const Bounds& bd, float top, float bottom) {
     const float sc = c.s, gap = 8 * sc, pad = ui::lu(c, 40);
-    const float box_top = top + ui::lu(c, 90), act_top = bottom - ui::lu(c, 120), box_bot = act_top - gap;
+    const float box_top = top + ui::lu(c, 140), act_top = bottom - ui::lu(c, 120), box_bot = act_top - gap;   // (the title has room under it)
+    const bool options = s.info.step == 2 && !s.info.in_session;
     s.rects.assign(s.rows.size(), ImVec4(0, 0, 0, 0));
     stepper_draw(c, s, bd.side0, bd.side1, top);
     ui::text_mid(c, c.f.strong, 26 * sc, bd.cont0 + pad, top + ui::lu(c, 40), ui::kGoldHi, step_title(s.st.mode, s.info.step));
     ui::box(c, ImVec2(bd.cont0, box_top), ImVec2(bd.cont1, box_bot));
-    content_draw(c, s, bd.cont0 + pad, bd.cont1 - pad, box_top + pad * 0.6f, box_bot - pad * 0.6f);
-    panel_draw(c, s.panel, bd.panel0, box_top, bd.panel1, box_bot);
-    action_draw(c, s, bd.act0 + pad, bd.act1, act_top, bottom);
+    if (options) options_draw(c, s, bd.cont0 + pad, bd.cont1 - pad, box_top + pad * 0.6f, box_bot - pad * 0.6f);
+    else content_draw(c, s, bd.cont0 + pad, bd.cont1 - pad, box_top + pad * 0.6f, box_bot - pad * 0.6f);
+    if (s.list_on) list_draw(c, s, bd.panel0, box_top, bd.panel1, box_bot);
+    else panel_draw(c, s.panel, bd.panel0, box_top, bd.panel1, box_bot);
+    const float edge = ui::lu(c, 50);   // (the status starts as far in from the container's left edge as the buttons end from the panel's right)
+    action_draw(c, s, bd.cont0 + edge, bd.panel1 - edge, act_top, bottom);
     if (s.edit.on) draw_edit(c, s.edit, s.kbd);
 }
 }

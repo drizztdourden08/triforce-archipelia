@@ -1,4 +1,4 @@
-// Archipelia: the Join lobby step's panel: the lobby under the cursor, else the one picked, else the check; or why the list is empty
+// Archipelia: the Join lobby step's "Lobby details" rows (the lobby picked, or the Manual check) and the panel's lines when there is no list
 #include "ap_join_draft.h"
 #include "ap_lobby_ids.h"
 #include "ap_screens.h"
@@ -11,33 +11,33 @@ const char* admission_text(const std::string& a) { return a == "open" ? "Open" :
 
 std::string seats_text(int free_seats, int total) { return std::to_string(free_seats) + " of " + std::to_string(total); }
 
-/// The lobby row the cursor is on, else the picked one, else the first listed; -1 when none is listed
-int shown_lobby(const State& s, const ApView& v) {
-    if (s.sel >= 0 && s.sel < (int)s.rows.size()) {
-        const int id = s.rows[(size_t)s.sel].id;
-        if (id >= JL_PICK && id < JL_PICK + kJoinPicks && (size_t)(id - JL_PICK) < v.lobbies.size()) return id - JL_PICK;
-    }
+/// The lobby picked in the list (Auto): its index in v.lobbies; -1 when none
+int picked_lobby(const ApView& v) {
     const JoinDraft& d = join_draft();
     for (size_t i = 0; i < v.lobbies.size(); i++)
         if (!d.pick.token.empty() && v.lobbies[i].token == d.pick.token) return (int)i;
-    return v.lobbies.empty() ? -1 : 0;   // (a settings row under the cursor: the first listed lobby)
+    return -1;
 }
 
-void check_lines(State& s, const LobbyCheckView& c) {
-    if (c.state == LobbyCheckView::State::Checking) pan(s, PanelLine::Fact, "Check", "checking...", Tone::Wait);
-    else if (c.state == LobbyCheckView::State::Failed) pan(s, PanelLine::Text, c.error, "", Tone::Bad);
+/// The check's state as a row: checking, or why it failed (Auto: the lobby picked is checked too)
+void check_rows(State& s, const LobbyCheckView& c) {
+    if (c.state == LobbyCheckView::State::Checking) add(s, Row::Fact, "Check", "checking...", 0);
+    else if (c.state == LobbyCheckView::State::Failed) add(s, Row::Info, c.error, "", 0);
 }
 
-void lobby_facts(State& s, const std::string& server, const std::string& ap_version, int free_seats, int total,
-                 const std::string& admission) {
-    if (!server.empty()) pan(s, PanelLine::Fact, "Server", server);
-    if (!ap_version.empty()) pan(s, PanelLine::Fact, "Archipelago", ap_version);
-    pan(s, PanelLine::Fact, "Seats free", seats_text(free_seats, total));
-    pan(s, PanelLine::Fact, "Joining", admission_text(admission));
+void fact(State& s, const std::string& label, const std::string& value) { add(s, Row::Fact, label, value, 0); }
+
+void lobby_facts(State& s, const std::string& name, const std::string& server, const std::string& ap_version, int free_seats,
+                 int total, const std::string& admission) {
+    if (!name.empty()) fact(s, "Lobby", name);
+    if (!server.empty()) fact(s, "Server", server);
+    if (!ap_version.empty()) fact(s, "Archipelago", ap_version);
+    fact(s, "Seats free", seats_text(free_seats, total));
+    fact(s, "Joining", admission_text(admission));
+}
 }
 
-/// Why no lobby is listed: each browsed server's state, then one paragraph per source
-void empty_lines(State& s, const ApView& v) {
+void join_empty_panel(State& s, const ApView& v) {
     pan(s, PanelLine::Heading, "No lobby found");
     bool waiting = false;
     for (const ServerLine& l : v.servers) {
@@ -57,29 +57,27 @@ void empty_lines(State& s, const ApView& v) {
         pan(s, PanelLine::Text, "Windows may ask to let the game use the network: allow it. Or use Manual.");
     }
 }
+void join_check_panel(State& s, const ApView&) {
+    s.panel.title = "Lobby";
+    pan(s, PanelLine::Text, "Detection is Manual: the lobby is looked up from its address and code. Its details are at the left.");
 }
 
-void join_panel(State& s, const ApView& v) {
-    s.panel = Panel();
-    if (!v.error.empty()) pan(s, PanelLine::Text, v.error, "", Tone::Bad);
-    const bool aut = detect_auto(s.st);
-    const int i = aut ? shown_lobby(s, v) : -1;
+void join_details(State& s, const ApView& v) {
+    add(s, Row::Heading, "Lobby details", "", 0);
     const LobbyCheckView& c = v.check;
-    if (i >= 0) {
-        const LobbyRow& l = v.lobbies[(size_t)i];
-        s.panel.title = l.name;
-        lobby_facts(s, l.server_name.empty() ? l.server : l.server_name, l.engine_ap, l.seats_free, l.seats_total, l.admission);
-        if (!join_draft().pick.token.empty() && join_draft().pick.token == l.token) check_lines(s, c);
-    } else if (aut && v.lobbies.empty()) {
-        empty_lines(s, v);
-        return;
+    if (detect_auto(s.st)) {
+        const int i = picked_lobby(v);
+        if (i < 0) add(s, Row::Info, "No lobby selected. Pick one in the list at the right.", "", 0);
+        else {
+            const LobbyRow& l = v.lobbies[(size_t)i];
+            lobby_facts(s, l.name, l.server_name.empty() ? l.server : l.server_name, l.engine_ap, l.seats_free, l.seats_total, l.admission);
+            check_rows(s, c);
+        }
     } else if (c.state == LobbyCheckView::State::Ok) {
-        s.panel.title = c.name.empty() ? "Lobby" : c.name;
-        lobby_facts(s, "", c.engine_ap, c.seats_free, c.seats_total, c.admission);
-    } else if (c.state != LobbyCheckView::State::Idle) {
-        s.panel.title = "Lobby";
-        check_lines(s, c);
-    }
-    if (v.saved_seat) pan(s, PanelLine::Fact, "Saved seat", "yes");
+        lobby_facts(s, c.name, "", c.engine_ap, c.seats_free, c.seats_total, c.admission);
+    } else if (c.state == LobbyCheckView::State::Idle) {
+        add(s, Row::Info, "Enter the lobby code to see the lobby's details.", "", 0);
+    } else check_rows(s, c);
+    if (v.saved_seat) add(s, Row::Fact, "Saved seat", "yes", 0);
 }
 }
