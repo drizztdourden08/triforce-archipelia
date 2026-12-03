@@ -48,7 +48,7 @@ void grey_end(const GreyScope& s) {
     for (int i = s.cmd; i < d->CmdBuffer.Size; i++) {   // (an empty command is left as it is: it takes its state from the next draw)
         ImDrawCmd& cmd = d->CmdBuffer[i];
         if (!cmd.ElemCount || !cmd.TexRef._TexData) continue;
-        if (ImTextureData* g = grey_of(cmd.TexRef._TexData)) cmd.TexRef = ImTextureRef(g);
+        if (ImTextureData* g = grey_of(cmd.TexRef._TexData)) cmd.TexRef = g->GetTexRef();   // (as a texture: ImTextureRef(void*) would take the pointer for a backend id)
     }
     d->PopClipRect();
 }
