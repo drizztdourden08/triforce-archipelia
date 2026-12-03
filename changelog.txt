@@ -1,4 +1,45 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.2.0
+Date: 03. 12. 2026
+  Features:
+    - Archipelia: Paragraph gaps, status callout, titled choice sections, full-width scrollable options panel with tips (I-69).
+    - Archipelia: Reconnect on by default, Rejoin whenever a seat is saved, save cards always show room/game/seed (I-68).
+    - Archipelia: Spacing constants, click-to-select side menus, no stray plate, Rejoin radio, Options step, spinner and sub-steps (I-67).
+    - Archipelia: Option help on the tab's value rows; Join: Right enters the lobby list from every row (I-64, I-65).
+    - Archipelia: A save file is bound to one room's seed; foreign files are refused (I-66).
+    - Archipelia: The tab's review: lobby list at the right with a Refresh icon, details at the left, trigger Back and Next, read-only settings, Ready text (I-64).
+    - Rando: Right help panel with each option's meaning and choices, the current one marked (I-65).
+    - Archipelia: Own WebSocket client with Schannel TLS and permessage-deflate (I-61).
+    - Archipelia: The page's frame and drawing: shared bounds, full-width backdrop, content box, panel, action line, Choice and Heading rows (I-61).
+    - Archipelia: Join, lobby, seed, play and connect screens fill the panel; lobby_room from lobby.state (I-61).
+    - Archipelia: Steps start at Connection; Connection and Options screens, navigation and action line per tab-design 5 (I-61).
+    - Archipelia: Page frame with stepper, action line, Back and Connect step (I-61 C).
+    - Archipelia: Service and lobby port for the redesigned tab (I-61 A).
+    - Archipelia: Lobby screens: Join lobby step, Auto list, Manual fields, lobby session (I-61 D).
+    - Archipelia: Lobby sources plan and list rows, pure code with tests (I-61).
+    - Archipelia: Game finds the pinned OOTRR beside itself; launcher installs it with the game (I-59).
+    - Archipelia: Archipelago version is a minimum, builds for 0.6.7 and 0.6.8, client declares the lobby's version (I-57).
+  Changes:
+    - Archipelia: Split lobby_port.cpp by concern, behaviour unchanged.
+  Bugfixes:
+    - Archipelia: A disabled choice stays readable with a Not available tag, a value plate grows for a long value, the save tag in bright ink (I-69).
+    - Archipelia: A failed note shows once, as the content's status callout (I-69).
+    - Archipelia: Save tag inside the card, spinner while looking, Auto reconnect label, wider option labels, disabled Rejoin (I-67/I-68 proof).
+    - Archipelia: Ap_badge.h names the Triforce UI namespace (build 24 compile error, I-66).
+    - Join the Archipelia service threads at the exit (libc++abi: terminating at every close).
+    - Archipelia: A restart always rejoins; Reconnect when the game starts; offline checks sent; never silent when not connected (I-61).
+    - Archipelia: A closed room leaves the panel, the cursor goes to the top when an attempt ends on its step (I-61).
+    - Archipelia: Cancel answers at once while connecting to a silent server, which now fails after 10 s an attempt (I-61).
+    - Archipelia: Server mode gets a Ready step (connected, building, restart) before Playing; the build log has a heading (I-61).
+    - Archipelia: Server mode follows the lobby flow, bare address falls back to ws, seat keeps the lobby name, long Item values stack, Connection cursor stays (I-61).
+    - Archipelia: Cancel tests the mode itself (no lobby flag in action_act) (I-61).
+    - Archipelia: I-61 tab logic faults: token seat rejoin, settings written back, dead server shows Failed, scan ends, join panel, Back closes the menu [skip release].
+    - Archipelia: Wrapped Info/Log/Item/Fact text, label fitted before value plate, picked Button marked (I-61).
+    - Archipelia: Ap_layout.h names the Triforce UI namespace, as ap_page.h does (I-61).
+    - Archipelia: A lobby step's rows come from lobby_rows alone, so the stage sentence is not drawn twice (I-61).
+    - Archipelia: A button row with a value draws its label at the left, so a lobby's name no longer runs into its details (I-61).
+    - Archipelia: The lobby port class header includes lobby_sources.h for Where and Detect (I-61).
+---------------------------------------------------------------------------------------------------
 Version: 0.1.4
 Date: 02. 12. 2026
   Bugfixes:
