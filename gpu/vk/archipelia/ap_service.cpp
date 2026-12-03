@@ -18,8 +18,15 @@ std::mutex g_mu;                                  // guards g_queue, g_view, g_s
 std::deque<std::function<void(Core&)>> g_queue;
 ApView g_view;
 ApSettings g_settings;
-std::thread g_thread;
-std::atomic<bool> g_run{false};
+// (a std::thread still joinable when its static is destroyed ends the process in std::terminate: this one is joined first)
+struct Worker {
+    std::thread th;
+    std::atomic<bool> run{false};
+    ~Worker() { run = false; if (th.joinable()) th.join(); }
+};
+Worker g_worker;
+std::atomic<bool>& g_run = g_worker.run;
+std::thread& g_thread = g_worker.th;
 std::atomic<bool> g_started{false};
 
 void post(std::function<void(Core&)> fn) {

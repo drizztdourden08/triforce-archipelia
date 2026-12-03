@@ -53,7 +53,7 @@ struct ApView {
 };
 bool available(const std::string& game_folder);   // false without websockets or when no pinned OOTRR is found (ap_ootrr.h: env ARCHIPELIA_OOTRR_EXE, else <game>/randomizer/ootrr)
 void start(const std::string& game_folder, const std::string& mods_folder);   // once, from ap_page_boot (a reconnect is pending) or ap_page_open
-void stop();                                   // DLL unload
+void stop();                                   // the exit: vk_replay.cpp option_set(HOS_OPT_EXITING)
 ApView view();                                 // copy under the service mutex
 std::vector<std::string> take_notices();
 ApSettings settings(); void set_settings(const ApSettings& s);   // saved to settings.ini
