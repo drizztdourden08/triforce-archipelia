@@ -1,7 +1,7 @@
 #pragma once
 
 // Archipelia: ported from X:/archipelia-soh soh/soh/Network/Archipelia/Lobby/LobbyTransport.h (our own code), rebuilt on
-// net/ws_conn.h (WinHTTP, Schannel) instead of websocketpp + asio + OpenSSL.
+// net/ws_conn.h (Winsock, Schannel, permessage-deflate) instead of websocketpp + asio + OpenSSL.
 //
 // TLS rules of the protocol: a bare address tries wss:// first and falls back to ws:// only when the TLS connection
 // could not be made. A certificate that is not acceptable ends the attempt, with no fallback. Acceptable means:

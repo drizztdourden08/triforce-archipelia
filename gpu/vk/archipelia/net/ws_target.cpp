@@ -1,24 +1,13 @@
 // Archipelia: see ws_target.h.
-#ifdef _WIN32
 #include "ws_target.h"
 #include <cctype>
 #include <stdexcept>
 
-namespace ap { namespace net {
-namespace {
-std::wstring widen(const std::string& s) {
-    if (s.empty()) return L"";
-    int n = MultiByteToWideChar(CP_UTF8, 0, s.data(), (int)s.size(), nullptr, 0);
-    std::wstring w(n, L'\0');
-    MultiByteToWideChar(CP_UTF8, 0, s.data(), (int)s.size(), &w[0], n);
-    return w;
-}
-}  // namespace
+namespace ap {
+namespace net {
 
 WsTarget crack_ws_uri(const std::string& uri) {
-    WinHttpApi& a = api();
-    if (!a.ok) throw std::runtime_error("Windows' internet library (winhttp.dll) could not be loaded");
-    // WinHttpCrackUrl knows only http and https: ws and wss are cracked as those (same host, port and path)
+    const std::runtime_error bad("bad address: " + uri);
     WsTarget t;
     std::string u = uri;
     size_t p = u.find("://");
@@ -28,20 +17,44 @@ WsTarget crack_ws_uri(const std::string& uri) {
     if (scheme == "ws" || scheme == "http") t.secure = false;
     else if (scheme == "wss" || scheme == "https") t.secure = true;
     else throw std::runtime_error("unsupported address " + uri + " (use ws:// or wss://)");
-    std::wstring w = widen((t.secure ? "https" : "http") + u.substr(p));
-    URL_COMPONENTS c = {};
-    c.dwStructSize = sizeof c;
-    c.dwSchemeLength = c.dwHostNameLength = c.dwUrlPathLength = c.dwExtraInfoLength = (DWORD)-1;
-    if (!a.crack(w.c_str(), (DWORD)w.size(), 0, &c) || !c.lpszHostName || !c.dwHostNameLength)
-        throw std::runtime_error("bad address: " + uri + " (error " + std::to_string((unsigned long)GetLastError()) + ")");
-    t.host.assign(c.lpszHostName, c.dwHostNameLength);
-    t.path.assign(c.lpszUrlPath ? std::wstring(c.lpszUrlPath, c.dwUrlPathLength) : L"/");
-    if (c.lpszExtraInfo) t.path.append(c.lpszExtraInfo, c.dwExtraInfoLength);
-    if (t.path.empty()) t.path = L"/";
-    t.port = c.nPort ? c.nPort : (t.secure ? 443 : 80);
-    t.where = (t.secure ? "wss://" : "ws://") + u.substr(p + 3);
+    const std::string rest = u.substr(p + 3);
+    const size_t cut = rest.find_first_of("/?#");
+    std::string auth = rest.substr(0, cut);
+    t.path = cut == std::string::npos ? "/" : rest.substr(cut);
+    const size_t hash = t.path.find('#');   // (a fragment is never sent)
+    if (hash != std::string::npos) t.path.erase(hash);
+    if (t.path.empty() || t.path[0] != '/') t.path = "/" + t.path;
+    const size_t at = auth.rfind('@');      // (user information is not used)
+    if (at != std::string::npos) auth.erase(0, at + 1);
+    std::string port;
+    if (!auth.empty() && auth[0] == '[') {   // [IPv6]:port
+        const size_t close = auth.find(']');
+        if (close == std::string::npos) throw bad;
+        t.host = auth.substr(1, close - 1);
+        const std::string after = auth.substr(close + 1);
+        if (!after.empty() && after[0] != ':') throw bad;
+        if (!after.empty()) port = after.substr(1);
+    } else {
+        const size_t colon = auth.find(':');
+        t.host = auth.substr(0, colon);
+        if (colon != std::string::npos) port = auth.substr(colon + 1);
+    }
+    if (t.host.empty()) throw bad;
+    const unsigned scheme_port = t.secure ? 443 : 80;
+    unsigned number = scheme_port;
+    if (!port.empty()) {
+        if (port.size() > 5) throw bad;
+        for (char ch : port)
+            if (!isdigit((unsigned char)ch)) throw bad;
+        number = (unsigned)std::stoul(port);
+        if (number == 0 || number > 65535) throw bad;
+    }
+    t.port = (unsigned short)number;
+    const std::string shown = t.host.find(':') != std::string::npos ? "[" + t.host + "]" : t.host;
+    t.host_header = number == scheme_port ? shown : shown + ":" + std::to_string(number);
+    t.where = (t.secure ? "wss://" : "ws://") + rest;
     return t;
 }
 
-}}  // namespace ap::net
-#endif
+}  // namespace net
+}  // namespace ap

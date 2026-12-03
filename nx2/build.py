@@ -448,7 +448,7 @@ def HOT_ORDER():
     return linker("/order:@" + p.replace("\\", "/"), "/ignore:4037")
 
 
-AP_LIBS = [] if LINUX else ["-lbcrypt", "-lcrypt32", "-lws2_32"]   # Archipelia: SHA-256, certificate pin, sockets
+AP_LIBS = [] if LINUX else ["-lbcrypt", "-lcrypt32", "-lws2_32", "-lsecur32"]   # Archipelia: SHA-256, certificates, sockets, TLS
 HOST_LIBS = ["-lpthread", "-ldl", "-lm"] if LINUX else \
     ["-lwinhttp", "-luser32", "-lwinmm", "-ladvapi32", "-lole32", "-lshell32", "-lgdi32", "-ldbghelp",
      "-lsetupapi"]   # ((Triforce) the last: host/hos_sdl.c hos_sdl_pad_audio_endpoint, a DualSense's own sound card)
@@ -2238,13 +2238,21 @@ def main():
         # Archipelia: every file under gpu/vk/archipelia/ draws or may draw through vk_ui.h (the Randomizer page, the shared row),
         # so the whole folder sees ImGui rather than a list of names that misses a new file
         uses_imgui = lambda src: os.path.basename(src) in imgui_users or os.path.relpath(src, vk).split(os.sep)[0] == "archipelia"
-        # Archipelia: the client's own includes (apclientpp, nlohmann/json, its net/ folder); no JSON schema validator
+        # Archipelia: the client's own includes (apclientpp, nlohmann/json, miniz, its net/ folder); no JSON schema validator
         ap_root = os.path.normpath(os.path.join(kit.HERE, "..", "third_party"))
         ap_flags = ["-I" + os.path.join(ap_root, "apclientpp"), "-I" + os.path.join(ap_root, "nlohmann", "include"),
-                    "-I" + os.path.join(vk, "archipelia", "net"), "-DAP_NO_SCHEMA",
+                    "-I" + os.path.join(ap_root, "miniz"), "-I" + os.path.join(vk, "archipelia", "net"), "-DAP_NO_SCHEMA",
                     "-DAP_NO_DEFAULT_DATA_PACKAGE_STORE"]  # Archipelia: ap_datapackage.cpp is the store
         ap_deps = b"".join(open(os.path.join(ap_root, *f), "rb").read()
-                           for f in (("apclientpp", "apclient.hpp"), ("nlohmann", "include", "nlohmann", "json.hpp")))
+                           for f in (("apclientpp", "apclient.hpp"), ("nlohmann", "include", "nlohmann", "json.hpp"),
+                                     ("miniz", "miniz.h")))
+        # Archipelia: miniz (third_party/miniz, plain C), the WebSocket's permessage-deflate (net/ws_deflate.cpp): its stream
+        # API alone, the same MINIZ_NO_* that ws_deflate.cpp sets before its include
+        vk_jobs.append((cc, os.path.join(ap_root, "miniz", "miniz.c"), os.path.join(obj_dir, "vk_miniz.o"),
+                        target() + CPU + (["-fPIC"] if LINUX else []) +
+                        ["-O2", "-g0", "-DNDEBUG", "-Wno-everything", "-fvisibility=hidden", "-DMINIZ_NO_ZLIB_COMPATIBLE_NAMES",
+                         "-DMINIZ_NO_STDIO", "-DMINIZ_NO_TIME", "-DMINIZ_NO_ARCHIVE_APIS"],
+                        open(os.path.join(ap_root, "miniz", "miniz.h"), "rb").read()))
         for f in ("imgui.cpp", "imgui_draw.cpp", "imgui_tables.cpp", "imgui_widgets.cpp", "backends/imgui_impl_vulkan.cpp"):
             vk_jobs.append((cxx, os.path.join(imgui, *f.split("/")),
                             os.path.join(obj_dir, "vk_imgui_" + os.path.basename(f)[:-4] + ".o"), vflags + imgui_flags, imgui_deps))
