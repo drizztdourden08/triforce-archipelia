@@ -22,6 +22,7 @@ inline constexpr float kScrollW = 12, kScrollThumbMin = 60;   // a scroll bar's 
 inline constexpr float kScrollStick = 14, kScrollWheel = 110;   // layout units a right-stick tick and a wheel notch scroll
 inline constexpr float kScrollPage = 0.9f;                      // PgUp and PgDn: this share of the visible height
 inline constexpr float kRowPad = 50;       // a row's inner side padding (its label, its radio mark)
+inline constexpr float kLabelGap = 60;    // a row's label to its value plate (clear of the plate's soft rim, kRim, with air)
 inline constexpr float kMarkGap = 28;      // a radio mark to its label
 inline constexpr float kSaveTagText = 34;   // the save card's room and seed lines, at its bottom right (their text, in units)
 inline constexpr float kRim = 28;          // a plate's soft rim, which the next thing keeps clear of
