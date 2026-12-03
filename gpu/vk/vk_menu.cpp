@@ -10812,7 +10812,7 @@ void menu_tick() {
             if (ptr.pressed & HOS_MOUSE_RIGHT) press[5] = true;
             active = moved || ptr.pressed != 0;
         }
-        // (the triggers are the page's Back and Next, not tab steps: the shoulders and the keys still step the tabs)
+        // Archipelia: the triggers are the page's Back and Next, not tab steps (the shoulders and the keys still step the tabs)
         const bool trig_l = !editing && pad(HOS_PAD_LTRIGGER), trig_r = !editing && pad(HOS_PAD_RTRIGGER);
         if (trig_l && !press[10] && !pad(HOS_PAD_LSHOULDER)) tab_left = false;
         if (trig_r && !press[11] && !press[12] && !pad(HOS_PAD_RSHOULDER)) tab_right = false;
@@ -10820,7 +10820,7 @@ void menu_tick() {
         else if ((tab_left || tab_right) && !editing) tab_move(tab_left ? -1 : 1), changed = true;
         else {
             ap::Input in{press, false, false, active, moved, mx, my};
-            in.wheel = mouse ? ptr.wheel : 0;   // (the wheel and the right stick scroll the Options step's settings)
+            in.wheel = mouse ? ptr.wheel : 0;   // Archipelia: the wheel and the right stick scroll the Options step's settings
             in.stick = (int)(menu_pad_raw >> HOS_PAD_RS_DOWN & 1) - (int)(menu_pad_raw >> HOS_PAD_RS_UP & 1);
             in.trig_prev = trig_l, in.trig_next = trig_r;
             changed |= ap::page_tick(in);

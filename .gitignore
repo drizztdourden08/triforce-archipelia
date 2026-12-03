@@ -60,3 +60,5 @@ CLAUDE.md
 .codex/config.toml
 .github/copilot-instructions.md
 .mcp.json
+
+AGENTS.md
