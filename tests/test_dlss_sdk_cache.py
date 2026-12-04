@@ -27,7 +27,7 @@ def main():
     def assigned(n, names):
         return isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id in names for t in n.targets)
     inputs = [n for n in ast.walk(tree) if assigned(n, ("HEADER_EXTS", "_HEADER_DIGESTS", "DEPFILE_JOBS", "DEPFILES", "ngx_flags",
-                                                         "ngx_deps", "vdeps_roots", "vdeps"))]
+                                                         "ngx_deps", "vdeps_roots", "vdeps", "uses_imgui"))]
     loops = [n for n in ast.walk(tree) if isinstance(n, ast.For) and isinstance(n.target, ast.Name) and n.target.id == "src"
              and isinstance(n.iter, ast.Call) and isinstance(n.iter.func, ast.Name) and n.iter.func.id == "vk_sources"]
     # (the depfile helpers are a later build.py's: an older --build-script has the first three alone)
@@ -53,7 +53,7 @@ def main():
         def jobs(sdk_path=sdk):
             ns = dict(os=os, re=re, hashlib=hashlib, OBJ_CACHE=str(root / "objcache"), kit=SimpleNamespace(ROOT=str(root)), NGX_SDK=str(sdk_path) if sdk_path else "",
                       vk=str(vk), GPU=str(root / "gpu"), vk_jobs=[], cxx=a.cxx, obj_dir=str(root / "obj"),
-                      vflags=["-std=c++17", "-O0"], imgui_flags=[], imgui_users=(), shader_stamp="", stamp_def="",
+                      vflags=["-std=c++17", "-O0"], imgui_flags=[], imgui_users=(), ap_flags=[], ap_deps=b"", shader_stamp="", stamp_def="",
                       vk_lib_deps=b"", logo_text=b"", imgui_deps=b"", vk_sources=lambda: [str(src), str(other)],
                       vk_pgo=[], VK_PGO="")   # ((Triforce, 11-21, LIFT-10) the renderer profile's flags and switch, set before the loop: none here
             exec(code, ns)

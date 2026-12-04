@@ -120,6 +120,7 @@ class NupCacheTests(unittest.TestCase):
             stack.enter_context(mock.patch.object(make_game, "stop_stray_compilers"))   # (Windows: powershell, taskkill)
             stack.enter_context(mock.patch.object(make_game, "drop_stale_objects"))
             stack.enter_context(mock.patch.object(make_game, "no_throttle"))
+            stack.enter_context(mock.patch.object(make_game, "prepare_renodx", return_value=None))   # (it downloads and compiles RenoDX: the file system and process under test are not it)
             stack.enter_context(mock.patch("ctypes.WinDLL", create=True))
             stack.enter_context(mock.patch.object(make_game, "run", side_effect=run))
             output = stack.enter_context(contextlib.redirect_stdout(io.StringIO()))

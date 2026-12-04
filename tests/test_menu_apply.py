@@ -237,7 +237,7 @@ def menu():
     # (inside the game's own Options screen the game's list showed through under the question's text: darker there)
     check("dim_page(c, ui::rgba(8, 5, 2, c.over_game ? 215 : 110));" in ask, "the question does not dim the game's own screen")
     ui = (VK / "vk_ui.h").read_text(encoding="utf-8")
-    check("kClear, kApply };" in ui and "case kApply: return icon(x, c.apply_icon);" in ui and
+    check("kClear, kApply" in ui and "case kApply: return icon(x, c.apply_icon);" in ui and
           "if (pr.g == kApply && !c.pad) return key(x, c.key_apply);" in ui, "vk_ui.h has no Apply guide")
 
 

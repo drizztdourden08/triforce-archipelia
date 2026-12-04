@@ -29,7 +29,8 @@ def main():
     p.add_argument("--cc", default="gcc")
     a = p.parse_args()
     main_c = (ROOT / "host" / "hos_main.c").read_text(encoding="utf-8")
-    fn = block(main_c, "static int env_line_allowed(") + "\n" + block(main_c, "static void load_hookshot_env(void) {")
+    fn = "\n".join(block(main_c, m) for m in ("static int env_line_allowed(", "static long env_read_line(",   # (Kaeporalia: the line reader the loader calls)
+                                              "static void load_hookshot_env(void) {"))
 
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
