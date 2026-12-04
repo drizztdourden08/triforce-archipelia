@@ -27,12 +27,13 @@ bool EndsWith(const std::string& s, const std::string& tail) {
     return s.size() >= tail.size() && s.compare(s.size() - tail.size(), tail.size(), tail) == 0;
 }
 
-// "<address>/<ref>" -> {address, ref}; a text with no slash after the optional scheme is only a ref.
+// "<address>/<ref>" -> {address, ref}; a text with no slash after the optional scheme is only a ref. The ref (a code or a
+// join token) holds no slash, so it is the last segment: the address may have a path (wss://host:38290/archipelia/lobby, I-80)
 void SplitReference(const std::string& text, std::string* address, std::string* ref) {
     const size_t scheme = text.find("://");
     const size_t from = scheme == std::string::npos ? 0 : scheme + 3;
-    const size_t slash = text.find('/', from);
-    if (slash == std::string::npos) {
+    const size_t slash = text.rfind('/');
+    if (slash == std::string::npos || slash < from) {
         address->clear();
         *ref = text;
         return;
