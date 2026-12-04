@@ -31,6 +31,14 @@ facing it, until the game's A prompt reads exactly `Open` (the GameData String64
 the spot until the game reads it. No `Open` within 2 s and 12 frames, or no opening within 2 s after A, and the tool
 tries the next stand point. While the opening's event plays, it presses A every 1.5 s to close the item message.
 
+An event the tool did not start (the Fairy Ocarina message on load, an Archipelago "Received ..." item message, a map's
+entry event) needs A to close. In the age, teleport and settle steps (`ap_chest_clear.c`, `ap_chest_tool.c`) the tool
+advances it with its own frame-held A press (6 frames), at most one per 1.5 s, and gives up after 10 presses or 30 s of
+that event: `failed ...: an event it did not start kept playing: n A presses in t s (A prompt "...", map ...)`. It never
+presses while the chest's own event plays (after its A). Each of those three steps also ends at 120 s with
+`waited 120 s with the game ..., ... and the map ... (the chest's is ...)`. The game data gives no event or message name,
+so the line names the A prompt and the map.
+
 The stand points (`ap_chest_stand.c`): 8 bearings from the chest's front (0, +45, -45, +90, -90, +135, -135, 180
 degrees; +90 is the chest's local -X), and at each the reach (the row's, else 0.75 m from the chest's centre), 0.15 m
 nearer and 0.15 m farther: 24 in all, the front first. A stand point less than 0.25 m nearer this chest than another
@@ -69,6 +77,7 @@ read A. The Goron City Maze Left chest is closed in by rocks: the prompt read `E
 | `chest-tool: no opening in 2 s after A: no chest's flag changed (this one's 0 -> 0, n input reads carried A): the next spot [...]` | A reached the game n times and nothing opened |
 | `chest-tool: an event played after A but this chest's flag stayed false: A opened the chest <kind> <id> near it instead (...): the next spot [...]` | the event was another chest's opening; `no chest's flag changed` when it was none's |
 | `chest-tool: an event started while Link was held at spot k: waiting for it to end` | the hold starts again after it |
+| `chest-tool: an event it did not start plays (A prompt "...", map ...): A held 6 frames to advance it (press n of 10)` | one line per press on a message or event the tool did not start |
 | `chest-tool: <name>: the chest opens (an event started after A; its flag 0 -> 0)` | an event started, or the open flag was set (`its flag was set`) |
 | `chest-tool: opened <name> (flag IsTreasureBoxOpen.<id> 0 -> 1) [...]` | **success**: the event is over and the flag is set |
 | `chest-tool: refused <name>: <why>` | not started: not in the table, already open, the RomFS could not be read |

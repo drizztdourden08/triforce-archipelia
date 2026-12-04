@@ -4,6 +4,8 @@
 #include <stdint.h>
 #include "../hos.h"
 #include "ap_chest_ask.h"
+#include "ap_chest_clear.h"
+#include "ap_chest_press.h"
 #include "ap_chest_stand.h"
 #include "ap_gamedata.h"
 
@@ -12,6 +14,8 @@ enum { CHEST_IDLE, CHEST_AGE, CHEST_GO, CHEST_SETTLE, CHEST_HOLD, CHEST_PRESS, C
 typedef struct ApChestRun {
     int state, tries, told, frames, restarts;
     int64_t since, next, quiet;   /* (the state's start, the next ask or press, the last time an event played) */
+    int64_t began;                 /* when the age, teleport and settle steps began: their waits are capped from it */
+    ApChestClear clear;            /* the A presses on an event the tool did not start (ap_chest_clear.h) */
     ApChestAsk a;
     int spot, placed;              /* the stand point tried (ap_chest_spot; -1 before the first), 1 once Link was put */
     ApChestSpot at;                /* where it puts Link */
