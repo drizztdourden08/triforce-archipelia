@@ -14,7 +14,8 @@ our tree counts as ours.
 
 - **Python jobs** (ubuntu-24.04, windows-2022): `tests/run_all.py --strict` on our tree in full, then on upstream's
   merge-base only the checks that failed on ours (`upstream_diff.py failed` lists them, `run_all.py` takes them as names),
-  because the whole suite twice does not fit the 20-minute limit. A check that passes on ours needs no comparison.
+  because the whole suite twice is too slow. The job limit is 60 minutes: run 2 (47336918862) was cancelled at 20 minutes on both
+  OSes, in our suite on Ubuntu and in the upstream re-run on Windows. A check that passes on ours needs no comparison.
 - **SPIR-V global narrow load/store lowering** and **Native F2I immediate lowering**: the fixtures
   (`tools/ci/fixture_global16.sh`, `tools/ci/fixture_f2i.sh`) built and run on both trees.
 - **Builder worker delivery** (Windows): `tools/ci/builder_workers.ps1` on both trees, gated with `upstream_diff.py steps`.
