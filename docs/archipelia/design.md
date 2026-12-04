@@ -217,6 +217,29 @@ is another start. As SoH binds a save to a room (its `ApSave.cpp`), a save file 
 - The file's saves are what `hos_save_files_has_save` sees at the start; a file bound in this run counts as having saves
   from then on, so it is never bound again to another seed in the same run.
 
+### Saves in a file (I-78)
+
+A file's binding is not enough: the game's own Load screen (pause menu, autoloads) lists every save of the file, and a
+file used across seeds holds saves of earlier seeds. Each save (`save:/slot_00` to `slot_11`) is bound too:
+
+- **Where**: `<file folder>/archipelia-slots.txt` (`ap_slotbind.h`), beside `archipelia-bound.txt`. One line per seeded
+  save: `slot_03=<seed key> <room>`. A line with no seed key is skipped. Never inside the save (Commit replaces it whole).
+- **Which save is loaded**: `host/nn_fs.c` OpenFile tells `ap_slothook.c` of each `save:` open. A read of
+  `slot_NN/progress.sav` is a load of that slot; a save loaded with no such read is a new game (the run's).
+- **The rule** (`ap_slotgate.c`, asked by `ap_bindgate_check` once the file passes): with no room and no seed mod every
+  save is free. Otherwise a save recorded for this seed is the room's; one recorded for another seed is refused; an
+  unrecorded save is refused too, unless the loaded save carries this seed's own `OOTRR.Seed.<key>` flag (linked): it was
+  played with this seed before records existed, and is recorded then. Refused is the file's refused: `H foreign`, the `I`
+  line names the slot and its seed, nothing is watched, linked or sent, `N` is refused.
+- **When written**: each time the game opens a slot to write it (`want_write`), with the seed of the play the gate last
+  judged (another seed's play keeps its own seed, so a save never changes seed by being saved again). A write with no
+  judged play (at the title) clears the slot's line. The file is written only when a line changes.
+- **Not yet**: greying refused entries on the game's own Load list and the logo on seeded ones. Its entries are a
+  carousel's places and no known field says which slot a place shows. `HOS_AP_LOAD_TRACE=1` (`ap_loadtrace.c`, hooked
+  from `host/oot_menu.c`) logs the small fields of the list and its places that change as the cursor moves; one hidden
+  run with a few loads (`archipelia: the game loads the save in slot_NN`) finds that field, then the renderer can grey
+  and block those entries. Until then the host's refusal is the guarantee.
+
 Room file (`ap_roomfile`): `<save dir>/archipelia-<seed_key>.txt` from `hos_save_files_dir(&first)`; when that returns
 NULL, `hos_game_path_a("archipelia/rooms/<seed_key>.txt")`. Text, one key per line, written to `.tmp` then renamed:
 `version 1`, `unsent <id>,<id>...`, `goal_due 0|1`, `paused 0|1`, `skipped <key>,<key>...`, `crashes <n>`,

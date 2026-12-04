@@ -26,7 +26,10 @@ Upstream files we touch, each change marked `// Archipelia` (design: `docs/phase
 `gpu/vk/vk_menu_keys.h`, `nx2/build.py`, `host/hos_update.c`, `launcher/Logic/Randomizer/Ootrr.cs`,
 `setup/pack_tools.ps1` (robocopy's exit codes, `# Archipelia`), `host/save_files.c` and `host/save_files.h`
 (`hos_save_files_has_save`, for the save file's binding; `vk_menu.cpp` also carries the save list's room hooks in
-`files_open`, `draw_files` and the file select's input).
+`files_open`, `draw_files` and the file select's input), `host/nn_fs.c` (one line in `OpenFile` after
+`hos_save_card_wrote`: `hos_archipelia_save_opened(g, want_write)`, each save's seed, I-78) and `host/oot_menu.c`
+(in `hos_oot_menu_tick`, after the `hos_archipelia_tick` line: `hos_archipelia_menu_tick(screen)`, the Load list's
+trace, I-78).
 
 Keep this list true. A new touched file is added here in the same commit as the change.
 
