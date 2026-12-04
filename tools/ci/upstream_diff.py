@@ -7,6 +7,7 @@ our tree and passes on the Triforce Project's tree at the merge-base. Both lists
 
 A check that exists only on our tree counts as ours: it fails the gate when it fails. Exit 1 on a gate failure."""
 import argparse
+import os
 import re
 import sys
 
@@ -25,15 +26,23 @@ def results(path):
 
 
 def show(title, names):
-    print("%s (%d)" % (title, len(names)))
-    for n in sorted(names):
-        print("  " + n)
+    return ["%s (%d)" % (title, len(names))] + ["  " + n for n in sorted(names)]
+
+
+def to_summary(lines):
+    """the gate's block on the run's page too: a step shows at most 10 error annotations, and run_all.py's take them all"""
+    path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if path:
+        with open(path, "a", encoding="utf-8") as f:
+            f.write("```\n%s\n```\n\n" % "\n".join(lines))
 
 
 def compare_tests(ours_log, upstream_log):
     ours, upstream = results(ours_log), results(upstream_log)
     if not ours:
-        print("upstream_diff: no check result in %s: the runner did not finish on our tree" % ours_log)
+        lines = ["upstream_diff: no check result in %s: the runner did not finish on our tree" % ours_log, "gate: FAILS, exit 1"]
+        print("\n".join(lines), flush=True)
+        to_summary(lines)
         return 1
     if not upstream:
         print("upstream_diff: no check result in %s: upstream's run did not finish, so nothing is excused" % upstream_log)
@@ -41,11 +50,14 @@ def compare_tests(ours_log, upstream_log):
     both = {n for n in ours_failed if upstream.get(n, "pass") != "pass"}
     gate = {n for n in ours_failed if upstream.get(n, "pass") == "pass"}
     only_upstream = {n for n, s in upstream.items() if s != "pass" and ours.get(n) == "pass"}
-    print("\n==== Kaeporalia gate: ours %d checks (%d fail), upstream merge-base %d checks (%d fail)" % (
-        len(ours), len(ours_failed), len(upstream), sum(s != "pass" for s in upstream.values())))
-    show("fail on ours AND on upstream's tree: upstream's own, listed, not gating", both)
-    show("fail on upstream's tree only: ours fixed them", only_upstream)
-    show("FAIL ON OURS, PASS ON UPSTREAM (or absent there): the gate", gate)
+    lines = ["==== Kaeporalia gate: ours %d checks (%d fail), upstream merge-base %d checks (%d fail)" % (
+        len(ours), len(ours_failed), len(upstream), sum(s != "pass" for s in upstream.values()))]
+    lines += show("fail on ours AND on upstream's tree: upstream's own, listed, not gating", both)
+    lines += show("fail on upstream's tree only: ours fixed them", only_upstream)
+    lines += show("FAIL ON OURS, PASS ON UPSTREAM (or absent there): the gate", gate)
+    lines.append("gate: %s" % ("FAILS, exit 1" if gate else "passes, exit 0"))
+    print("\n" + "\n".join(lines), flush=True)
+    to_summary(lines)
     return 1 if gate else 0
 
 
