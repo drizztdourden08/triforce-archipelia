@@ -7,6 +7,7 @@
 #include "ap_modswitch.h"
 #include "ap_names.h"
 #include "ap_session.h"
+#include "ap_slotgate.h"
 
 #define S_NS 1000000000LL
 static int failed;
@@ -346,6 +347,46 @@ static void test_modswitch(void) {
     CHECK(removed == 1);
 }
 
+/* I-79: a new game of this play is linked as fresh with no N; a loaded save waiting to be linked still asks (H unlinked) */
+typedef struct TextFile { const char *text; } TextFile;
+static int text_read(void *user, char *buf, size_t cap) {
+    const char *t = ((TextFile *)user)->text;
+    const size_t n = strlen(t) < cap ? strlen(t) : cap;
+    memcpy(buf, t, n);
+    return (int)n;
+}
+static int text_write(void *user, const char *text) { (void)user, (void)text; return 1; }
+
+static void play_with_gate(int loaded_slot) {
+    static TextFile bound = {"seed=0123456789ab\n"}, slots = {"slot_01=0123456789ab\n"};
+    static ApBindIo bio = {&bound, text_read, text_write}, sio = {&slots, text_read, text_write};
+    static ApBindGate bg;
+    static ApSlotGate sg;
+    begin(0);
+    ap_bindgate_init(&bg, &bio, 1);
+    ap_slotgate_init(&sg, &sio);
+    bg.slots = &sg;
+    ap_session_set_bind(&ses, &bg);
+    if (loaded_slot >= 0) ap_slotgate_opened(&sg, loaded_slot);
+    ap_slotgate_play(&sg, 1);
+    char line[64];
+    snprintf(line, sizeof line, "S\t%s\t1", KEY);
+    send(line);
+    tick(1000);
+}
+
+static void test_new_game_auto_link(void) {
+    play_with_gate(-1);   /* no slot read: a new game */
+    drain();
+    CHECK(fake_named_value(&game, "OOTRR.Seed.", KEY) == 1 && ses.state == 1);
+    CHECK(!has("unlinked"));
+    ap_session_free(&ses);
+    play_with_gate(1);    /* slot_01 read: a loaded save, recorded for this seed, not linked */
+    drain();
+    CHECK(fake_named_value(&game, "OOTRR.Seed.", KEY) == 0 && ses.state == 0);
+    ap_session_free(&ses);
+}
+
 int main(void) {
     test_state();
     test_locations();
@@ -354,6 +395,7 @@ int main(void) {
     test_deliver_retry_and_aside();
     test_deathlink();
     test_link_save();
+    test_new_game_auto_link();
     test_roomfile();
     test_crashes();
     test_modswitch();

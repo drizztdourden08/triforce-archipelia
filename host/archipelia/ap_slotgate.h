@@ -38,5 +38,6 @@ void ap_slotgate_play(ApSlotGate *g, int save_loaded);   /* the game thread, eve
    AP_BIND_OTHER or AP_BIND_PROGRESS it may not, `why` says so (ap_slotbind.h ap_slot_why) */
 int ap_slotgate_check(ApSlotGate *g, const char *seed, int linked, const char *room, char *why, size_t cap);
 void ap_slotgate_wrote(ApSlotGate *g, int slot);    /* any thread: the game writes slot `slot` */
+int ap_slotgate_new_game(ApSlotGate *g);            /* the save in play is a new game (no slot read for it): 1 (I-79) */
 int ap_slotgate_slot(ApSlotGate *g);                /* the slot of the save in play, -1 none (for the log) */
 int ap_slotgate_seeds(ApSlotGate *g, ApSlotSeeds *out);   /* each slot's seed now (the Load list's marks): 0 no gate */

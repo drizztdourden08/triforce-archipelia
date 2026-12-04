@@ -107,11 +107,33 @@ static void new_game_in_another_seeds_file(void) {
     CHECK(!ap_bindgate_check(&alone, SEED, 0, &label) && alone.verdict == AP_BIND_OTHER && old.writes == 0);
 }
 
+/* I-79: the title's save list and the host's gate share one rule for a file's own verdict */
+static void picker_rule_matches_gate(void) {
+    ApBinding other, none;
+    memset(&other, 0, sizeof other), memset(&none, 0, sizeof none);
+    ap_bind_set(&other, OTHER, NULL, NULL, NULL);
+    const int bound_other = ap_bind_verdict(&other, 1, 1, SEED), unbound = ap_bind_verdict(&none, 1, 1, SEED);
+    CHECK(ap_file_refused(bound_other, 0, 0) && ap_file_refused(unbound, 0, 0));    /* no per-save records: the old rule */
+    CHECK(!ap_file_refused(bound_other, 0, 1) && !ap_file_refused(unbound, 0, 1));  /* records: the save in play decides */
+    CHECK(!ap_file_refused(unbound, 1, 0));   /* an unbound file whose save carries the seed's flag, as before */
+    ApBindGate b;   /* the gate answers as the rule does */
+    FakeFile bound = {"seed=ba9876543210\n", 1, 0}, slots = {"", 0, 0};
+    ApBindIo bio = {&bound, fake_read, fake_write}, sio = {&slots, fake_read, fake_write};
+    ApSlotGate g;
+    ap_bindgate_init(&b, &bio, 1);
+    CHECK(!ap_bindgate_check(&b, SEED, 0, NULL) && ap_file_refused(b.verdict, 0, 0));
+    ap_slotgate_init(&g, &sio);
+    b.slots = &g;
+    ap_slotgate_play(&g, 1);
+    CHECK(ap_slotgate_new_game(&g) && ap_bindgate_check(&b, SEED, 0, NULL));
+}
+
 int main(void) {
     format_round_trip();
     gate();
     file_gate_asks();
     new_game_in_another_seeds_file();
+    picker_rule_matches_gate();
     if (!failed) printf("slot ok\n");
     return failed != 0;
 }

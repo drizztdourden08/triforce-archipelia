@@ -78,6 +78,15 @@ static inline int ap_slot_verdict(const ApSlotSeed *s, int in_room, const char *
     return strcmp(s->seed, seed) ? AP_BIND_OTHER : AP_BIND_OURS;
 }
 
+/* Whether a save file's own verdict (ap_bind_verdict) refuses it with no look at its saves. The host's gate and the title's
+   save list both ask it (I-79). With each save's seed recorded (slots_on) the save in play decides, so a file bound to
+   another seed, or holding saves made outside any room, is not refused for that alone: a new game in it is the room's.
+   linked: the loaded save carries the seed's own flag (the host knows it; the list does not, 0) */
+static inline int ap_file_refused(int verdict, int linked, int slots_on) {
+    const int ok = verdict == AP_BIND_FREE || verdict == AP_BIND_OURS || (verdict == AP_BIND_PROGRESS && linked);
+    return !ok && !slots_on;
+}
+
 /* why a room refuses a save (OTHER, PROGRESS), one sentence; "" for the others */
 static inline void ap_slot_why(int verdict, const ApSlotSeed *s, char *out, size_t cap) {
     if (verdict == AP_BIND_OTHER)
