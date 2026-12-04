@@ -55,6 +55,16 @@ def main():
              str(ROOT / "tests" / "archipelia" / "chest_watch_test.c"), str(ROOT / "tests" / "archipelia" / "fake_gamedata.c")]
             + [str(ROOT / "host" / "archipelia" / n) for n in LOGIC] + ["-o", str(chest)])
         run([str(chest)], says="chest watch ok", cwd=tmp, env=dict(os.environ, AP_TEST_DIR=tmp))
+        stand = Path(tmp) / "chest_stand.exe"   # (the chest tool's stand points: ap_chest_stand.h, plain geometry: I-81)
+        run([a.cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-I" + str(ROOT / "host" / "archipelia"),
+             str(ROOT / "tests" / "archipelia" / "chest_stand_test.c"), str(ROOT / "host" / "archipelia" / "ap_chest_stand.c"),
+             "-o", str(stand), "-lm"])
+        run([str(stand)], says="chest stand ok", cwd=tmp)
+        byml = Path(tmp) / "chest_byml.exe"   # (a chest's place, room and the chests near it in a map file: ap_chest_byml.h)
+        run([a.cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-I" + str(ROOT / "host" / "archipelia"),
+             str(ROOT / "tests" / "archipelia" / "chest_byml_test.c"), str(ROOT / "host" / "archipelia" / "ap_chest_byml.c"),
+             "-o", str(byml), "-lm"])
+        run([str(byml)], says="chest byml ok", cwd=tmp)
         bind = Path(tmp) / "bind.exe"   # (a save file's binding to a room: ap_bind.h, ap_bindgate.c)
         run([a.cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-I" + str(ROOT / "host" / "archipelia"),
              str(ROOT / "tests" / "archipelia" / "bind_test.c"), str(ROOT / "host" / "archipelia" / "ap_bindgate.c"),

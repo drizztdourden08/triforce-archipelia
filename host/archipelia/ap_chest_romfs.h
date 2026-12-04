@@ -1,13 +1,20 @@
-/* Archipelia chest tool: a chest's place, read from the player's own RomFS at run time (nothing of the game is in the repo) */
+/* Archipelia chest tool: a chest's place, read at run time from the map files the game itself reads (a mod's where a mod
+   has the file, else the player's own RomFS; nothing of the game is in the repo) */
 #pragma once
 #include <stdint.h>
+#include "ap_chest_byml.h"
+
+#define AP_CHEST_NEAR_MAX 8      /* the other chests kept */
+#define AP_CHEST_NEAR_RADIUS 3.0f   /* metres: the other chests that close to it are kept (a stand point must not be nearer them) */
 
 typedef struct ApChestPlace {
-    float translate[3], rotate[3];   /* (the map file's: metres, and radians about each axis) */
-    char gyaml[64];                  /* the actor's kind, Obj_TBox_A_01 and the like */
-    char file[160];                  /* the map file it was found in, under the RomFS */
+    ApChestActor chest;                       /* its place, room and kind */
+    char file[160];                           /* the map file it was found in, under the RomFS */
+    int from_mod;                             /* 1: that file is a mod's (the randomizer's patch), as the game reads it */
+    int nears;                                /* the other chests within AP_CHEST_NEAR_RADIUS, in either map file */
+    ApChestActor near[AP_CHEST_NEAR_MAX];
 } ApChestPlace;
 
-/* The actor hash in romfs Banc/<folder>/<map>_Dynamic.bcett.byml.zs, else <map>_Static: 1 found, 0 in neither, -1 the
-   RomFS or its dictionary could not be read. Reads files: a test command's cost, once per ask */
+/* The actor hash in Banc/<folder>/<map>_Dynamic.bcett.byml.zs, else <map>_Static, and the chests near it in both: 1 found,
+   0 in neither, -1 the map files or their dictionary could not be read. Reads files: a test command's cost, once per ask */
 int ap_chest_romfs_place(const char *folder, const char *map, uint64_t hash, ApChestPlace *out);
