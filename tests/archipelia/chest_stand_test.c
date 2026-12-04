@@ -12,11 +12,12 @@ static int failed;
 static void order(void) {
     static const int bearings[8] = {0, 45, -45, 90, -90, 135, -135, 180};
     const float centre[3] = {0, 0, 0}, front[2] = {0, 1};
+    static const float reaches[3] = {0.0f, -0.15f, 0.15f};
     ApChestSpot s;
     for (int i = 0; i < AP_CHEST_SPOTS; i++) {
         ap_chest_spot(centre, front, AP_CHEST_REACH, i, &s);
         CHECK(s.bearing == bearings[i / AP_CHEST_REACHES]);
-        CHECK(NEAR(s.reach, AP_CHEST_REACH + (float[]){0.0f, -0.15f, 0.15f}[i % AP_CHEST_REACHES]));
+        CHECK(NEAR(s.reach, AP_CHEST_REACH + reaches[i % AP_CHEST_REACHES]));
     }
     ap_chest_spot(centre, front, AP_CHEST_REACH, 0, &s);
     CHECK(NEAR(s.pos[0], 0) && NEAR(s.pos[2], AP_CHEST_REACH));   /* (right in front: along the chest's front) */
