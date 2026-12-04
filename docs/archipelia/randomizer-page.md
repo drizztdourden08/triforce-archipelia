@@ -24,7 +24,7 @@ Archipelia.
   shown when `ap::available()`.
 - Sub-tabs: a sidebar on the left with a Preset entry first, then OOTRR's menu pages under their headings; the right pane
   shows the chosen page's sections as headers, one control per setting. Up/Down in the sidebar, Right or Confirm enters
-  the settings, Left or Back returns (L/R and the triggers switch main tabs, `vk_menu.cpp:10102`). The Debug page is
+  the settings, Left or Back returns (L/R switch main tabs; the triggers are the sections since I-75, see "Controls"). The Debug page is
   hidden; Experimental shows with its warning banner. The focused setting's help shows in the panel at the right (see "The help panel").
 - Controls: toggle = switch; choice = cycle (skipping values OOTRR cannot apply yet); number = step (shown "1.5x" with
   `times`); `starting_items` (multi) = a sub-list of switches; `disabled_locations` (list) = a count and a picker fed by
@@ -53,7 +53,7 @@ Archipelia.
 | `rando_service.{h,cpp}` | worker thread, view under a mutex, set_value, apply_preset, import_string, player_options() {preset, string, ready, error} |
 | `rando_page.{h,cpp}` | input and focus (sidebar or settings) |
 | `rando_rows.cpp` | the rows of a page, value texts |
-| `rando_layout.{h,cpp}` | the bounds: the backdrop, sidebar, pane, scroll bar (one set) |
+| `rando_layout.h` | the bounds: sidebar, pane, scroll bar (one set, `../ap_layout.h`'s); the backdrop is `../ap_backdrop.{h,cpp}` |
 | `rando_page_draw.cpp` | drawing |
 | `../ap_row_draw.{h,cpp}` | `draw_row` moved out of `ap_page_draw.cpp`, shared by both pages |
 
@@ -91,8 +91,11 @@ tab stays empty and the join is refused with the reason (logged); there is no re
 
 ## Layout rules (I-47)
 
-- One set of bounds, `rando_layout.cpp` `bounds()`, serves the page and the menu's backdrop (`backdrop()`, called from
-  `draw_menu` in `vk_menu.cpp`). The backdrop is the dark column, -1850..1850 units about the middle, clamped to the window. The
+- One set of bounds, `rando_layout.h` `bounds()` (from `ap_layout.cpp` `page_bounds()`), serves the page and the menu's backdrop
+  (`ap_backdrop.cpp` `backdrop_draw()`, called from `draw_menu` in `vk_menu.cpp`). The backdrop is the dark column, -1850..1850
+  units about the middle, clamped to the window. Over the game's own Options screen it is drawn whole and wider, its opaque middle
+  out to 2184 units each side, so the game's list column, its slider (-1832) and its caption plate (to 1850 + 252 bleed + 82 rim)
+  never show beside or through our page (I-74). The
   column texture's soft edges (`ui::kColumnOpaque0`) are not opaque, so the content starts after them plus 90 units of padding
   (the boxes' soft rim reaches 82 units past them) on both sides. Inside: the sidebar (20% of the width), a gap, the pane, a
   22-unit scroll bar strip. All in the menu's column, so wide or narrow output, ultrawide menu sides on or off, give the same fit.
@@ -107,14 +110,23 @@ tab stays empty and the join is refused with the reason (logged); there is no re
 
 | Input | Pane | Sidebar |
 |---|---|---|
-| Up / Down | next line the cursor can rest on; off the last line goes to the first line of the next sidebar page, off the first to the last line of the previous page; no wrap (the sidebar follows) | previous / next page (wraps) |
+| Up / Down | next line the cursor can rest on; off the last line goes to the first line of the next sidebar page, off the first to the last line of the previous page (the sidebar follows); off the last page's end round to the first page (I-76); a Multi's switches go round | previous / next page (wraps) |
 | Left / Right | change the value (Left leaves to the sidebar on a line that steps nothing) | Right enters the pane |
-| Prev / next section | PageUp / PageDown, or the two face buttons that are neither Confirm nor Back (X and Y with A and B as usual): next section's first line; previous goes to the top of the current section, then the previous section, across pages | none |
-| Back | the sidebar | leaves the tab |
-| L / R, triggers | main tabs (unchanged) | main tabs |
+| Prev / next section | PageUp / PageDown, or the left / right trigger (I-75): next section's first line; previous goes to the top of the current section, then the previous section, across pages | none |
+| Right stick | scrolls the help panel when it is taller than its box (I-75); a new line or value scrolls it to its highlighted entry | the same |
+| Wheel | over the help: scrolls it; over the lines: scrolls them and leaves the cursor until a key moves it (I-76) | over the help: scrolls it |
+| Home / End | the help panel to its top / end (I-76) | the same |
+| Confirm, click | acts on the line; a click acts only on the line under the pointer (I-76) | enters the pane; a click on the entry shown enters, on another chooses it |
+| Back, right click | the sidebar | closes the menu, as every tab and the Archipelia page (I-76) |
+| L / R | main tabs (unchanged); the triggers no longer step tabs on this page | main tabs |
 
-The prompt bar shows the section buttons with their icons (`ui::kPrevSect`, `kNextSect`; `Ctx::sect_icon`, set in `ui_ctx`
-from `pad_sect`, chosen in `menu_tick`). `ap::Input` carries `sect_prev` and `sect_next`.
+Both pages share one prompt bar (`ap_prompts.h`, I-76): Choose, Change, Previous, Next, Select, Category, Back, Scroll, each
+shown only while its input acts (Change on a line that steps, Previous / Next in the pane, Scroll while the help is taller than
+its box: "R-stick" on a controller, "Wheel" on the keys). The section prompts carry their icons (`ui::kPrevSect`, `kNextSect`:
+PgUp / PgDn on the keys, the ZL / ZR icons on a controller, which the host points at the inputs bound to them, `ZL` / `ZR` caps
+without the icon font). `ap::Input` carries `sect_prev` and `sect_next` (PageUp / PageDown or a trigger), `wheel` and `stick`;
+`vk_menu.cpp` stops a lone trigger stepping tabs on this page as it does on the Archipelia page. The cursor's moves are
+`rando_nav.cpp`, the scrolls `rando_scroll.cpp`.
 
 ## The help panel (I-65)
 

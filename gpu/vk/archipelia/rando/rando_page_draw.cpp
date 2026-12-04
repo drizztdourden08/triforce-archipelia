@@ -2,6 +2,7 @@
 #include <algorithm>
 #include "rando_page.h"
 #include "../ap_panel_draw.h"
+#include "../ap_prompts.h"
 #include "../ap_scrollbar.h"
 #include "../ap_screens.h"
 #include "rando_internal.h"
@@ -9,7 +10,8 @@
 
 namespace ap::rando {
 namespace {
-float line_h(const ui::Ctx& c, const Line& l) { return l.header ? ui::lu(c, 76) : ui::lu(c, 112); }
+/// A line's height in the pane w wide: a header's own; a row's from the shared row code (an Info as tall as the lines its text wraps to)
+float line_h(ui::Ctx& c, const Line& l, float w) { return l.header ? ui::lu(c, 76) : row_height(c, l.row, 0, w); }
 
 /// The sidebar: a caption where the heading changes (its own line, above its entries), an entry each; the chosen one marked, the
 /// cursor on it while the sidebar has focus. Too many for the height: it scrolls, the chosen entry whole
@@ -62,49 +64,53 @@ void draw_header(ui::Ctx& c, const Line& l, float x0, float y, float h) {
 /// header, the header of the section holding the first line shown is pinned at the top; a scroll bar when the list is longer
 void draw_lines(ui::Ctx& c, RState& s, const Bounds& bd, float top, float bottom) {
     const int n = (int)s.lines.size();
-    const float gap = 8 * c.s, x0 = bd.pane0, x1 = bd.pane1;
+    const float gap = 8 * c.s, x0 = bd.pane0, x1 = bd.pane1, w = x1 - x0;
     s.rects.assign(n, ImVec4(0, 0, 0, 0));
     if (!n) return;
     auto header_of = [&](int i) { while (i >= 0 && !s.lines[i].header) i--; return i; };   // (-1: none)
-    auto pin = [&](int first) { return s.lines[first].header || header_of(first) < 0 ? 0.0f : line_h(c, s.lines[header_of(first)]) + gap; };
+    auto pin = [&](int first) { return s.lines[first].header || header_of(first) < 0 ? 0.0f : line_h(c, s.lines[header_of(first)], w) + gap; };
     auto room = [&](int from, int to) {
         float y = pin(from);
-        for (int i = from; i <= to; i++) y += line_h(c, s.lines[i]) + gap;
+        for (int i = from; i <= to; i++) y += line_h(c, s.lines[i], w) + gap;
         return y <= bottom - top;
     };
     s.first = std::clamp(s.first, 0, n - 1);
-    if (s.sel < s.first) s.first = s.sel;
-    while (s.first < s.sel && !room(s.first, s.sel)) s.first++;
-    if (s.first == s.sel && s.sel > 0 && s.lines[s.sel - 1].header) s.first = s.sel - 1;   // (its section's header with it)
+    s.lines_rect = ImVec4(x0, top, x1, bottom);
+    if (s.follow) {   // (the cursor in view; scrolled by the wheel, the lines stay where it put them)
+        if (s.sel < s.first) s.first = s.sel;
+        while (s.first < s.sel && !room(s.first, s.sel)) s.first++;
+        if (s.first == s.sel && s.sel > 0 && s.lines[s.sel - 1].header) s.first = s.sel - 1;   // (its section's header with it)
+    }
+    while (s.first > 0 && room(s.first - 1, n - 1)) s.first--;   // (the last line no higher than the foot)
     float y = top;
     const int hp = s.lines[s.first].header ? -1 : header_of(s.first);
-    if (hp >= 0) draw_header(c, s.lines[hp], x0, y, line_h(c, s.lines[hp])), y += pin(s.first);
+    if (hp >= 0) draw_header(c, s.lines[hp], x0, y, line_h(c, s.lines[hp], w)), y += pin(s.first);
     const float view_top = y;
     int last = s.first;
-    for (int i = s.first; i < n && y + line_h(c, s.lines[i]) <= bottom; i++) {
+    for (int i = s.first; i < n && y + line_h(c, s.lines[i], w) <= bottom; i++) {
         const Line& l = s.lines[i];
-        const ImVec2 a(x0, y), b(x1, y + line_h(c, l));
-        if (l.header) draw_header(c, l, x0, y, line_h(c, l));
+        const ImVec2 a(x0, y), b(x1, y + line_h(c, l, w));
+        if (l.header) draw_header(c, l, x0, y, line_h(c, l, w));
         else s.rects[i] = ImVec4(a.x, a.y, b.x, b.y), draw_row(c, l.row, a, b, i == s.sel && s.focus != Focus::Side && !s.edit.on);
-        y += line_h(c, l) + gap, last = i;
+        y += line_h(c, l, w) + gap, last = i;
     }
     if (s.first == 0 && last == n - 1) return;   // (all of it shown)
     float before = 0, total = 0;
     for (int i = 0; i < n; i++) {
         if (i == s.first) before = total;
-        total += line_h(c, s.lines[i]) + gap;
+        total += line_h(c, s.lines[i], w) + gap;
     }
     scrollbar_draw(c, bd.bar0, bd.bar1, top, bottom, before, std::min(y - view_top, total), total);
 }
 
+/// The same bar as the Archipelia page's (ap_prompts.h), each prompt while its input acts here
 void draw_prompts(ui::Ctx& c, const RState& s) {
-    static const ui::Prompt side[] = {{ui::kUpDown, "Choose"}, {ui::kConfirm, "Open"}, {ui::kTabs, "Category"}, {ui::kBack, "Back"}};
-    static const ui::Prompt list[] = {{ui::kUpDown, "Choose"}, {ui::kLeftRight, "Change"}, {ui::kPrevSect, "Prev section"}, {ui::kNextSect, "Next section"},
-                                      {ui::kConfirm, "Select"}, {ui::kBack, "Sidebar"}};
-    static const ui::Prompt typing[] = {{ui::kConfirm, "Done"}, {ui::kBack, "Cancel"}};
-    if (s.edit.on) ui::prompt_bar(c, typing, 2);
-    else if (s.focus == Focus::Side) ui::prompt_bar(c, side, 4);
-    else ui::prompt_bar(c, list, 6);
+    PromptsOn on;
+    const bool lines = s.view && s.snap.loaded && s.focus != Focus::Side && s.sel >= 0 && s.sel < (int)s.lines.size();
+    on.change = lines && steppable(s.lines[s.sel]);
+    on.prev = on.next = lines && s.focus == Focus::Settings;
+    on.scroll = s.view && s.snap.loaded && s.help_max > 0;
+    prompts_draw(c, on, s.edit.on);
 }
 }
 
@@ -118,8 +124,14 @@ void page_draw(ui::Ctx& c) {
         draw_side(c, s, bd.side0, bd.side1, top, bottom);
         const float lines_top = draw_warning(c, warning_of(s), bd.pane0, bd.pane1, top);
         draw_lines(c, s, bd, lines_top, bottom);
-        const Panel help = help_panel(c, s, bd.panel1 - bd.panel0 - 2 * ui::lu(c, 50), bottom - top);   // (what the line means, its choices)
-        panel_draw(c, help, bd.panel0, top, bd.panel1, bottom);
+        HelpFocus hf;
+        Panel help = help_panel(c, s, bd.panel1 - bd.panel0 - 2 * ui::lu(c, space::kBoxSide), bottom - top, &hf);   // (what the line means, its choices)
+        if (hf.key != s.help_key) s.help_key = hf.key, s.help_scroll = hf.follow;   // (about something new: its highlighted entry in view)
+        help.scroll = s.help_scroll;
+        PanelScroll ps;
+        panel_draw(c, help, bd.panel0, top, bd.panel1, bottom, &ps);
+        s.help_max = ps.max, s.help_scroll = std::min(s.help_scroll, ps.max);   // (what the input scrolls by)
+        s.help_rect = ImVec4(bd.panel0, top, bd.panel1, bottom);
         if (s.edit.on) draw_edit(c, s.edit, s.kbd);
     }
     draw_prompts(c, s);

@@ -51,9 +51,9 @@ bool list_tick(State& s, const ApView& v, const Input& in) {
     if (!s.list_on) return s.list_focus = false;
     const int n = (int)s.lobbies.size();
     s.list_cur = std::max(-1, std::min(s.list_cur, n - 1));
+    if (in.wheel && inside(s.list_box, in.mx, in.my)) s.list_first = std::max(0, s.list_first - in.wheel);   // (the pointer still: a wheel alone)
     if (in.mouse) {
         const int at = hit(s, in.mx, in.my);
-        if (in.wheel && inside(s.list_box, in.mx, in.my)) s.list_first = std::max(0, s.list_first - in.wheel);
         if (at != -2 && (in.moved || in.press[7]) && (!s.list_focus || at != s.list_cur)) s.list_focus = true, s.list_cur = at, sound(0);
         if (at != -2 && in.press[7]) return activate(s, v), true;
     }

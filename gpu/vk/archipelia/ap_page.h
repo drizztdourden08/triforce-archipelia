@@ -15,9 +15,9 @@ struct MenuHost {
     void (*open_randomizer)() = nullptr;     // the menu switches to the Randomizer tab (the Archipelia page's "Open Randomizer tab")
     std::string game_folder, mods_folder;
 };
-struct Input { const bool* press; bool tab_left, tab_right, mouse, moved; int mx, my; bool sect_prev = false, sect_next = false;
-             int wheel = 0, stick = 0;               // the mouse wheel (up is positive) and the right stick (down is positive), this tick
-             bool trig_prev = false, trig_next = false; };   // the left and right triggers pressed: Back and Next. press as mods_tick's
+struct Input { const bool* press; bool tab_left, tab_right, mouse, moved; int mx, my;   // press as mods_tick's
+             bool sect_prev = false, sect_next = false;   // the page's previous and next section: PgUp and PgDn, the left and right triggers
+             int wheel = 0, stick = 0; };                 // the mouse wheel (up is positive) and the right stick (down is positive), this tick
 void page_set_host(const MenuHost* h);   // once, at menu init
 void page_boot();                         // game start: starts the service when a reconnect after a restart is pending
 void page_open();                         // tab chosen: starts the service if needed

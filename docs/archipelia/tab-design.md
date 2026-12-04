@@ -404,7 +404,7 @@ default).
  ├──────────────┴────────────────────────────────────────────────────────────────────────────┤
  │ Pick a lobby from the list.        (status, coloured, wrapped)        [ Back ] [ Join lobby ] │
  └───────────────────────────────────────────────────────────────────────────────────────────┘
- prompt bar: Choose · Select · Category · Back
+ prompt bar: Choose · Change · Previous · Next · Select · Category · Back · Scroll (each while it acts, I-76)
 ```
 
 - Stepper column x -1740..-1180 (`ap_stepper_draw.cpp`): one line per step, a numbered disc (done: gold, current:
@@ -574,11 +574,16 @@ two rows tall: its label large, its value a line of description in soft ink, a g
 `Button` with a value draws the label at the left and the value at the right (6a1983a).
 
 **Title, action line and triggers.** The step's title has room under it before the content box. The action line's status text
-starts as far in from the content box's left edge as the buttons end from the panel's right edge. The left trigger is Back and
-the right trigger is Next: they act wherever the step shows that button (Back on steps 2 and 3, Next on 1 and 2, before a
-session), and the buttons carry the triggers' icons (ZL / ZR of the game's icon font, else an LT / RT cap; none while the
-keyboard is the last input used). The menu gives the page the triggers instead of stepping the tabs with them (the shoulders
-and Q / E still do). The right stick and the wheel reach the page as `Input::stick` and `Input::wheel`.
+starts as far in from the content box's left edge as the buttons end from the panel's right edge. The page's sections are its
+steps (I-76, as the Randomizer page's sections): the left trigger or PgUp is Back and the right trigger or PgDn is Next
+(`Input::sect_prev` / `sect_next`, `section_step`), wherever the step shows that button (Back on steps 2 and 3, Next on 1 and
+2, before a session); the prompt bar shows Previous / Next only then. The buttons carry the triggers' icons (ZL / ZR of the
+game's icon font, else a ZL / ZR cap; none while the keyboard is the last input used). The menu gives the page the triggers
+instead of stepping the tabs with them (the shoulders and Q / E still do). The right stick and the wheel reach the page as
+`Input::stick` and `Input::wheel`: the stick scrolls the panel, the wheel what it is over (the panel, the rows' box, the lobby
+list). The rows' box scrolled by the wheel leaves the cursor until a key moves it (`State::follow`). Back goes out one level:
+the lobby list to the rows, a step to the one before, a join or a connection being made is cancelled; on step 1 or in a
+session it closes the menu, as every tab and the Randomizer page's sidebar.
 
 **The Ready step's text** says why the game restarts: the seed is built into a mod and the game loads mods only as it starts.
 Restart now saves and closes the game and opens it again; it reconnects to the room by itself and then you play. Until then
@@ -671,4 +676,4 @@ Owner, 2026-12-03: "paragraphs that don't breathe", status needs "a proper compo
 - **Status is a component, not text.** A line that reports a state (not connected, a failed check, a scan error, "played before on this seed", checks done, a refusal) is `Row::Status` in the content column and `PanelLine::Status` in the panel, with a tone (`Say::Info / Good / Warn / Bad`; in the panel `Normal / Good / Wait / Bad`). `ap_status_draw.{h,cpp}` draws it: a darker plate tinted by the tone, rounded corners, a coloured bar at the left edge, a tone icon (i, check, !), the text in bright ink, padded `kCardSide / kCardTop / kCardBottom`. Explanations stay plain `Info` / `Text`. A note of our own (`failed_note`) is a Bad status after the last row, so no row's index moves when it comes and goes. Status rows are not selectable (`row_selectable`).
 - **A choice group has a subtitle.** Every group of `Row::Choice` radios is preceded by a `Row::Heading` (Connection: "How to connect"); the other steps' choice-like rows already sit under "Lobby options". Headings are never focusable.
 - **The options panel** (Options step, "Randomizer options"): Preset and Settings string first, then per page a Heading, per section a Section, and every non-hidden setting as a `PanelLine::Option` block over the panel's full width: the name at the left in bright ink (wrapping only in the room left of the value), the value at the right edge (a long one wraps in a column of at most half the width; Held ones use the Wait tone), under them the definition (the schema's `tip`, D-26) in soft ink, smaller, across the full width; none when the tip is empty. `kOptionGap` between blocks.
-- **Panels scroll smoothly.** `panel_draw` clips to its box (a line may be cut at an edge) and scrolls by layout units (`Panel.scroll`); `ap_scrollbar.{h,cpp}` (shared with the Randomizer page's list) draws the bar in the box's right padding when the lines are taller than the box. Input (`ap_panel_scroll.cpp`): right stick (`kScrollStick` per tick), mouse wheel (`kScrollWheel` per notch), PgUp / PgDn (`kScrollPage` of the visible height), Home / End (the ends). The footer shows "Scroll  R-stick" on a controller or "Scroll  PgUp PgDn" on a keyboard only while the panel can scroll. Consoles (`Panel.log`) keep their newest lines instead and have no bar.
+- **Panels scroll smoothly.** `panel_draw` clips to its box (a line may be cut at an edge) and scrolls by layout units (`Panel.scroll`); `ap_scrollbar.{h,cpp}` (shared with the Randomizer page's list) draws the bar in the box's right padding when the lines are taller than the box. Input (`ap_panel_scroll.cpp`, the Randomizer page's help the same in `rando_scroll.cpp`): right stick (`kScrollStick` per tick), mouse wheel over the panel (`kScrollWheel` per notch), Home / End (the ends). PgUp / PgDn are the sections on both pages since I-76. The footer shows "Scroll  R-stick" on a controller or "Scroll  Wheel" on a keyboard only while the panel can scroll. Consoles (`Panel.log`) keep their newest lines instead and have no bar.

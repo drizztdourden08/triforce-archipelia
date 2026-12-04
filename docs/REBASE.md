@@ -67,10 +67,10 @@ Conflicts happen only in the files listed above. Rule: **keep upstream's new cod
 - `gpu/vk/vk_menu.cpp` (Archipelia page's Back): the line `if (press[5] && !editing && !ap::page_back_taken())` after
   `ap::page_tick(in)` in the `kArchipeliaPage` branch. If upstream moved that branch, keep the `page_back_taken()` test and the
   close (`open_now = false, page = 0`): Back on a page that did not use it closes the menu, as on the tabs.
-- `gpu/vk/vk_menu.cpp` (Archipelia page's backdrop): the line `if (page == kArchipeliaPage) ap::page_backdrop(...)` beside the
-  `kRandoPage` one before `ui::column_bg`, and the `#include "archipelia/ap_layout.h"`. Without them the page draws on the
-  menu's narrow column.
-- `gpu/vk/vk_menu.cpp` (Archipelia page's triggers, wheel and stick, `// Archipelia`): the `trig_l`/`trig_r` lines before the `kArchipeliaPage` branch that stop a lone trigger stepping tabs, and the `in.wheel`, `in.stick`, `in.trig_prev`/`trig_next` fills after `ap::Input in{...}`. Without them LT/RT step tabs instead of the wizard and the Options list cannot scroll.
+- `gpu/vk/vk_menu.cpp` (our pages' backdrop): the line `if (page == kRandoPage || page == kArchipeliaPage) ap::backdrop_draw(k);`
+  with `else` before `ui::column_bg`, and the `#include "archipelia/ap_backdrop.h"`. Without them the pages draw on the menu's
+  narrow column, and over the game's own Options screen its list's slider and caption plate show beside them.
+- `gpu/vk/vk_menu.cpp` (our pages' triggers, wheel and stick, `// Archipelia`): in both the `kArchipeliaPage` and the `kRandoPage` branch, the `trig_l`/`trig_r` lines that stop a lone trigger stepping tabs, and the `in.sect_prev`/`sect_next` (PgUp / PgDn or a trigger), `in.wheel`, `in.stick` fills after `ap::Input in{...}`; and Back closing the menu (`open_now = false`) unless the page took it. Without them LT/RT step tabs instead of the pages' sections and the panels cannot scroll.
 - `gpu/vk/vk_replay.cpp` (exit): the line `ap::stop()` (`// Archipelia`) in `option_set` under `HOS_OPT_EXITING`, and the `#include "archipelia/ap_service.h"`. It joins the service threads before the exit; without it the joinable service thread ends the game in `libc++abi: terminating`.
 - `nx2/build.py`: keep upstream's build steps; re-add our two folders and the third-party deps. The marked hunks: `AP_LIBS`
   (`-lbcrypt -lcrypt32 -lws2_32 -lsecur32`, the socket layer's Winsock and Schannel), `ap_flags` and `ap_deps` (apclientpp,

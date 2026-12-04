@@ -37,20 +37,27 @@ Line setting_line(const Setting& st) {
     return l;
 }
 
+/// The string's state as the Copy button's value (the string itself is never shown: it is copied)
+const char* make_text(Make m) {
+    switch (m) {
+    case Make::Idle: return "not made yet";
+    case Make::Making: return "being made...";
+    case Make::Ready: return "ready";
+    case Make::Error: return "";
+    }
+    return "";
+}
+
+/// The presets (the one the values match "Current"; none matching, the header says so), then the string's two buttons and, when
+/// OOTRR refused, its short reason under them
 void preset_lines(RState& s) {
     const Snapshot& n = s.snap;
-    s.lines.push_back(header("Preset"));
+    s.lines.push_back(header(n.preset.empty() ? "Preset: custom values" : "Preset"));
     for (const Preset& p : n.presets) s.lines.push_back(button(p.name, p.id == n.preset ? "Current" : "", Act::Preset, p.id, p.tip));
-    if (n.preset.empty()) s.lines.push_back(info("Custom: your values match no preset"));
     s.lines.push_back(header("Settings string"));
-    switch (n.make) {
-    case Make::Idle: s.lines.push_back(info("Not made yet")); break;
-    case Make::Making: s.lines.push_back(info("Making the string...")); break;
-    case Make::Ready: s.lines.push_back(info(n.text)); break;
-    case Make::Error: s.lines.push_back(info("OOTRR: " + n.text)); break;
-    }
-    s.lines.push_back(button("Copy the string", "", Act::Copy, "", "Copies the settings string to the clipboard.", n.make != Make::Ready));
+    s.lines.push_back(button("Copy the string", make_text(n.make), Act::Copy, "", "Copies the settings string to the clipboard.", n.make != Make::Ready));
     s.lines.push_back(button("Import a string", "", Act::Import, "", "Paste a settings string: its values replace yours. What OOTRR could not apply is listed."));
+    if (n.make == Make::Error) s.lines.push_back(info("OOTRR: " + n.text));
 }
 
 void sub_lines(RState& s) {

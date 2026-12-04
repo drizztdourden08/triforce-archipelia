@@ -34,6 +34,8 @@ struct RState {
     int side_hover = -1;                   // (the entry under the pointer: lit only; a left click chooses it, as Triforce's tabs)
     std::vector<Line> lines;
     int sel = 0, first = 0;
+    bool follow = true;                    // (the lines keep the cursor in view; the wheel lets go of it until a key moves it)
+    ImVec4 lines_rect{0, 0, 0, 0};         // (where the lines were drawn, pixels: the wheel over them scrolls them)
     Focus focus = Focus::Side;
     std::string sub;                       // (Focus::Sub: the Multi's id)
     std::vector<ImVec4> rects, side_rects; // (where each line / entry was drawn, pixels, zero off screen: for the mouse)
@@ -41,6 +43,9 @@ struct RState {
     Kbd kbd;
     bool back_taken = false;               // (the last tick used Back itself)
     std::atomic<bool> text{false};         // (a string is being typed: the host sends the typed characters)
+    float help_scroll = 0, help_max = 0;   // (the help panel's scroll and how far it goes, layout units; the last drawing's max)
+    std::string help_key;                  // (what the help was about when it last followed its highlighted entry: HelpFocus)
+    ImVec4 help_rect{0, 0, 0, 0};          // (where the help panel was drawn, pixels: the wheel over it scrolls it)
 };
 RState& rstate();
 void sound(int which);                    // (the host's: 0 move, 1 accept, 2 back)
@@ -59,9 +64,24 @@ void lines_build(RState& s);
 std::string number_text(int value, int times);
 /// The text a setting's value shows ("1.5x", an option's label, "3 chosen")
 std::string value_text(const Setting& st);
+/// What the help panel is about (`key`: the line, its switch, its value) and how far (layout units) its lines scroll for the
+/// highlighted entry (the current choice, the cursor's switch) to show whole: a new key scrolls the panel there
+struct HelpFocus { std::string key; float follow = 0; };
 /// The right panel for the line under the cursor: what the setting means and its choices, the current one marked (rando_help.cpp);
-/// w, h: the panel's text width and height in pixels (a long list drops its first lines so the current choice stays in view)
-Panel help_panel(ui::Ctx& c, const RState& s, float w, float h);
+/// w, h: the panel's text width and height in pixels
+Panel help_panel(ui::Ctx& c, const RState& s, float w, float h, HelpFocus* out);
+/// The help panel's scroll from the input (rando_scroll.cpp): the right stick, the mouse wheel over the panel, Home and End
+void help_scroll_tick(RState& s, const Input& in);
+/// The lines' scroll (rando_scroll.cpp): the wheel over them; a key's move has them follow the cursor again
+void lines_scroll_tick(RState& s, const Input& in);
+/// The cursor's moves (rando_nav.cpp). next_pick: the next line it can rest on from `from` in dir, round (`from` when none)
+int next_pick(const RState& s, int from, int dir);
+/// The sidebar's entry `to` chosen: its lines, the cursor on the first, the focus on the sidebar
+void set_side(RState& s, int to);
+/// Up and Down: the next line; off the page's end onto the next page's (the sidebar follows), off the last page round to the first
+void move_line(RState& s, int dir);
+/// Previous and next section: to the next section's first line, or (back) to the top of this one, then the previous one's, across pages
+void jump_section(RState& s, int dir);
 /// The page's warning of the entry chosen ("" none)
 const std::string& warning_of(const RState& s);
 /// The setting under a line (the snapshot's), or null

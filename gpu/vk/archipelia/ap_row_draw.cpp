@@ -108,7 +108,7 @@ void draw_row(ui::Ctx& c, const Row& r, ImVec2 a, ImVec2 b, bool sel) {
         const float side = ui::lu(c, space::kCardSide), mr = ui::lu(c, kMarkR), lead = side + 2 * mr + ui::lu(c, space::kMarkGap);   // (the mark's place)
         ui::button(c, a, b, r.value.empty() && !r.on ? r.label.c_str() : "", sel);   // (with a value or chosen: the label at the left)
         if (r.on) c.d->AddCircleFilled(ImVec2(a.x + side + mr, mid), mr, ui::kGoldHi);   // (the picked one: as a Choice's mark)
-        if (r.place == Row::Action && (r.dim || r.danger))   // (a button that does nothing now: dark; one that ends a session: red)
+        if (r.dim || (r.place == Row::Action && r.danger))   // (a button that does nothing now, in either place: dark; an action that ends a session: red)
             c.d->AddRectFilled(a, b, r.dim ? ui::rgba(12, 8, 4, 140) : ui::rgba(190, 40, 30, 90), ui::lu(c, 24));
         if (!r.value.empty() || r.on) {
             const float lx = a.x + (r.on ? lead : pad);

@@ -69,8 +69,12 @@ struct State {
     int list_cur = 0, list_first = 0;
     std::vector<ImVec4> list_rects;  // each lobby's place (pixels), and the Refresh icon's
     ImVec4 refresh_rect, list_box;
-    // The detail panel's scroll (layout units), the row it is for, and what the last draw found: the furthest it goes and a page of it
-    float view_scroll = 0, panel_max = 0, panel_page = 0;
+    // The detail panel's scroll (layout units), the row it is for, and what the last draw found: the furthest it goes; where the
+    // panel and the rows' box were drawn (pixels: the wheel scrolls the one under the pointer); follow: the rows keep the cursor in
+    // view (the wheel lets go of it until a key moves it, as Triforce's own rows)
+    float view_scroll = 0, panel_max = 0;
+    ImVec4 panel_box{0, 0, 0, 0}, content_box{0, 0, 0, 0};
+    bool follow = true;
     int scroll_sel = -1;
     // The Connection step's radio group: Rejoin (when a seed is offline), the lobby, the server. Chosen by Confirm or a click only;
     // Next acts on it. Untouched, Rejoin is the default when it can be done
@@ -96,8 +100,11 @@ void save_settings(State& s);
 void rows_for(State& s, const ApView& v);               // the rows of the step the view is on (ap_page_rows.cpp)
 void act(State& s, const ApView& v, int id, int dir);   // what a row does, by its hundreds
 bool list_tick(State& s, const ApView& v, const Input& in);   // the lobby list's input (ap_list_input.cpp): true when it took the tick
-void panel_scroll(State& s, const Input& in);          // the detail panel's wheel, right stick, PgUp, PgDn, Home and End (ap_panel_scroll.cpp)
-bool trigger_step(State& s, const ApView& v, const Input& in);   // the triggers: Back and Next where the step has the button (ap_action.cpp)
+void panel_scroll(State& s, const Input& in);          // the detail panel's wheel over it, right stick, Home and End (ap_panel_scroll.cpp)
+void content_scroll(State& s, const Input& in);        // the rows' box: the wheel over it scrolls the rows, a key move brings the cursor back (ap_panel_scroll.cpp)
+/// The page's sections are the steps before a session: previous and next are the action line's Back and Next (ap_action.cpp)
+bool section_open(const State& s, int dir);            // the step has the button for dir (-1 Back, 1 Next): the prompt shows it
+bool section_step(State& s, const ApView& v, const Input& in);   // PgUp / PgDn or a trigger pressed it: true when it took the tick
 void done(State& s, const ApView& v);                   // what the typed text does, by the field's hundreds
 
 /// The action line (ap_action.cpp): the rows at its right, its text, and Back

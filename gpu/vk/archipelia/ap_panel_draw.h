@@ -2,9 +2,9 @@
 #pragma once
 #include "ap_screens.h"
 namespace ap {
-/// How far a panel scrolls (layout units): `max` the furthest (0: all of it fits), `page` the visible height of its lines
+/// How far a panel scrolls (layout units): `max` the furthest (0: all of it fits)
 struct PanelScroll {
-    float max = 0, page = 0;
+    float max = 0;
 };
 /// The height a panel line takes at this text width (its wrapped lines counted, the gap after it): what panel_draw advances by; the
 /// Randomizer page measures its help with it too. first: the first line of the panel (a heading gets no air above it there)
