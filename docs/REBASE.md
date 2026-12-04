@@ -26,7 +26,14 @@ Upstream files we touch, each change marked `// Archipelia` (design: `docs/phase
 `gpu/vk/vk_menu_keys.h`, `nx2/build.py`, `host/hos_update.c`, `launcher/Logic/Randomizer/Ootrr.cs`,
 `setup/pack_tools.ps1` (robocopy's exit codes, `# Archipelia`), `host/save_files.c` and `host/save_files.h`
 (`hos_save_files_has_save`, for the save file's binding; `vk_menu.cpp` also carries the save list's room hooks in
-`files_open`, `draw_files` and the file select's input).
+`files_open`, `draw_files` and the file select's input), `host/nn_fs.c` (one line in `OpenFile` after
+`hos_save_card_wrote`: `hos_archipelia_save_opened(g, want_write)`, each save's seed, I-78) and `host/oot_menu.c`
+(in `hos_oot_menu_tick`, after the `hos_archipelia_tick` line: `hos_archipelia_menu_tick(screen)`, the Load list's
+marks, I-78), `host/nn_hid.c` (one line in `npad_states` after `mods_input(&buttons, stick)`:
+`hos_archipelia_pad(&buttons)`, A refused on a Load list entry of another seed, I-78). In `gpu/vk/vk_api.h` the ids
+`HOS_OPT_AP_LOAD_X`..`HOS_OPT_AP_LOAD_COUNT` (604-607); in `gpu/vk/vk_menu.cpp` the `ap_load_marks.h` include, one
+line in `menu_option_set`, `ap::load_marks_showing()` beside `ap::notice_showing()` in `showing_now` and
+`menu_record_image`, and `ap::load_marks_draw(...)` before the notices in `draw_overlays` and `menu_record_image` (I-78).
 
 Keep this list true. A new touched file is added here in the same commit as the change.
 

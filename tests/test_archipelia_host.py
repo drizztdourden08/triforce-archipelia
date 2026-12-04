@@ -1,8 +1,11 @@
-"""Archipelia host logic (host/archipelia/*.c except ap_osfs.c, ap_gamedata_oot.c and ap_link.c, which need the host build).
+"""Archipelia host logic (host/archipelia/*.c except ap_osfs.c, ap_gamedata_oot.c, ap_link.c, ap_slothook.c and the Load list's ap_load*.c,
+which need the host build).
 
 Compiled and run here: tests/archipelia/host_logic_test.c with the fake game (tests/archipelia/fake_gamedata.c): the seed
 state for Seed flag -1/0/1, locations on two reads, the goal, the Deliverer (ask, Got, pause, retry), DeathLink out and in,
-`N keep` order, the room file round trip, crash counting and the mod switch on a fake file system; tests/archipelia/bind_test.c: a save file's binding to a room.
+`N keep` order, the room file round trip, crash counting and the mod switch on a fake file system; tests/archipelia/bind_test.c: a save file's binding to a room;
+tests/archipelia/slot_test.c: each save's seed, and the saves a room may use (I-78); tests/archipelia/loadorder_test.c: which
+save each entry of the game's Load list shows, from its caption's time, and what it is to a run (I-78).
 
     python -I -B tests/test_archipelia_host.py [--cc gcc]
 """
@@ -15,7 +18,7 @@ import tempfile
 RUN_ALL_ARGS = ["--cc", "gcc", "--cxx", "g++"]
 
 ROOT = Path(__file__).resolve().parents[1]
-LOGIC = ["ap_out.c", "ap_names.c", "ap_roomfile.c", "ap_watch.c", "ap_deliver.c", "ap_deathlink.c", "ap_session.c", "ap_modswitch.c", "ap_bindgate.c"]
+LOGIC = ["ap_out.c", "ap_names.c", "ap_roomfile.c", "ap_watch.c", "ap_deliver.c", "ap_deathlink.c", "ap_session.c", "ap_modswitch.c", "ap_bindgate.c", "ap_slotgate.c"]
 
 
 def check(cond, what):
@@ -48,8 +51,18 @@ def main():
         run([str(exe)], says="host logic ok", cwd=tmp, env=dict(os.environ, AP_TEST_DIR=tmp))
         bind = Path(tmp) / "bind.exe"   # (a save file's binding to a room: ap_bind.h, ap_bindgate.c)
         run([a.cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-I" + str(ROOT / "host" / "archipelia"),
-             str(ROOT / "tests" / "archipelia" / "bind_test.c"), str(ROOT / "host" / "archipelia" / "ap_bindgate.c"), "-o", str(bind)])
+             str(ROOT / "tests" / "archipelia" / "bind_test.c"), str(ROOT / "host" / "archipelia" / "ap_bindgate.c"),
+             str(ROOT / "host" / "archipelia" / "ap_slotgate.c"), "-o", str(bind)])
         run([str(bind)], says="bind ok", cwd=tmp)
+        slot = Path(tmp) / "slot.exe"   # (each save's seed: ap_slotbind.h, ap_slotgate.c, asked by ap_bindgate.c)
+        run([a.cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-I" + str(ROOT / "host" / "archipelia"),
+             str(ROOT / "tests" / "archipelia" / "slot_test.c"), str(ROOT / "host" / "archipelia" / "ap_bindgate.c"),
+             str(ROOT / "host" / "archipelia" / "ap_slotgate.c"), "-o", str(slot)])
+        run([str(slot)], says="slot ok", cwd=tmp)
+        order = Path(tmp) / "loadorder.exe"   # (the Load list's entries: ap_caption.h, ap_loadorder.h, header only)
+        run([a.cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-I" + str(ROOT / "host" / "archipelia"),
+             str(ROOT / "tests" / "archipelia" / "loadorder_test.c"), "-o", str(order)])
+        run([str(order)], says="loadorder ok", cwd=tmp)
     print("PASS")
 
 

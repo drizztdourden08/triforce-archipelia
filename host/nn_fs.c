@@ -640,6 +640,7 @@ HLE(_ZN2nn2fs8OpenFileEPNS0_10FileHandleEPKci) {
     /* ((Triforce) the file select's cards, host/save_files.c: a slot of the save opened to be written is the slot the game
        saves in now; nothing while the save files are off) */
     if (want_write) { void hos_save_card_wrote(const char *guest_path); hos_save_card_wrote(g); }
+    { void hos_archipelia_save_opened(const char *guest_path, int write); hos_archipelia_save_opened(g, want_write); }   /* (Archipelia: each save's seed, host/archipelia/ap_slothook.c) */
     /* (mkw-recomp) HOS_NO_MOVIES=1: MKW's WebM movies (cup openings, billboards, emblems) are not found, and the
        game goes on without them (decoded by nn_video.c otherwise) */
     /* ((Triforce) 11-24: the two switches of an open, HOS_NO_MOVIES and HOS_FS_OVERLAY below, are read once, not at every

@@ -6,6 +6,7 @@
 #include "ap_names.h"
 #include "ap_osfs.h"
 #include "ap_session.h"
+#include "ap_slothook.h"
 #include "oot_gamedata.h"
 
 /* the ids P3 adds to gpu/vk/vk_api.h (HOS_OPT_AP_UP, HOS_OPT_AP_DOWN, HOS_OPT_AP_ACTIVE); the same numbers, kept here so
@@ -13,6 +14,7 @@
 enum { AP_OPT_UP = 600, AP_OPT_DOWN = 601, AP_OPT_ACTIVE = 602 };
 #define AP_DOWN_PER_TICK 16384
 #define AP_MIN_GAP_NS 4000000LL   /* (a frame is longer: the menus' screens and Link's update count once) */
+#define AP_PLAY_EVERY_NS 100000000LL   /* (the slot gate's look at whether a save is loaded: ap_slotgate_play) */
 
 int rx_option(int id, int otherwise);
 void rx_option_set(int id, int value);
@@ -42,12 +44,13 @@ static void take_byte(const ApGameData *gd, int byte, int64_t now) {
     line_over = 0;
 }
 
-/* No room joined, a seed's mod on: the save file played with it is bound to that seed (four times a second until it is),
-   so a room of another seed never sends its checks. The verdict is logged when it changes */
+/* No room joined, a seed's mod on: the save file played with it is bound to that seed, and the save in play judged
+   (ap_slotgate.h: what it writes keeps the seed), four times a second, so a room of another seed never sends its checks.
+   The verdict is logged when it changes */
 static void bind_offline(Ctx *c, int64_t now_ns) {
     static int64_t next_ns;
     static int logged = AP_BIND_FREE;
-    if (!mod_seed[0] || !bind_gate.on || bind_gate.verdict == AP_BIND_OURS || now_ns < next_ns) return;
+    if (!mod_seed[0] || !bind_gate.on || now_ns < next_ns) return;
     next_ns = now_ns + AP_STATE_EVERY_NS;
     ApGameData gd;
     ap_gamedata_oot(c, &gd);
@@ -57,11 +60,14 @@ static void bind_offline(Ctx *c, int64_t now_ns) {
     ap_bindgate_check(&bind_gate, mod_seed, linked == 1, NULL);
     if (bind_gate.verdict == logged) return;
     logged = bind_gate.verdict;
-    if (logged == AP_BIND_OURS) hos_log("archipelia: this save file is bound to the seed %s", mod_seed);
+    if (logged == AP_BIND_OURS) hos_log("archipelia: this save file and its save in play are the seed %s's", mod_seed);
     else hos_log("archipelia: %s", bind_gate.why);
 }
 
 static void tick(Ctx *c, int64_t now_ns) {
+    static int64_t play_ns;   /* (whether a save is loaded, ten times a second, before the checks below judge it) */
+    if (ap_slots()->on && (now_ns < play_ns || now_ns - play_ns >= AP_PLAY_EVERY_NS))
+        play_ns = now_ns, ap_slotgate_play(ap_slots(), oot_save_loaded(c));
     if (!rx_option(AP_OPT_ACTIVE, 0)) {   /* (the service wants no host side: one option call, nothing else) */
         if (was_active) {
             was_active = 0;
@@ -101,11 +107,18 @@ void hos_archipelia_tick(Ctx *c, int64_t now_ns) {
     atomic_flag_clear(&busy);
 }
 
+const char *ap_link_run_seed(void) {
+    return was_active && session_ready && session.active && session.sh.seed_key[0] ? session.sh.seed_key : mod_seed;
+}
+
 void hos_archipelia_start(const char *image_path) {
     (void)image_path;
     ApBindIo io;
     const int known = ap_osfs_bind_io(&io);
     ap_bindgate_init(&bind_gate, known ? &io : NULL, known && ap_osfs_had_save());
+    ApBindIo slots_io;
+    ap_slotgate_init(ap_slots(), ap_osfs_slots_io(&slots_io) ? &slots_io : NULL);
+    bind_gate.slots = ap_slots();
     char game[1024], mods[1024];
     ApFs fs;
     if (!ap_osfs_game_dir(game, sizeof game) || !ap_osfs_mods_dir(mods, sizeof mods)) return;

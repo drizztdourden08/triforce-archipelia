@@ -292,6 +292,12 @@ enum { HOS_OPT_AP_UP = 600, HOS_OPT_AP_DOWN = 601, HOS_OPT_AP_ACTIVE = 602 }; //
    would (its page, ap_page_open), 0 shuts it from there; option: 1 while the menu is open on that tab. The control pipe's
    `option set archipelia_open 1` is the same (gpu/vk/archipelia/ap_open.h) */
 enum { HOS_OPT_AP_OPEN = 603 }; // Archipelia
+/* Archipelia: the game's Load list in a run, its entries marked (host/archipelia/ap_loadlist.c, gpu/vk/archipelia/ap_load_marks.h).
+   Each frame the list runs, option_set for each entry: HOS_OPT_AP_LOAD_X and _Y its box in the layout's units (3840 x 2160,
+   the origin at the middle, y up), its place in bits 0-3, then x0 (y0) + 4096 and x1 (y1) + 4096, 13 bits each from bit 4
+   and bit 17; HOS_OPT_AP_LOAD_MARK its place, 1 this seed's or 2 refused << 4, its alpha 0..255 << 8; then
+   HOS_OPT_AP_LOAD_COUNT, the number of entries: the frame's marks are whole */
+enum { HOS_OPT_AP_LOAD_X = 604, HOS_OPT_AP_LOAD_Y, HOS_OPT_AP_LOAD_MARK, HOS_OPT_AP_LOAD_COUNT }; // Archipelia
 /* ((Triforce) 11-24: the Graphics and Display tabs' feature rows, 240 to 279 theirs. HOS_OPT_SHADOW_RES, option: the
    Graphics tab's Shadow resolution row, the size the sun's shadow cascades are drawn at: 0 the game's own (1600), 1 2200,
    2 3072 (host/oot_shadow.c, read each frame; host/oot_shadow_fit.c keeps the nearest cascade steady at 3072) */

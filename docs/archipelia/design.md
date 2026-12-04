@@ -96,6 +96,7 @@ Edits to Triforce files (each line or block marked `// Archipelia`):
 | `gpu/vk/vk_api.h` | `enum { HOS_OPT_AP_UP = 600, HOS_OPT_AP_DOWN = 601, HOS_OPT_AP_ACTIVE = 602 };` (no MKWVK_API_VERSION bump, rule at line 138) | P3 |
 | `gpu/vk/vk_replay.cpp` | in `option(id)`: `if (id == HOS_OPT_AP_DOWN) return ap::channel_take_down(); if (id == HOS_OPT_AP_ACTIVE) return ap::channel_active();` | P3 |
 | `gpu/vk/vk_menu.cpp` | `menu_option_set`: `if (id == HOS_OPT_AP_UP) { ap::channel_put_up(value); return; }`; tab entry `kArchipeliaTab = 97` and page `kArchipeliaPage = 12`; draw_tabs `entry[TAB_COUNT+3]`, entry after the last regular tab and before Debug; nav (around 9308/9317) and hits (9451/10649) know the entry; page tick/draw hand-off beside `mods_tick` (10619); `ap_notice_draw` beside `draw_ach_notice`; `mods_keyboard` split into `menu_keyboard_draw/menu_keyboard_key` with parameters (Mods keeps its behaviour); `menu_text_wanted()` also true while `ap_page_text_wanted()`; fill `ApMenuHost`; existing tab tests updated | P3 |
+| `host/nn_hid.c`, `host/oot_menu.c`, `gpu/vk/vk_api.h`, `gpu/vk/vk_menu.cpp` | the game's Load list in a run: `hos_archipelia_pad(&buttons)` after `mods_input`, `hos_archipelia_menu_tick(screen)`, ids 604-607, the marks' option, showing and draw lines ("Saves in a file", `docs/REBASE.md`) | I-78 |
 | `gpu/vk/vk_menu_i18n.cpp`, `vk_menu_keys.h` | tab name "Archipelia"; nothing new in keys unless the tab needs a label key | P3 |
 | `gpu/vk/vk_menu.h` | nothing (ap_page.h is the interface) | - |
 | `nx2/build.py` | section 3 | P4 |
@@ -216,6 +217,49 @@ is another start. As SoH binds a save to a room (its `ApSave.cpp`), a save file 
   its game, seed and slot.
 - The file's saves are what `hos_save_files_has_save` sees at the start; a file bound in this run counts as having saves
   from then on, so it is never bound again to another seed in the same run.
+
+### Saves in a file (I-78)
+
+A file's binding is not enough: the game's own Load screen (pause menu, autoloads) lists every save of the file, and a
+file used across seeds holds saves of earlier seeds. Each save (`save:/slot_00` to `slot_11`) is bound too:
+
+- **Where**: `<file folder>/archipelia-slots.txt` (`ap_slotbind.h`), beside `archipelia-bound.txt`. One line per seeded
+  save: `slot_03=<seed key> <room>`. A line with no seed key is skipped. Never inside the save (Commit replaces it whole).
+- **Which save is loaded**: `host/nn_fs.c` OpenFile tells `ap_slothook.c` of each `save:` open. A read of
+  `slot_NN/progress.sav` is a load of that slot; a save loaded with no such read is a new game (the run's).
+- **The rule** (`ap_slotgate.c`, asked by `ap_bindgate_check` once the file passes): with no room and no seed mod every
+  save is free. Otherwise a save recorded for this seed is the room's; one recorded for another seed is refused; an
+  unrecorded save is refused too, unless the loaded save carries this seed's own `OOTRR.Seed.<key>` flag (linked): it was
+  played with this seed before records existed, and is recorded then. Refused is the file's refused: `H foreign`, the `I`
+  line names the slot and its seed, nothing is watched, linked or sent, `N` is refused.
+- **When written**: each time the game opens a slot to write it (`want_write`), with the seed of the play the gate last
+  judged (another seed's play keeps its own seed, so a save never changes seed by being saved again). A write with no
+  judged play (at the title) clears the slot's line. The file is written only when a line changes.
+- **The game's Load list** (`ap_loadlist.c`, from `hos_archipelia_menu_tick` in `host/oot_menu.c`): in a run (a room
+  joined, or a seed's mod on; `ap_link_run_seed`), every entry whose save was not written in the run's seed is drawn
+  grey with the logo and its red sign at the entry's top right, and cannot be loaded; an entry of the run's seed gets the
+  logo alone (as the save cards, I-71). Outside a run nothing is drawn or blocked.
+  - *Which save an entry shows* (`ap_loadorder.h`): the list's entries are a carousel's places, one per save, sorted by
+    the save's time, newest at the top; place `p` is the rank from the bottom (top = place n-1). No field of the list
+    says the slot (load-trace-46, load-order-46). So when the list opens the host reads each `slot_NN/caption.sav`
+    (`ap_osfs_slots_dir`), takes the save's time from it (`ap_caption.h`: six (key hash, value) pairs before the
+    picture: year, month, day, hour, minute, second), sorts the saves oldest first (the same second: the lower slot is
+    the older) and place `p` is the `p`-th. If the count differs from the list's, or a time is missing, nothing is
+    marked or blocked and the log says so.
+  - *What it is to the run* (`ap_place_mark`): `ap_slot_verdict` over the slots file (`ap_slotgate_seeds`) and the run's
+    seed: this seed's is marked; another seed's, or one with no record, is refused (an unrecorded save of this seed
+    cannot be told from the list; it stays refused there).
+  - *Not loadable* (`ap_loadpad.c`, one line in `host/nn_hid.c` after `mods_input`): a press of A that starts while
+    the game's cursor (its focus manager, as `oot_menu.c` reads it) is on a refused entry is taken out of the buttons
+    until A is let go, the system menu's cancel sound plays and the log names the slot. The game never starts that load;
+    the slot gate above stays the guarantee (a click or touch the game may take is not filtered).
+  - *Drawn* (`gpu/vk/archipelia/ap_load_marks.cpp`, `vk_api.h` `HOS_OPT_AP_LOAD_X`..`_COUNT`): each frame the host sends
+    each entry's hit box (layout units), mark and the list's alpha; the renderer maps them on the game's grid
+    (`menu_grid`) at any window size, clipped under the list's header, and fades them with the list. A box that is not
+    the plate's size falls back to the plate measured at 1280 x 720 (x -1086..1095, 375 high). Refused: a flat grey
+    over the whole entry, the picture too (ImGui cannot turn the game's own pixels to grey shades); then the logo.
+  - The log line `archipelia: the Load list in the run of seed ...` gives each place's slot, mark and box once an
+    opening. `HOS_AP_LOAD_TRACE=1` (`ap_loadtrace.c`) still logs the list's changing fields, for later layout questions.
 
 Room file (`ap_roomfile`): `<save dir>/archipelia-<seed_key>.txt` from `hos_save_files_dir(&first)`; when that returns
 NULL, `hos_game_path_a("archipelia/rooms/<seed_key>.txt")`. Text, one key per line, written to `.tmp` then renamed:
