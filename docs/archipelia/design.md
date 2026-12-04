@@ -227,14 +227,20 @@ file used across seeds holds saves of earlier seeds. Each save (`save:/slot_00` 
   save: `slot_03=<seed key> <room>`. A line with no seed key is skipped. Never inside the save (Commit replaces it whole).
 - **Which save is loaded**: `host/nn_fs.c` OpenFile tells `ap_slothook.c` of each `save:` open. A read of
   `slot_NN/progress.sav` is a load of that slot; a save loaded with no such read is a new game (the run's).
-- **The rule** (`ap_slotgate.c`, asked by `ap_bindgate_check` once the file passes): with no room and no seed mod every
-  save is free. Otherwise a save recorded for this seed is the room's; one recorded for another seed is refused; an
+- **The rule** (`ap_slotgate.c`, asked by `ap_bindgate_check`; I-79: it is asked even when the file is bound to another
+  seed or holds saves made outside any room, and its verdict is the gate's, so a new game or a save of this seed in such a
+  file is the room's and the file is bound to the room again; only with no slot gate does the file's binding refuse on
+  its own): with no room and no seed mod every save is free. Otherwise a save recorded for this seed is the room's; one recorded for another seed is refused; an
   unrecorded save is refused too, unless the loaded save carries this seed's own `OOTRR.Seed.<key>` flag (linked): it was
   played with this seed before records existed, and is recorded then. Refused is the file's refused: `H foreign`, the `I`
   line names the slot and its seed, nothing is watched, linked or sent, `N` is refused.
 - **When written**: each time the game opens a slot to write it (`want_write`), with the seed of the play the gate last
   judged (another seed's play keeps its own seed, so a save never changes seed by being saved again). A write with no
-  judged play (at the title) clears the slot's line. The file is written only when a line changes.
+  judged play (at the title) clears the slot's line; a write of a play before its first check (a new game saves at once)
+  takes the play's seed when that check comes. The file is written only when a line changes.
+- **Told in game** (I-79): when the host reports `H foreign`, the service shows a toast over the game ("This save is not
+  this room's: its checks are not sent", `ap_core_events.cpp`), once each time a refused save is loaded; the tab says to
+  load a save made in this room or start a new game, and the `I` line names the save's seed.
 - **The game's Load list** (`ap_loadlist.c`, from `hos_archipelia_menu_tick` in `host/oot_menu.c`): in a run (a room
   joined, or a seed's mod on; `ap_link_run_seed`), every entry whose save was not written in the run's seed is drawn
   grey with the logo and its red sign at the entry's top right, and cannot be loaded; an entry of the run's seed gets the

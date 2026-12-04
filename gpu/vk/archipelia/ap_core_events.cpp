@@ -30,12 +30,14 @@ void Core::deathlink_out() { if (client_) client_->deathlink_bounce(""); }
 std::string Core::item_name(int64_t item) { return client_ ? client_->item_name(item) : "item " + std::to_string(item); }
 
 void Core::game_state(const std::string& state) {   // H
+    // (I-79: a refused save is told over the game, not only in the tab and the log; once each time one is loaded)
+    if (state == "foreign" && v_.game_state != state) notice("This save is not this room's: its checks are not sent");
     v_.game_state = state;
     if (v_.stage == Stage::Failed || v_.stage == Stage::Restart || v_.stage == Stage::Building) return;
     if (state == "linked") set_stage(Stage::Playing, "");
     else if (state == "unlinked") set_stage(Stage::Linking, "Link this save to the seed: keep its progress or start fresh.");
     else if (state == "foreign")   // (design.md "Save files and rooms": the host tells why on an I line)
-        set_stage(Stage::Connecting, "This save file is not this room's, so its checks are not sent. Choose this room's save file, or an empty one, at the title.");
+        set_stage(Stage::Connecting, "This save is not this room's, so its checks are not sent. Load a save made in this room, or start a new game.");
     else if (state == "title" && !picked_patch_.empty() && !seed_key_.empty() && !mod_installed(mods_, seed_key_)) build();   // (the game reports a missing mod only once a save is loaded, so the title screen is the time to build)
     else if (state == "nomod") {
         if (picked_patch_.empty()) fail("This seed's mod is not installed. Put its .apootrr patch in " + paths_.patches.string() + ", pick it, and connect again.");

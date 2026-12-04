@@ -11,7 +11,7 @@ void ap_slotgate_init(ApSlotGate *g, const ApBindIo *io) {
     memset(g, 0, sizeof *g);
     atomic_flag_clear(&g->busy);
     if (io && io->read && io->write) g->io = *io, g->on = 1;
-    g->opened = g->play_slot = -1;
+    g->opened = g->play_slot = g->pending = -1;
 }
 
 /* (lock held) the slots file, read once */
@@ -43,11 +43,11 @@ void ap_slotgate_play(ApSlotGate *g, int save_loaded) {
     if (!g || !g->on) return;
     lock(g);
     if (save_loaded && g->opened >= 0) {   /* (a save loaded: from the title, or the pause menu's Load in play) */
-        g->play_slot = g->opened, g->opened = -1, g->judged = 0;
+        g->play_slot = g->opened, g->opened = -1, g->judged = 0, g->pending = -1;
     } else if (save_loaded && !g->in_play) {   /* (a play begun with no slot read: a new game) */
-        g->play_slot = -1, g->judged = 0;
+        g->play_slot = -1, g->judged = 0, g->pending = -1;
     } else if (!save_loaded && g->in_play) {   /* (back at the title: what is written now is no play's) */
-        g->judged = 0;
+        g->judged = 0, g->pending = -1;
     }
     g->in_play = save_loaded;
     unlock(g);
@@ -73,6 +73,8 @@ int ap_slotgate_check(ApSlotGate *g, const char *seed, int linked, const char *r
     g->judged = 1;   /* (a refused play writes what it is: another seed's, or no seed's) */
     ap_bind_copy(g->play_seed, sizeof g->play_seed, ok ? seed : s->seed, strlen(ok ? seed : s->seed));
     ap_bind_copy(g->play_room, sizeof g->play_room, ok && room ? room : s->room, strlen(ok && room ? room : s->room));
+    if (g->pending >= 0 && ap_slots_set(&g->seeds, g->pending, g->play_seed, g->play_room)) keep(g);   /* (written before this check) */
+    g->pending = -1;
     if (!ok) ap_slot_why(verdict, s, why, cap);
     unlock(g);
     return ok ? AP_BIND_OURS : verdict;
@@ -83,6 +85,7 @@ void ap_slotgate_wrote(ApSlotGate *g, int slot) {
     lock(g);
     load(g);
     const int judged = g->in_play && g->judged;
+    if (g->in_play && !g->judged) g->pending = slot;   /* (this play, not judged yet: the check gives it the play's seed) */
     if (ap_slots_set(&g->seeds, slot, judged ? g->play_seed : NULL, g->play_room)) keep(g);
     unlock(g);
 }

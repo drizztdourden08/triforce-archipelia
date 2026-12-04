@@ -8,7 +8,8 @@
    - play: whether a save is loaded, each tick: the slot read last is the save in play; a save loaded with no slot read
      since the last one was taken is a new game, which belongs to the run it is played in;
    - wrote: the game opened a slot's file to write it: the slot takes the seed of the play that writes it (judged by the
-     last check), or loses its seed when no run judged that play (written outside any room, or at the title). */
+     last check), or loses its seed when no run judged that play (written outside any room, or at the title). A play's
+     write before its first check (a new game saves at once) takes the play's seed when the check comes (I-79). */
 #pragma once
 #include <stdatomic.h>
 #include <stddef.h>
@@ -25,6 +26,7 @@ typedef struct ApSlotGate {
     int in_play;             /* a save was loaded at the last tick */
     int play_slot;           /* the slot the save in play was loaded from; -1 a new game, or not known */
     int judged;              /* a check judged this play: what it writes takes play_seed */
+    int pending;             /* a slot this play wrote before a check judged it, -1 none: it takes play_seed once judged */
     char play_seed[AP_BIND_SEED], play_room[AP_BIND_ROOM];
 } ApSlotGate;
 

@@ -81,9 +81,9 @@ static inline int ap_slot_verdict(const ApSlotSeed *s, int in_room, const char *
 /* why a room refuses a save (OTHER, PROGRESS), one sentence; "" for the others */
 static inline void ap_slot_why(int verdict, const ApSlotSeed *s, char *out, size_t cap) {
     if (verdict == AP_BIND_OTHER)
-        snprintf(out, cap, "This save was made in another seed (%s%s%s). Its checks are not sent to this room: load a save made in this room.",
+        snprintf(out, cap, "This save was made in another seed (%s%s%s). Its checks are not sent to this room: load a save made in this room, or start a new game.",
                  s->seed, s->room[0] ? ", room " : "", s->room);
     else if (verdict == AP_BIND_PROGRESS)
-        snprintf(out, cap, "This save was made outside this room. Its checks are not sent to this room: load a save made in this room.");
+        snprintf(out, cap, "This save was made outside this room. Its checks are not sent to this room: load a save made in this room, or start a new game.");
     else if (cap) out[0] = 0;
 }
