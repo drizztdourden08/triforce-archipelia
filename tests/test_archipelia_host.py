@@ -3,7 +3,8 @@ which need the host build).
 
 Compiled and run here: tests/archipelia/host_logic_test.c with the fake game (tests/archipelia/fake_gamedata.c): the seed
 state for Seed flag -1/0/1, locations on two reads, the goal, the Deliverer (ask, Got, pause, retry), DeathLink out and in,
-`N keep` order, the room file round trip, crash counting and the mod switch on a fake file system; tests/archipelia/bind_test.c: a save file's binding to a room;
+`N keep` order, the room file round trip, crash counting and the mod switch on a fake file system; tests/archipelia/chest_watch_test.c:
+a chest's check from the room's `L` line and the game's own flag hash, none for a chest the room does not list (I-80); tests/archipelia/bind_test.c: a save file's binding to a room;
 tests/archipelia/slot_test.c: each save's seed, and the saves a room may use (I-78); tests/archipelia/loadorder_test.c: which
 save each entry of the game's Load list shows, from its caption's time, and what it is to a run (I-78).
 
@@ -49,6 +50,11 @@ def main():
              str(ROOT / "tests" / "archipelia" / "host_logic_test.c"), str(ROOT / "tests" / "archipelia" / "fake_gamedata.c")]
             + [str(ROOT / "host" / "archipelia" / n) for n in LOGIC] + ["-o", str(exe)])
         run([str(exe)], says="host logic ok", cwd=tmp, env=dict(os.environ, AP_TEST_DIR=tmp))
+        chest = Path(tmp) / "chest_watch.exe"   # (a chest's check through the watch, the game's flag hashes: I-80)
+        run([a.cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-I" + str(ROOT / "host" / "archipelia"), "-I" + str(ROOT / "tests" / "archipelia"),
+             str(ROOT / "tests" / "archipelia" / "chest_watch_test.c"), str(ROOT / "tests" / "archipelia" / "fake_gamedata.c")]
+            + [str(ROOT / "host" / "archipelia" / n) for n in LOGIC] + ["-o", str(chest)])
+        run([str(chest)], says="chest watch ok", cwd=tmp, env=dict(os.environ, AP_TEST_DIR=tmp))
         bind = Path(tmp) / "bind.exe"   # (a save file's binding to a room: ap_bind.h, ap_bindgate.c)
         run([a.cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-I" + str(ROOT / "host" / "archipelia"),
              str(ROOT / "tests" / "archipelia" / "bind_test.c"), str(ROOT / "host" / "archipelia" / "ap_bindgate.c"),
