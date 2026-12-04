@@ -1,0 +1,75 @@
+"""Kaeporalia's gate for the game-free regression workflow (docs/archipelia/regression-ci.md): fail only on what fails on
+our tree and passes on the Triforce Project's tree at the merge-base. Both lists are printed, nothing is hidden.
+
+    python -I -B tools/ci/upstream_diff.py tests OURS.log UPSTREAM.log           # two tests/run_all.py outputs
+    python -I -B tools/ci/upstream_diff.py steps NAME --ours O... --upstream U...   # step outcomes of a C++ fixture job
+
+A check that exists only on our tree counts as ours: it fails the gate when it fails. Exit 1 on a gate failure."""
+import argparse
+import re
+import sys
+
+LINE = re.compile(r"^(pass|FAIL|TIMEOUT)\s+[\d.]+s\s+(\S.*?)\s*$")
+
+
+def results(path):
+    """check name -> status, from the per-check lines tests/run_all.py prints as each check finishes"""
+    found = {}
+    with open(path, encoding="utf-8", errors="replace") as f:
+        for line in f:
+            m = LINE.match(line.rstrip("\n"))
+            if m:
+                found[m.group(2)] = m.group(1)
+    return found
+
+
+def show(title, names):
+    print("%s (%d)" % (title, len(names)))
+    for n in sorted(names):
+        print("  " + n)
+
+
+def compare_tests(ours_log, upstream_log):
+    ours, upstream = results(ours_log), results(upstream_log)
+    if not ours:
+        print("upstream_diff: no check result in %s: the runner did not finish on our tree" % ours_log)
+        return 1
+    if not upstream:
+        print("upstream_diff: no check result in %s: upstream's run did not finish, so nothing is excused" % upstream_log)
+    ours_failed = {n for n, s in ours.items() if s != "pass"}
+    both = {n for n in ours_failed if upstream.get(n, "pass") != "pass"}
+    gate = {n for n in ours_failed if upstream.get(n, "pass") == "pass"}
+    only_upstream = {n for n, s in upstream.items() if s != "pass" and ours.get(n) == "pass"}
+    print("\n==== Kaeporalia gate: ours %d checks (%d fail), upstream merge-base %d checks (%d fail)" % (
+        len(ours), len(ours_failed), len(upstream), sum(s != "pass" for s in upstream.values())))
+    show("fail on ours AND on upstream's tree: upstream's own, listed, not gating", both)
+    show("fail on upstream's tree only: ours fixed them", only_upstream)
+    show("FAIL ON OURS, PASS ON UPSTREAM (or absent there): the gate", gate)
+    return 1 if gate else 0
+
+
+def compare_steps(name, ours, upstream):
+    ours_failed, upstream_failed = "failure" in ours, "failure" in upstream
+    print("\n==== Kaeporalia gate, %s: ours %s, upstream merge-base %s" % (
+        name, "FAILS" if ours_failed else "passes", "fails" if upstream_failed else "passes"))
+    if ours_failed and upstream_failed:
+        print("  fails on upstream's tree too: upstream's own, listed, not gating")
+    return 1 if ours_failed and not upstream_failed else 0
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = p.add_subparsers(dest="mode", required=True)
+    t = sub.add_parser("tests")
+    t.add_argument("ours")
+    t.add_argument("upstream")
+    s = sub.add_parser("steps")
+    s.add_argument("name")
+    s.add_argument("--ours", nargs="+", required=True)
+    s.add_argument("--upstream", nargs="+", required=True)
+    a = p.parse_args()
+    return compare_tests(a.ours, a.upstream) if a.mode == "tests" else compare_steps(a.name, a.ours, a.upstream)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
