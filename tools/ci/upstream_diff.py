@@ -2,6 +2,7 @@
 our tree and passes on the Triforce Project's tree at the merge-base. Both lists are printed, nothing is hidden.
 
     python -I -B tools/ci/upstream_diff.py tests OURS.log UPSTREAM.log           # two tests/run_all.py outputs
+    python -I -B tools/ci/upstream_diff.py failed OURS.log                          # the checks that failed there, one per line
     python -I -B tools/ci/upstream_diff.py steps NAME --ours O... --upstream U...   # step outcomes of a C++ fixture job
 
 A check that exists only on our tree counts as ours: it fails the gate when it fails. Exit 1 on a gate failure."""
@@ -63,11 +64,16 @@ def main():
     t = sub.add_parser("tests")
     t.add_argument("ours")
     t.add_argument("upstream")
+    f = sub.add_parser("failed")
+    f.add_argument("log")
     s = sub.add_parser("steps")
     s.add_argument("name")
     s.add_argument("--ours", nargs="+", required=True)
     s.add_argument("--upstream", nargs="+", required=True)
     a = p.parse_args()
+    if a.mode == "failed":
+        print("\n".join(sorted(n for n, st in results(a.log).items() if st != "pass")))
+        return 0
     return compare_tests(a.ours, a.upstream) if a.mode == "tests" else compare_steps(a.name, a.ours, a.upstream)
 
 

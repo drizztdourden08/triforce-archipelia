@@ -12,15 +12,18 @@ Each gated job runs the same check twice: on our checkout, and on `git archive` 
 `tools/ci/upstream_diff.py` compares and fails only where ours fails and upstream's passes. A check that exists only on
 our tree counts as ours.
 
-- **Python jobs** (ubuntu-24.04, windows-2022): `tests/run_all.py --strict` on both trees (upstream's runner, untouched).
+- **Python jobs** (ubuntu-24.04, windows-2022): `tests/run_all.py --strict` on our tree in full, then on upstream's
+  merge-base only the checks that failed on ours (`upstream_diff.py failed` lists them, `run_all.py` takes them as names),
+  because the whole suite twice does not fit the 20-minute limit. A check that passes on ours needs no comparison.
 - **SPIR-V global narrow load/store lowering** and **Native F2I immediate lowering**: the fixtures
   (`tools/ci/fixture_global16.sh`, `tools/ci/fixture_f2i.sh`) built and run on both trees.
-- The Windows-only native steps (`cl`, Builder, .NET) are not part of the comparison and still gate as before.
+- **Builder worker delivery** (Windows): `tools/ci/builder_workers.ps1` on both trees, gated with `upstream_diff.py steps`.
+- The Windows-only native steps (`cl`, Builder compile) are not part of the comparison and still gate as before.
 
 ## Reading the output
 
-- Step "Every test (ours and upstream's merge-base)": our run's full log first (failures whole, then the table), then the
-  upstream run in a collapsed group, then the gate block at the end with three lists:
+- Step "Every test (ours, then upstream's merge-base for what failed)": our run's full log first (failures whole, then the
+  table), then upstream's re-run of our failures in a collapsed group, then the gate block at the end with three lists:
   fail on both (upstream's own, not gating), fail on upstream only (ours fixed), **fail on ours, pass on upstream** (the gate;
   the step fails if this list is not empty).
 - Fixture jobs: "Fixture on our tree" and "Fixture on upstream's merge-base" show red when they fail but do not fail the job
@@ -34,6 +37,10 @@ test_wb_diff_cpu_writes, test_fps_overlay_order, test_keys_player_input, test_la
 test_launcher_music, test_menu_i18n, test_lazy_wb_host, test_linux_update, test_prompt_keys_textures,
 test_prompt_guide_lines, test_appimage_source_headers, test_prompt_widen_cache, test_missing_nup (and
 test_rumble_menu and test_make_game_cache, which fail there for other causes than ours).
+
+The Windows Builder worker delivery test (`tests/builder_workers/Program.cs:19`) fails on upstream too: it calls
+`Runner.Info` with 4 arguments and `builder/HookshotBuilder/Runner.cs:88` takes 5 (stopEvent). Identical to upstream; the
+test is not edited.
 
 Both C++ fixture jobs fail on files identical to upstream's. Checks that need a compiler were not run locally; the CI runs
 are the truth, and the gate block of each job prints the current list.

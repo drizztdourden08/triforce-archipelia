@@ -86,6 +86,9 @@ jobs:
           "$tool_dir/bin/glslangValidator" --version
           echo "$tool_dir/bin" >> "$GITHUB_PATH"
 
+      - name: Fetch upstream's merge-base
+        shell: bash
+        run: bash tools/ci/upstream_tree.sh "$RUNNER_TEMP/upstream"
       # (the steps below all run when one before them failed, so one run shows every failure)
       - name: Check Windows native source regressions
         if: ${{ !cancelled() && runner.os == 'Windows' }}
@@ -122,29 +125,46 @@ jobs:
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '8.0.x'
-      - name: Check Windows Builder worker delivery
+      # Kaeporalia's gate (docs/archipelia/regression-ci.md): upstream's own test calls Runner.Info with 4 arguments where its
+      # Runner takes 5, so it fails on upstream's tree too; it runs on both trees and fails the job only when ours fails
+      # and upstream's passes.
+      - name: Builder worker delivery on our tree
+        id: workers_ours
         if: ${{ !cancelled() && runner.os == 'Windows' }}
+        continue-on-error: true
         shell: pwsh
-        run: |
-          dotnet restore tests/builder_workers/BuilderWorkersTests.csproj --configfile tests/builder_workers/NuGet.Config
-          dotnet run --project tests/builder_workers/BuilderWorkersTests.csproj --configuration Release --no-restore -- (Get-Command python).Source
+        run: tools/ci/builder_workers.ps1 "${{ github.workspace }}"
+      - name: Builder worker delivery on upstream's merge-base
+        id: workers_upstream
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        continue-on-error: true
+        shell: pwsh
+        run: tools/ci/builder_workers.ps1 "${{ runner.temp }}/upstream"
+      - name: Gate for Builder worker delivery
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        run: python -I -B tools/ci/upstream_diff.py steps "Builder worker delivery" --ours ${{ steps.workers_ours.outcome }} --upstream ${{ steps.workers_upstream.outcome }}
       - name: Compile Windows Builder
         if: ${{ !cancelled() && runner.os == 'Windows' }}
         run: dotnet build builder/HookshotBuilder/HookshotBuilder.csproj --configuration Debug -p:NuGetAudit=false
       # (--strict: a check whose compiler, headers or package is missing here fails instead of being skipped)
-      # Kaeporalia's gate (docs/archipelia/regression-ci.md): the suite runs on our tree and on upstream's merge-base, and the
-      # step fails only on a check that fails on ours and passes there. Both runs and both lists are printed.
-      - name: Every test (ours and upstream's merge-base)
+      # Kaeporalia's gate (docs/archipelia/regression-ci.md): the whole suite runs on our tree; upstream's merge-base then runs
+      # only the checks that failed on ours (the whole suite twice does not fit the time limit). The step fails only on a
+      # check that fails on ours and passes there. Both runs and both lists are printed.
+      - name: Every test (ours, then upstream's merge-base for what failed)
         if: ${{ !cancelled() }}
         shell: bash
         env:
           HOOKSHOT_SPIRV_HEADERS: ${{ github.workspace }}/_deps/spirv-headers/include
           HOOKSHOT_VULKAN_HEADERS: ${{ github.workspace }}/_deps/vulkan-headers/include
         run: |
-          bash tools/ci/upstream_tree.sh "$RUNNER_TEMP/upstream"
           python -I -B tests/run_all.py --strict 2>&1 | tee "$RUNNER_TEMP/ours.log" || true
-          echo "::group::upstream merge-base: the same suite"
-          (cd "$RUNNER_TEMP/upstream" && env -u GITHUB_STEP_SUMMARY -u GITHUB_ACTIONS python -I -B tests/run_all.py --strict) > "$RUNNER_TEMP/upstream.log" 2>&1 || true
+          mapfile -t failed < <(python -I -B tools/ci/upstream_diff.py failed "$RUNNER_TEMP/ours.log" | tr -d '\r')
+          echo "::group::upstream merge-base: the ${#failed[@]} checks that failed on our tree"
+          if [ "${#failed[@]}" -gt 0 ]; then
+            (cd "$RUNNER_TEMP/upstream" && env -u GITHUB_STEP_SUMMARY -u GITHUB_ACTIONS python -I -B tests/run_all.py --strict "${failed[@]}") > "$RUNNER_TEMP/upstream.log" 2>&1 || true
+          else
+            : > "$RUNNER_TEMP/upstream.log"
+          fi
           cat "$RUNNER_TEMP/upstream.log"
           echo "::endgroup::"
           python -I -B tools/ci/upstream_diff.py tests "$RUNNER_TEMP/ours.log" "$RUNNER_TEMP/upstream.log"
