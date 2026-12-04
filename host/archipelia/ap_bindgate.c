@@ -1,5 +1,6 @@
 /* Archipelia: the gate of this run's save file (see ap_bindgate.h) */
 #include "ap_bindgate.h"
+#include "ap_slotgate.h"
 #include <string.h>
 
 void ap_bindgate_init(ApBindGate *g, const ApBindIo *io, int had_save) {
@@ -36,9 +37,8 @@ int ap_bindgate_check(ApBindGate *g, const char *seed, int linked, const ApBindi
     const int verdict = ap_bind_verdict(&g->file, g->has_save, 1, seed);
     if (verdict == AP_BIND_FREE || verdict == AP_BIND_OURS || (verdict == AP_BIND_PROGRESS && linked)) {
         bind(g, seed, label);
-        g->verdict = AP_BIND_OURS;
-        g->why[0] = 0;
-        return 1;
+        g->verdict = ap_slotgate_check(g->slots, seed, linked, g->file.room, g->why, sizeof g->why);
+        return g->verdict == AP_BIND_OURS;
     }
     g->verdict = verdict;
     ap_bind_why(verdict, &g->file, g->why, sizeof g->why);

@@ -4,3 +4,4 @@
 #include "../hos.h"
 void hos_archipelia_tick(Ctx *c, int64_t now_ns); /* game thread, every frame: the menu screens' update (title, file select) and Link's update */
 void hos_archipelia_start(const char *image_path); /* before hos_mods_init: ap_modswitch */
+void hos_archipelia_menu_tick(uint64_t screen);    /* host/oot_menu.c, each menu screen's update: ap_loadtrace.c (HOS_AP_LOAD_TRACE) */
