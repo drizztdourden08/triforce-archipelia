@@ -11,7 +11,7 @@ namespace {
 constexpr int kPlaces = 16;
 constexpr int kNone = 0, kRefused = 2;           // (host/archipelia/ap_loadorder.h AP_PLACE_*: 1 is the run's own)
 constexpr int64_t kFreshNs = 150000000;          // (the host tells each frame the list runs: not told this long, it is shut)
-// An entry's plate where its hit box does not give it (ap_loadlist.c logs each box once an opening): the game's list at
+// An entry's plate, drawn smaller than its hit box (ap_loadlist.c logs each box once an opening): the game's list at
 // 1280 x 720 (X:/triforce-build/runs/load-order-46) has it 278 to 1005 px across and 125 px high, and its header's band
 // ends 60 px down, over the entries that scroll under it. In the grid's units (3 a pixel there, y up from the middle)
 constexpr float kPlateX0 = -1086, kPlateX1 = 1095, kPlateH = 375, kHeaderY = 900;
@@ -58,12 +58,11 @@ void load_marks_draw(ui::Ctx& c, const ::mkwvk::game_grid::Place& g) {
         const int y = places[p].y.load(std::memory_order_relaxed), what = what_of(mark);
         const float alpha = (float)(mark >> 8 & 255) / 255.0f;
         if (what == kNone || alpha <= 0) continue;
-        float x0 = low(x), x1 = high(x), y0 = low(y), y1 = high(y);
-        if (x1 - x0 < 1200 || x1 - x0 > 3000) x0 = kPlateX0, x1 = kPlateX1;   // (a box that is not the plate: the plate's own span)
-        if (y1 - y0 < 250 || y1 - y0 > 500) {
-            const float mid = (y0 + y1) * 0.5f;
-            y0 = mid - kPlateH * 0.5f, y1 = mid + kPlateH * 0.5f;
-        }
+        // (the plate's own size about the hit box's middle: the box is wider and taller than the plate drawn, load-check-47)
+        const float bx0 = low(x), bx1 = high(x), mid = (low(y) + high(y)) * 0.5f;
+        const float cx = bx1 - bx0 >= 1200 && bx1 - bx0 <= 3000 ? (bx0 + bx1) * 0.5f : (kPlateX0 + kPlateX1) * 0.5f;
+        const float x0 = cx - (kPlateX1 - kPlateX0) * 0.5f, x1 = cx + (kPlateX1 - kPlateX0) * 0.5f;
+        const float y0 = mid - kPlateH * 0.5f, y1 = mid + kPlateH * 0.5f;
         const ImVec2 a(px(x0), py(y1)), b(px(x1), py(y0));
         const int vtx0 = c.d->VtxBuffer.Size;
         // (refused: the whole entry, its picture too, under a flat grey that takes most of its colour; the game's own pixels
