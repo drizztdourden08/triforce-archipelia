@@ -51,9 +51,23 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-      # (the one package a test imports: nx2/test_nup_codec.py's zstandard. The runner itself needs none)
+      # (what the tests import: zstandard, capstone and lz4 (nx2/ and the code mods), unicorn (the instruction checks),
+      # Pillow, numpy, fontTools, astc-encoder-py and texture2ddecoder (the prompt textures). The runner itself needs none.
+      # The versions are scripts/windows/python-wheels.lock's, or the newest a Python 3.12 wheel exists for)
       - name: Python packages for the tests
-        run: python -m pip install --disable-pip-version-check --no-deps zstandard==0.25.0
+        run: >-
+          python -m pip install --disable-pip-version-check --no-deps --only-binary :all:
+          zstandard==0.25.0 capstone==5.0.9 lz4==4.4.5 unicorn==2.1.4 pillow==12.3.0 numpy==2.3.5 fonttools==4.68.0
+          astc-encoder-py==0.1.12 texture2ddecoder==1.0.6
+      # (the tests' C and C++ fixtures are written for llvm-mingw, the compiler the game is built with: the Windows
+      # runner's own clang targets the MSVC headers, where getenv, fopen, sscanf and S_ISDIR are not as the fixtures use them)
+      - name: llvm-mingw first on PATH
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $folder = python -I scripts/release_parts.py llvm-mingw "$env:RUNNER_TEMP/llvm"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Add-Content -Path $env:GITHUB_PATH -Value (Join-Path $folder 'bin')
       - name: Compilers and the SPIR-V validator
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y g++ clang spirv-tools

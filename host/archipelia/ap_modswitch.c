@@ -33,7 +33,7 @@ static int move(const ApFs *fs, const char *mods, const char *from, const char *
 }
 
 int ap_modswitch_apply(const ApFs *fs, const char *game_dir, const char *mods_dir) {
-    char file[1100], want[NAME_MAX_LEN + 8], off[NAME_MAX_LEN + 8];
+    char file[1100], want[NAME_MAX_LEN + 8], off[NAME_MAX_LEN + 16];
     snprintf(file, sizeof file, "%s/archipelia/next-mod.txt", game_dir);
     const int got = fs->read(fs->user, file, want, sizeof want - 1);
     if (got < 0) return -1;
