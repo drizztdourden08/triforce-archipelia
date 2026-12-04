@@ -643,7 +643,7 @@ def wiring():
     lift = block(main_c, "void hos_oot_lift_player(Ctx *c, uint64_t actor) {")
     check(0 <= lift.find("if (hos_input_movie_active()) {") < lift.find("recomp_load32(c, actor + 0x31c"),
           "Link's position is read for a recording with none")
-    check("if (hos_input_movie_link(pos, to) && !oot_put_link(c, components, to))" in lift and
+    check("if (hos_input_movie_link(pos, to) && !oot_put_link(c, components, to, actor, NULL))" in lift and
           "A64Fn change_position = a64_lookup(0x806d2530ULL);" in block(main_c, "static int oot_put_link("),
           "HOS_INPUT_SNAP does not put Link back through his controller")
     took, call, gave = (lift.find("TryAcquireSRWLockExclusive(&cheats_lock)"), lift.find("hos_input_movie_link(pos, to)"),
