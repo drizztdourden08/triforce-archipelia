@@ -13,6 +13,8 @@
 #define MS 1000000LL
 #define HASH_CHILDHOOD 0xcea220d3u   /* Sequence_IsChildhood */
 #define HASH_CURRENT_BANC 0x1d6189dau
+#define WAIT_CAP_NS (120000LL * MS)  /* the age, teleport and settle steps each: past it the ask fails */
+#define CLEAR_FRAMES 6               /* A held for the game's frames, as the tool's own press (ap_chest_try.c PRESS_FRAMES) */
 #define HASH_PROMPT 0x9824206cu      /* the A button's action, String64 (host/oot_state_tap.c STATE_PROMPT): "Open" */
 
 extern volatile int hos_oot_live_action;   /* host/hos_main.c: taken at Link's next update */
@@ -21,6 +23,8 @@ static ApChestRun T;
 
 void ap_chest_enter(ApChestRun *r, int state, int64_t now) {
     r->state = state, r->since = now, r->next = 0, r->tries = 0, r->told = 0, r->frames = 0;
+    r->began = now;
+    ap_chest_clear_reset(&r->clear);
 }
 
 const char *ap_chest_context(ApChestRun *r) {
@@ -50,6 +54,34 @@ static int ask(int action, int64_t now, int64_t period, const char *what) {
     return 1;
 }
 
+/* the waits for no event, a ready game and the chest's map: an event the tool did not start is advanced with A, at a
+   pace, and given up after a count and a time; every wait ends in WAIT_CAP_NS. 0 once the ask is over */
+static int waiting(ApChestRun *r, int ready, int event, const char *map, int64_t now) {
+    char why[256];
+    if (!event) ap_chest_clear_reset(&r->clear);
+    else {
+        const int v = ap_chest_clear_step(&r->clear, now, ap_chest_press_busy());
+        if (v == AP_CLEAR_PRESS) {
+            ap_chest_press(AP_CHEST_PAD_A, CLEAR_FRAMES);
+            hos_log("chest-tool: an event it did not start plays (A prompt \"%s\", map %s): A held %d frames to advance it "
+                    "(press %d of %d)", r->prompt, map, CLEAR_FRAMES, r->clear.presses, AP_CLEAR_MAX_PRESSES);
+        } else if (v == AP_CLEAR_GIVE_UP) {
+            snprintf(why, sizeof why, "an event it did not start kept playing: %d A presses in %.1f s (A prompt \"%s\", map %s)",
+                     r->clear.presses, (double)(now - r->clear.first) / 1e9, r->prompt, map);
+            ap_chest_stop(r, "failed", why);
+            return 0;
+        }
+    }
+    if (now - r->began >= WAIT_CAP_NS) {
+        snprintf(why, sizeof why, "waited %d s with the game %s, %s and the map %s (the chest's is %s)",
+                 (int)((now - r->began) / (1000 * MS)), ready ? "ready" : "not ready", event ? "an event playing" : "no event",
+                 map, r->a.banc);
+        ap_chest_stop(r, "failed", why);
+        return 0;
+    }
+    return 1;
+}
+
 void hos_archipelia_chest_tick(Ctx *c, uint64_t actor, int64_t now) {
     const int v = ap_chest_ask_take();
     if (v) {
@@ -68,6 +100,7 @@ void hos_archipelia_chest_tick(Ctx *c, uint64_t actor, int64_t now) {
     oot_gamedata_string(c, HASH_CURRENT_BANC, map, sizeof map);
     T.prompt[0] = 0;
     oot_gamedata_string(c, HASH_PROMPT, T.prompt, sizeof T.prompt);
+    if (T.state <= CHEST_SETTLE && !waiting(&T, ready, event, map, now)) return;
     const int64_t in = now - T.since;
     const int frames = ++T.frames;   /* (Link's updates in this step: the game's frames) */
     switch (T.state) {
