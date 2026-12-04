@@ -89,7 +89,7 @@ def sources():
         entry = menu[at:menu.index("},", at)]
         if not re.search(r",\s*true$", entry):
             raise SystemExit("vk_menu.cpp: %s is not marked as taking a restart" % row.split(",")[0])
-    if "(restart)" in menu:
+    if re.search(r'"[^"\n]*\(restart\)', menu):   # (a shown text: Archipelia's end_game has an `if (restart)` in code)
         raise SystemExit("vk_menu.cpp: a value still says (restart) whatever runs: \"(after restart)\" is added while it differs")
     if '"After restart"' not in menu or "Restart needed: " not in menu:
         raise SystemExit("vk_menu.cpp: no After restart tag on a changed value, or no Restart needed line")
@@ -98,7 +98,7 @@ def sources():
     if "restart_state.note(" not in function(menu, "void set_row("):
         raise SystemExit("set_row does not tell the restart state of a change")
     tick = function(menu, "void menu_tick() {")
-    for need in ("restart_ask()", "choose_later(", "menu_hit::kButton", "PostMessageA(app_window(), WM_APP + 9", "save();",
+    for need in ("restart_ask()", "choose_later(", "menu_hit::kButton", "hos_restart_now();", "save();",
                  "pipeline_cache_save(true)"):
         if need not in tick:
             raise SystemExit("menu_tick: the restart question lacks " + need)

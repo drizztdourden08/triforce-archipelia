@@ -100,6 +100,9 @@ int hos_bench_menu(uint64_t screen, uint64_t vt, int focus, int focused_entry, i
 }
 static char taps[256];
 void hos_hid_tap(const char *press) { strncat(taps, press, sizeof taps - strlen(taps) - 2), strcat(taps, ";"); }
+/* (Archipelia: the two calls oot_menu.c makes each screen tick, host/archipelia/ap_link.h; tested in tests/archipelia) */
+void hos_archipelia_tick(Ctx *c, int64_t now_ns) { (void)c, (void)now_ns; }
+void hos_archipelia_menu_tick(uint64_t screen) { (void)screen; }
 void hos_input_clear_toggles(void) {}   /* ((Triforce) 11-24: host/nn_hid.c's hold-to-toggle latches, dropped by the focus hook) */
 /* ((Triforce) the Skip title screen row, host/oot_autoload.c: asked the same way while benchmark mode is off) */
 static int skip, skip_asked, skip_entry;
@@ -195,6 +198,8 @@ class OotMenuBenchOtherHalfTest(unittest.TestCase):
             shutil.copy(SRC, tmp / "host" / "oot_menu.c")
             shutil.copy(ROOT / "host/oot_title_movie.h", tmp / "host/oot_title_movie.h")
             shutil.copy(ROOT / "host" / "guest_bounds.h", tmp / "host" / "guest_bounds.h")
+            (tmp / "host" / "archipelia").mkdir()
+            shutil.copy(ROOT / "host" / "archipelia" / "ap_link.h", tmp / "host" / "archipelia" / "ap_link.h")   # (Archipelia)
             (tmp / "host" / "t.c").write_text(FIXTURE, encoding="utf-8")
             binary = tmp / "t.exe"
             other_half = ["-DHOS_OOT_MENU_NO_MOUSE"]   # (the game's builds, Linux's too, have the first half)

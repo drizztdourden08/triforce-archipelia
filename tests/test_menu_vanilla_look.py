@@ -121,7 +121,8 @@ def main():
     check("ui::column_bg(k, cx0, cx1, k.over_game);" in draw and "k.over_game = embed_open;" in draw,
           "over the game's Options screen the column is not only its opaque middle")
     column = function(ui, "inline void column_bg(")
-    check("60.0f / 1440" in column and "1380.0f / 1440" in column and "PushClipRect(clip0, clip1, true)" in column,
+    check("constexpr float kColumnOpaque0 = 60.0f / 1440, kColumnOpaque1 = 1380.0f / 1440;" in ui and "const float in0 = kColumnOpaque0, in1 = kColumnOpaque1;" in column and   # (Archipelia: named, ap_backdrop.cpp takes them too)
+          "PushClipRect(clip0, clip1, true)" in column,
           "column_bg's inner part is not the texture's opaque middle")
     check("at(c, 0, 1240 + 2500)" in column and "at(c, 0, 1240 - 2500)" in column and "lu(c, 20)" in column,
           "column_bg is not P_OptionBg_00's place (2240 x 5000 units, 1240 up, seen through S_Scissor_00)")

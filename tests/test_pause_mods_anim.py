@@ -195,7 +195,7 @@ def main():
 
     # the input
     tick = function(menu, "void menu_tick() {")
-    enter = tick[tick.index("bool entered_by_down = false;"):tick.index("if (!open_now.load() || page != kModsPage) {")]
+    enter = tick[tick.index("bool entered_by_down = false;"):tick.index("if (!open_now.load() || (page != kModsPage && page != kArchipeliaPage && page != kRandoPage)) {")]  # (Archipelia: its pages take text too)
     check("entered_by_down = enter == 1 || enter == 5;" in enter and "if (enter == 3 && !mods_title_list()) quit_open();" in enter,
           "the enter word does not tell of a Down, or a click on Quit does not open its dialog with its In")
     check("mods_row_sel = enter == 3 || enter == 4 ? 1 : 0," in enter and "const bool clicked = enter == 2 || enter == 3;" in enter and

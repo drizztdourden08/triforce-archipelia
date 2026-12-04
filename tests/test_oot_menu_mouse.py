@@ -720,6 +720,8 @@ class OotOptionsScreenTests(unittest.TestCase):
             shutil.copy(ROOT / "host" / "guest_bounds.h", tmp / "host" / "guest_bounds.h")   # (set_item_key's buffer check)
             (tmp / "host" / "hos_bench.h").write_text(HOS_BENCH_H, encoding="utf-8")   # ((Triforce, 11-19) benchmark mode: off here)
             shutil.copy(ROOT / "host" / "oot_title_movie.h", tmp / "host" / "oot_title_movie.h")   # (oot_menu_screen_tick)
+            (tmp / "host" / "archipelia").mkdir()
+            shutil.copy(ROOT / "host" / "archipelia" / "ap_link.h", tmp / "host" / "archipelia" / "ap_link.h")   # (Archipelia)
             (tmp / "host" / "t.c").write_text(OPTIONS_FIXTURE + MENU_TICK, encoding="utf-8")
             binary = tmp / "t.exe"
             other_half = ["-DHOS_OOT_MENU_NO_MOUSE"]
@@ -737,7 +739,10 @@ class OotOptionsScreenTests(unittest.TestCase):
 
 # ((Triforce) host/oot_title_movie.c's, which every menu screen's update tells its class: tests/test_oot_title_movie.py has
 # what is made of it; here only taken)
-MENU_TICK = "\nvoid oot_menu_screen_tick(unsigned long long screen_class) { (void)screen_class; }\n"
+MENU_TICK = ("\nvoid oot_menu_screen_tick(unsigned long long screen_class) { (void)screen_class; }\n"
+             # (Archipelia: the two calls oot_menu.c makes each screen tick, host/archipelia/ap_link.h; tested in tests/archipelia)
+             "void hos_archipelia_tick(Ctx *c, int64_t now_ns) { (void)c, (void)now_ns; }\n"
+             "void hos_archipelia_menu_tick(uint64_t screen) { (void)screen; }\n")
 # ((Triforce, 11-19) host/hos_bench.h's two calls oot_menu.c makes, benchmark mode off: the menus as a player has them)
 HOS_BENCH_H = """#pragma once
 #include <stdint.h>
@@ -770,6 +775,8 @@ class OotMenuMouseTests(unittest.TestCase):
             shutil.copy(ROOT / "host" / "oot_title_movie.h", tmp / "host" / "oot_title_movie.h")   # (oot_menu_screen_tick)
             (tmp / "host" / "keys.h").write_text(KEYS_H, encoding="utf-8")
             shutil.copy(ROOT / "host" / "input_movie.h", tmp / "host" / "input_movie.h")   # ((Triforce) MovieMenu: a replay's choices)
+            (tmp / "host" / "archipelia").mkdir()
+            shutil.copy(ROOT / "host" / "archipelia" / "ap_link.h", tmp / "host" / "archipelia" / "ap_link.h")   # (Archipelia)
             (tmp / "host" / "t.c").write_text(FIXTURE + MENU_TICK, encoding="utf-8")
             binary = tmp / "t.exe"
             build = subprocess.run([compiler, "-std=gnu11", "-Wall", "-O1", "-g", "-D_WIN32_WINNT=0x0601",
