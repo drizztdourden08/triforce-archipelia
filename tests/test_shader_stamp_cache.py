@@ -175,8 +175,8 @@ class ShaderStampCacheTests(unittest.TestCase):
                 path.write_bytes(b"struct IR {};\n")
                 before = self.jobs(linux)
                 path.write_bytes(b"struct IR { int changed; };\n")
-                # (Dear ImGui's objects and zstd's see only their own headers; the fonts' file none)
-                expected = {name for name in before if not name.startswith(("host/posix/", "third_party/imgui/", "third_party/zstd/", "gen/"))}
+                # (Dear ImGui's objects, miniz's and zstd's see only their own headers; the fonts' file none)
+                expected = {name for name in before if not name.startswith(("host/posix/", "third_party/imgui/", "third_party/miniz/", "third_party/zstd/", "gen/"))}
                 self.assertEqual(self.changed(before, self.jobs(linux)), expected)
 
     def test_stamp_line_ending_normalization_is_unchanged(self):
@@ -200,7 +200,7 @@ class ShaderStampCacheTests(unittest.TestCase):
                     self.assertEqual(len(shader), int(name == "gpu/vk/vk_shader.cpp"))
                     self.assertEqual(len(translation), int(name == "gpu/vk/vk_shader.cpp"))
                     self.assertEqual(len(version), int(name == "gpu/vk/vk_menu.cpp"))
-                    if not name.startswith(("host/posix/", "third_party/zstd/", "gen/")):   # (plain C libraries, the fonts' bytes)
+                    if not name.startswith(("host/posix/", "third_party/miniz/", "third_party/zstd/", "gen/")):   # (plain C libraries, the fonts' bytes)
                         self.assertIn("-DHOOKSHOT_RELEASE", job["flags"])
                 self.assertEqual(self.changed(before, self.jobs(linux, version="new", release=True)),
                                  {"gpu/vk/vk_menu.cpp"})
