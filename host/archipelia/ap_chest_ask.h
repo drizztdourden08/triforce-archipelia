@@ -9,9 +9,10 @@ typedef struct ApChestAsk {
     const ApChest *chest;
     int adult;          /* the age it is opened as */
     char banc[96];      /* the map the teleport reaches for that age */
-    ApChestPlace place; /* (its Rotate in radians) */
+    ApChestPlace place; /* (its Rotate in radians; the chests near it) */
     float front[2];     /* its front on the ground (ap_chest_stand.h ap_chest_front) */
     uint32_t flag;      /* IsTreasureBoxOpen.<hash> */
+    uint32_t near_flag[AP_CHEST_NEAR_MAX];   /* the same flag of each chest near it (place.near) */
 } ApChestAsk;
 
 /* the ask "!chest" left (the row + 1, | the age << 16: 0 the row's, 1 the child, 2 the adult), taken; 0 none */

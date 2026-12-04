@@ -1,10 +1,21 @@
-/* Archipelia chest tool: one actor's place in a map file (BYML), found by its 64-bit placement id */
+/* Archipelia chest tool: actors in a map file (BYML), found by their 64-bit placement id or by their place */
 #pragma once
 #include <stddef.h>
 #include <stdint.h>
 
+typedef struct ApChestActor {
+    uint64_t hash;                   /* its placement id (Hash) */
+    float translate[3], rotate[3];   /* (the file's units: metres, and radians or degrees; zeros when it has no Rotate) */
+    int room;                        /* Dynamic.DefaultDungeonRoomIndex (a dungeon's room); -1 when it has none */
+    char gyaml[64];                  /* its kind, Obj_TBox_A_01 and the like; "?" when it has none */
+} ApChestActor;
+
 /* In the map file d (n bytes of BYML, either byte order: a root dictionary with Actors, a list of dictionaries with Hash,
-   Gyaml, Translate and Rotate), the actor whose Hash is hash: its Translate and Rotate (zeros when it has none; the file's
-   units) and its Gyaml (cut to gyaml_cap). 1 found, 0 not in this file, -1 not a map file */
-int ap_chest_byml_place(const uint8_t *d, size_t n, uint64_t hash, float translate[3], float rotate[3], char *gyaml,
-                        size_t gyaml_cap);
+   Gyaml, Translate, Rotate and Dynamic), the actor whose Hash is hash: 1 found, 0 not in this file (or it has no
+   Translate), -1 not a map file */
+int ap_chest_byml_place(const uint8_t *d, size_t n, uint64_t hash, ApChestActor *out);
+
+/* The chests (Gyaml Obj_TBox...) of the map file other than skip whose Translate is within radius metres of centre on the
+   ground and 2 m of it in height, at most cap of them into out: their count, -1 not a map file */
+int ap_chest_byml_chests(const uint8_t *d, size_t n, uint64_t skip, const float centre[3], float radius, ApChestActor *out,
+                         int cap);

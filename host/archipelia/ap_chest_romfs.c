@@ -1,6 +1,8 @@
-/* Archipelia chest tool: a chest's place from the RomFS (see ap_chest_romfs.h). The map files are zstd frames made with the
-   dictionary bcett.byml.zsdic of Pack/ZsDic.pack.zs (a SARC of dictionaries, itself a frame made without one), a BYML
-   inside, as host/oot_heart_containers.c reads them for the heart containers. */
+/* Archipelia chest tool: a chest's place from the map files (see ap_chest_romfs.h). The map files are zstd frames made with
+   the dictionary bcett.byml.zsdic of Pack/ZsDic.pack.zs (a SARC of dictionaries, itself a frame made without one), a BYML
+   inside, as host/oot_heart_containers.c reads them for the heart containers. Each file is taken where the game takes it:
+   a mod's (host/mods.c hos_mods_romfs) before the RomFS's, since the randomizer's patch replaces the map files (e2e20 read
+   the RomFS's while the game ran the patch's). */
 #include "ap_chest_romfs.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -10,6 +12,7 @@
 
 extern const char *hos_romfs_dir;   /* (host/nn_fs.c) */
 int heart_sarc_find(const uint8_t *d, size_t n, const char *name, size_t *start, size_t *end);   /* host/oot_heart_containers.c */
+int hos_mods_romfs(const char *rel, char *out, size_t cap);   /* host/mods.c: a mod's file for a RomFS path; 0 none */
 
 static uint8_t *read_all(const char *path, size_t *n) {
     FILE *f = fopen(path, "rb");
@@ -22,6 +25,14 @@ static uint8_t *read_all(const char *path, size_t *n) {
     fclose(f);
     *n = d ? (size_t)len : 0;
     return d;
+}
+
+/* the RomFS file rel where the game reads it: a mod's (*from_mod 1) or the RomFS's */
+static uint8_t *read_rom(const char *rel, int *from_mod, size_t *n) {
+    char path[1024];
+    *from_mod = hos_mods_romfs(rel, path, sizeof path);
+    if (!*from_mod) snprintf(path, sizeof path, "%s/%s", hos_romfs_dir, rel);
+    return read_all(path, n);
 }
 
 /* a whole zstd frame (its size in its header) decoded with ddict (NULL: none) */
@@ -47,10 +58,9 @@ static ZSTD_DDict *dictionary(void) {
     static int tried;
     if (tried || !hos_romfs_dir) return ddict;
     tried = 1;
-    char path[1024];
     size_t n = 0, pack_n = 0, s = 0, e = 0;
-    snprintf(path, sizeof path, "%s/Pack/ZsDic.pack.zs", hos_romfs_dir);
-    uint8_t *file = read_all(path, &n), *pack = file ? unzstd(file, n, NULL, &pack_n) : NULL;
+    int from_mod;
+    uint8_t *file = read_rom("Pack/ZsDic.pack.zs", &from_mod, &n), *pack = file ? unzstd(file, n, NULL, &pack_n) : NULL;
     free(file);
     if (pack && heart_sarc_find(pack, pack_n, "bcett.byml.zsdic", &s, &e)) ddict = ZSTD_createDDict(pack + s, e - s);
     free(pack);
@@ -62,18 +72,28 @@ int ap_chest_romfs_place(const char *folder, const char *map, uint64_t hash, ApC
     const ZSTD_DDict *ddict = dictionary();
     if (!ddict) return -1;
     memset(out, 0, sizeof *out);
+    uint8_t *bytes[2] = {NULL, NULL};
+    size_t sizes[2] = {0, 0};
+    int found = 0, read = 0;
     for (int k = 0; k < 2; k++) {
-        char path[1024];
-        snprintf(out->file, sizeof out->file, "Banc/%s/%s_%s.bcett.byml.zs", folder, map, kinds[k]);
-        snprintf(path, sizeof path, "%s/%s", hos_romfs_dir, out->file);
-        size_t n = 0, map_n = 0;
-        uint8_t *packed = read_all(path, &n), *bytes = packed ? unzstd(packed, n, ddict, &map_n) : NULL;
+        char rel[160];
+        int from_mod = 0;
+        size_t n = 0;
+        snprintf(rel, sizeof rel, "Banc/%s/%s_%s.bcett.byml.zs", folder, map, kinds[k]);
+        uint8_t *packed = read_rom(rel, &from_mod, &n);
+        bytes[k] = packed ? unzstd(packed, n, ddict, &sizes[k]) : NULL;
         free(packed);
-        const int got = bytes ? ap_chest_byml_place(bytes, map_n, hash, out->translate, out->rotate, out->gyaml,
-                                                    sizeof out->gyaml) : 0;
-        free(bytes);
-        if (got == 1) return 1;
+        read += bytes[k] != NULL;
+        if (!found && bytes[k] && ap_chest_byml_place(bytes[k], sizes[k], hash, &out->chest) == 1) {
+            found = 1, out->from_mod = from_mod;
+            snprintf(out->file, sizeof out->file, "%s", rel);
+        }
     }
-    out->file[0] = 0;
-    return 0;
+    for (int k = 0; found && k < 2; k++) {
+        const int got = bytes[k] ? ap_chest_byml_chests(bytes[k], sizes[k], hash, out->chest.translate, AP_CHEST_NEAR_RADIUS,
+                                                        out->near + out->nears, AP_CHEST_NEAR_MAX - out->nears) : 0;
+        if (got > 0) out->nears += got;
+    }
+    free(bytes[0]), free(bytes[1]);
+    return found ? 1 : read ? 0 : -1;
 }
