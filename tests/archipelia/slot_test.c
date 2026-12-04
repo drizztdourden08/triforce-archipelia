@@ -80,10 +80,38 @@ static void file_gate_asks(void) {
     CHECK(ap_bindgate_check(&b, SEED, 1, NULL) && b.verdict == AP_BIND_OURS && !b.why[0]);
 }
 
+/* I-79: a file last bound to another seed, played in this seed's room: its old saves stay refused, a new game is the room's,
+   the file is bound to the room again, and the new game's first save (written before the check) takes this seed */
+static void new_game_in_another_seeds_file(void) {
+    FakeFile bound = {"seed=ba9876543210\nslot=Link\nroom=test 3\n", 1, 0}, slots = {"", 0, 0};
+    ApBindIo bio = {&bound, fake_read, fake_write}, sio = {&slots, fake_read, fake_write};
+    ApBindGate b;
+    ApSlotGate g;
+    ApBinding label;
+    memset(&label, 0, sizeof label);
+    ap_bind_set(&label, NULL, "Link", "OOTRR", "room 4");
+    ap_bindgate_init(&b, &bio, 1);
+    ap_slotgate_init(&g, &sio);
+    b.slots = &g;
+    ap_slotgate_opened(&g, 1), ap_slotgate_play(&g, 1);   /* an old save of the other seed, unrecorded: refused, file kept */
+    CHECK(!ap_bindgate_check(&b, SEED, 0, &label) && b.verdict == AP_BIND_PROGRESS && strstr(bound.text, OTHER));
+    ap_slotgate_play(&g, 0), ap_slotgate_play(&g, 0), ap_slotgate_play(&g, 1);   /* back to the title, then a new game */
+    ap_slotgate_wrote(&g, 2);                                                     /* (it saves before the first check) */
+    CHECK(ap_bindgate_check(&b, SEED, 0, &label) && b.verdict == AP_BIND_OURS && !b.why[0]);
+    CHECK(strstr(bound.text, "seed=0123456789ab") && strstr(bound.text, "room=room 4"));
+    CHECK(strstr(slots.text, "slot_02=0123456789ab room 4"));
+    ApBindGate alone;   /* no slot gate: the file's own binding still refuses */
+    FakeFile old = {"seed=ba9876543210\n", 1, 0};
+    ApBindIo oio = {&old, fake_read, fake_write};
+    ap_bindgate_init(&alone, &oio, 1);
+    CHECK(!ap_bindgate_check(&alone, SEED, 0, &label) && alone.verdict == AP_BIND_OTHER && old.writes == 0);
+}
+
 int main(void) {
     format_round_trip();
     gate();
     file_gate_asks();
+    new_game_in_another_seeds_file();
     if (!failed) printf("slot ok\n");
     return failed != 0;
 }
