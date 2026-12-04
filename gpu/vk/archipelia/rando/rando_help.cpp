@@ -76,21 +76,23 @@ void setting_lines(const Setting& st, const std::string& cursor_option, std::vec
 }
 }
 
-Panel help_panel(ui::Ctx& c, const RState& s, float w, float h) {
+Panel help_panel(ui::Ctx& c, const RState& s, float w, float h, HelpFocus* out) {
     Panel p;
+    *out = HelpFocus{};
     if (s.focus == Focus::Side || s.sel < 0 || s.sel >= (int)s.lines.size()) return p;
     const Line& line = s.lines[s.sel];
     const Setting* st = line.act == Act::Setting ? setting_of(s, line.id) : nullptr;
     int focus = 0;
     if (st) p.title = st->label, setting_lines(*st, line.option, p.lines, focus);
     else if (!line.tip.empty()) p.title = line.row.label, p.lines.push_back(text(line.tip));
-    // A long list drops its first lines until the highlighted one fits (the description stays while everything up to it fits)
-    const float room = h - ui::lu(c, space::kBoxTop + space::kBoxBottom) - 24 * c.s - ui::lu(c, space::kParaGap);
+    // How far the lines scroll for the highlighted one to show whole (the title stays above them, as panel_draw lays it out)
+    const float title = p.title.empty() ? 0 : ui::para(c, c.f.strong, 24 * c.s, ImVec2(0, 0), ui::kInkBright, p.title.c_str(), w, false) + ui::lu(c, space::kParaGap);
+    const float room = h - ui::lu(c, space::kBoxTop + space::kBoxBottom) - title;
     float used = 0;
     for (int i = 0; i <= focus && i < (int)p.lines.size(); i++) used += panel_line_height(c, p.lines[i], w, i == 0);
-    int first = 0;
-    while (used > room && first < focus) used -= panel_line_height(c, p.lines[first], w, first == 0), first++;
-    p.lines.erase(p.lines.begin(), p.lines.begin() + first);
+    out->follow = std::max(0.0f, used - room) / ui::lu(c, 1);
+    out->key = std::to_string(s.side) + '/' + std::to_string((int)s.focus) + '/' + std::to_string(s.sel) + '/' + line.id + '/' + line.option + '/' +
+               (st ? value_text(*st) : std::string());
     return p;
 }
 }

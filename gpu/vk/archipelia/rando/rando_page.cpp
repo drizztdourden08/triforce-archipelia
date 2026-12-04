@@ -181,6 +181,7 @@ bool page_tick(const Input& in) {
     if (s.sel < 0 || s.sel >= (int)s.lines.size() || !s.lines[s.sel].pick()) s.sel = next_pick(s, -1, 1);
     if (s.lines.empty()) s.sel = 0;
     if (s.edit.on) return tick_edit(s, in, typed), true;
+    help_scroll_tick(s, in);
     int under = -1;
     if (in.mouse) tick_mouse(s, in, under);
     else if (in.press[1] || in.press[2] || in.press[3] || in.press[4]) s.side_hover = -1;   // (the keys take over from the pointer)

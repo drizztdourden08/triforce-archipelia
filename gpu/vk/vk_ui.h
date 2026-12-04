@@ -124,10 +124,6 @@ struct Ctx {
     const char* key_apply = "Space";
     const char* apply_icon = nullptr;
     const char* apply_name = "Y";
-    // (Archipelia: the Randomizer page's previous and next section, kPrevSect and kNextSect: on a controller the icon of the Switch
-    // button bound to a free face button, or its name without one)
-    const char* sect_icon[2] = {nullptr, nullptr};
-    const char* sect_name[2] = {"X", "Y"};
 };
 
 /// A place of the game's layout (units from the screen's centre, y up) in pixels
@@ -422,6 +418,7 @@ struct Prompt {
 // icon of the pad input bound to it, host/prompts.c)
 constexpr const char *kIconA = "\xEE\x81\x80", *kIconB = "\xEE\x81\x81", *kIconX = "\xEE\x81\x82", *kIconY = "\xEE\x81\x83", *kIconL = "\xEE\x81\x84", *kIconR = "\xEE\x81\x85",
                      *kIconUpDown = "\xEE\x81\xA4", *kIconLeftRight = "\xEE\x81\xA5";
+constexpr const char *kIconZL = "\xEE\x81\x86", *kIconZR = "\xEE\x81\x87";   // (Archipelia: the triggers, kPrevSect and kNextSect)
 /// One prompt's icon at p (its left; the line's middle my); its width. draw false: measured only
 inline float glyph(Ctx& c, float my, float x, const Prompt& pr, bool draw) {
     const float hh = lu(c, 62), kpx = lu(c, 42), gap = lu(c, 8);
@@ -438,13 +435,14 @@ inline float glyph(Ctx& c, float my, float x, const Prompt& pr, bool draw) {
     if (pr.g == kClear && (!c.f.glyph || !c.clear_icon)) return key(x, c.clear_name);
     if (pr.g == kApply && !c.pad) return key(x, c.key_apply);   // ((Triforce, 11-26))
     if (pr.g == kApply && (!c.f.glyph || !c.apply_icon)) return key(x, c.apply_name);
-    if (pr.g == kPrevSect || pr.g == kNextSect) {   // (Archipelia: PageUp and PageDown, or a free face button)
+    if (pr.g == kPrevSect || pr.g == kNextSect) {   // (Archipelia: PageUp and PageDown, or the left and right triggers: ZL and ZR's icons)
         const int i = pr.g == kNextSect;
+        const char* code = i ? kIconZR : kIconZL;
         if (!c.pad) return key(x, i ? "PgDn" : "PgUp");
-        if (!c.f.glyph || !c.sect_icon[i]) return key(x, c.sect_name[i]);
+        if (!c.f.glyph) return key(x, i ? "RT" : "LT");
         const float px = lu(c, 102);
-        const ImVec2 sz = size_of(c.f.glyph, px, c.sect_icon[i]);
-        if (draw) c.d->AddText(c.f.glyph, px, ImVec2(x, my - sz.y * 0.5f + lu(c, 2)), kInk, c.sect_icon[i]);
+        const ImVec2 sz = size_of(c.f.glyph, px, code);
+        if (draw) c.d->AddText(c.f.glyph, px, ImVec2(x, my - sz.y * 0.5f + lu(c, 2)), kInk, code);
         return sz.x;
     }
     if (!c.pad || !c.f.glyph) {

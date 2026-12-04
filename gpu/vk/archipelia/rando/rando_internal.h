@@ -41,6 +41,9 @@ struct RState {
     Kbd kbd;
     bool back_taken = false;               // (the last tick used Back itself)
     std::atomic<bool> text{false};         // (a string is being typed: the host sends the typed characters)
+    float help_scroll = 0, help_max = 0;   // (the help panel's scroll and how far it goes, layout units; the last drawing's max)
+    std::string help_key;                  // (what the help was about when it last followed its highlighted entry: HelpFocus)
+    ImVec4 help_rect{0, 0, 0, 0};          // (where the help panel was drawn, pixels: the wheel over it scrolls it)
 };
 RState& rstate();
 void sound(int which);                    // (the host's: 0 move, 1 accept, 2 back)
@@ -59,9 +62,14 @@ void lines_build(RState& s);
 std::string number_text(int value, int times);
 /// The text a setting's value shows ("1.5x", an option's label, "3 chosen")
 std::string value_text(const Setting& st);
+/// What the help panel is about (`key`: the line, its switch, its value) and how far (layout units) its lines scroll for the
+/// highlighted entry (the current choice, the cursor's switch) to show whole: a new key scrolls the panel there
+struct HelpFocus { std::string key; float follow = 0; };
 /// The right panel for the line under the cursor: what the setting means and its choices, the current one marked (rando_help.cpp);
-/// w, h: the panel's text width and height in pixels (a long list drops its first lines so the current choice stays in view)
-Panel help_panel(ui::Ctx& c, const RState& s, float w, float h);
+/// w, h: the panel's text width and height in pixels
+Panel help_panel(ui::Ctx& c, const RState& s, float w, float h, HelpFocus* out);
+/// The help panel's scroll from the input (rando_scroll.cpp): the right stick, the mouse wheel over the panel
+void help_scroll_tick(RState& s, const Input& in);
 /// The page's warning of the entry chosen ("" none)
 const std::string& warning_of(const RState& s);
 /// The setting under a line (the snapshot's), or null

@@ -112,12 +112,15 @@ tab stays empty and the join is refused with the reason (logged); there is no re
 |---|---|---|
 | Up / Down | next line the cursor can rest on; off the last line goes to the first line of the next sidebar page, off the first to the last line of the previous page; no wrap (the sidebar follows) | previous / next page (wraps) |
 | Left / Right | change the value (Left leaves to the sidebar on a line that steps nothing) | Right enters the pane |
-| Prev / next section | PageUp / PageDown, or the two face buttons that are neither Confirm nor Back (X and Y with A and B as usual): next section's first line; previous goes to the top of the current section, then the previous section, across pages | none |
+| Prev / next section | PageUp / PageDown, or the left / right trigger (I-75): next section's first line; previous goes to the top of the current section, then the previous section, across pages | none |
+| Right stick, wheel over the help | scrolls the help panel when it is taller than its box (I-75); a new line or value scrolls it to its highlighted entry | the same |
 | Back | the sidebar | leaves the tab |
-| L / R, triggers | main tabs (unchanged) | main tabs |
+| L / R | main tabs (unchanged); the triggers no longer step tabs on this page | main tabs |
 
-The prompt bar shows the section buttons with their icons (`ui::kPrevSect`, `kNextSect`; `Ctx::sect_icon`, set in `ui_ctx`
-from `pad_sect`, chosen in `menu_tick`). `ap::Input` carries `sect_prev` and `sect_next`.
+The prompt bar shows the section buttons with their icons (`ui::kPrevSect`, `kNextSect`: PgUp / PgDn on the keys, the ZL / ZR
+icons on a controller, which the host points at the inputs bound to them, `LT` / `RT` caps without the icon font). `ap::Input`
+carries `sect_prev` and `sect_next` (PageUp / PageDown or a trigger), `wheel` and `stick`; `vk_menu.cpp` stops a lone trigger
+stepping tabs on this page as it does on the Archipelia page.
 
 ## The help panel (I-65)
 

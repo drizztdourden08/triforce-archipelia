@@ -7,7 +7,7 @@ void trigger_draw(ui::Ctx& c, bool right, ImVec2 a, ImVec2 b) {
     if (!c.pad) return;
     const float mid = (a.y + b.y) * 0.5f, edge = ui::lu(c, 28);
     if (c.f.glyph) {   // (the External font's ZL and ZR: the host points each at the pad input bound to it)
-        const char* code = right ? "\xEE\x81\x87" : "\xEE\x81\x86";
+        const char* code = right ? ui::kIconZR : ui::kIconZL;
         const float px = ui::lu(c, 102);
         const ImVec2 sz = ui::size_of(c.f.glyph, px, code);
         c.d->AddText(c.f.glyph, px, ImVec2(right ? b.x - edge - sz.x : a.x + edge, mid - sz.y * 0.5f + ui::lu(c, 2)), ui::kInk, code);

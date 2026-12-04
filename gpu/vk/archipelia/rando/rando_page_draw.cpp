@@ -119,8 +119,14 @@ void page_draw(ui::Ctx& c) {
         draw_side(c, s, bd.side0, bd.side1, top, bottom);
         const float lines_top = draw_warning(c, warning_of(s), bd.pane0, bd.pane1, top);
         draw_lines(c, s, bd, lines_top, bottom);
-        const Panel help = help_panel(c, s, bd.panel1 - bd.panel0 - 2 * ui::lu(c, 50), bottom - top);   // (what the line means, its choices)
-        panel_draw(c, help, bd.panel0, top, bd.panel1, bottom);
+        HelpFocus hf;
+        Panel help = help_panel(c, s, bd.panel1 - bd.panel0 - 2 * ui::lu(c, space::kBoxSide), bottom - top, &hf);   // (what the line means, its choices)
+        if (hf.key != s.help_key) s.help_key = hf.key, s.help_scroll = hf.follow;   // (about something new: its highlighted entry in view)
+        help.scroll = s.help_scroll;
+        PanelScroll ps;
+        panel_draw(c, help, bd.panel0, top, bd.panel1, bottom, &ps);
+        s.help_max = ps.max, s.help_scroll = std::min(s.help_scroll, ps.max);   // (what the input scrolls by)
+        s.help_rect = ImVec4(bd.panel0, top, bd.panel1, bottom);
         if (s.edit.on) draw_edit(c, s.edit, s.kbd);
     }
     draw_prompts(c, s);

@@ -4050,7 +4050,6 @@ int pad_clear = HOS_PAD_NORTH;   // (the Controls page's Clear on a controller: 
 // ((Triforce, 11-26) the options' Apply (menu_apply): on a controller the input bound to the Switch's X, the top face button
 // unless rebound, where the menu has no other use for it; on the keys the key bound to it, Space unless rebound. 0: no key)
 int pad_apply = HOS_PAD_NORTH;
-int pad_sect[2] = {HOS_PAD_WEST, HOS_PAD_NORTH};   // (Archipelia: the Randomizer page's previous and next section: the two face buttons that are neither Confirm nor Back)
 int apply_key = VK_SPACE;
 /// The next row Up or Down (direction -1, 1) goes to: on the Reset column, the next control with a Reset of its own
 /// (wrapping, the column kept); elsewhere the next row of the page
@@ -4198,11 +4197,6 @@ ui::Ctx ui_ctx(uint32_t w, uint32_t h) {
         for (int i = 0; i < 4 && host && host->binding; i++)
             if (host->binding(HOS_BIND_PAD, face[i], 0) == pad_apply) c.apply_icon = icons[i];
         c.apply_name = pad_name(pad_apply);
-        for (int k = 0; k < 2; k++) {   // (Archipelia: the Randomizer page's section buttons)
-            for (int i = 0; i < 4 && host && host->binding; i++)
-                if (host->binding(HOS_BIND_PAD, face[i], 0) == pad_sect[k]) c.sect_icon[k] = icons[i];
-            c.sect_name[k] = pad_name(pad_sect[k]);
-        }
         static char apply_label[24];   // (a fixed place: a Ctx made before keeps pointing at it)
         snprintf(apply_label, sizeof apply_label, "%s", apply_key ? key_name(apply_key) : "-");   // (no key free: the mouse's alone)
         c.key_apply = apply_label;
@@ -9932,12 +9926,6 @@ void menu_tick() {
         };
         const int x = host && host->binding ? host->binding(HOS_BIND_PAD, HOS_SW_X, 0) : HOS_PAD_NORTH;
         pad_apply = hos_pad_bindable(x) && !taken(x) ? x : -1;
-        {   // (Archipelia: the Randomizer page's previous and next section: the first two face buttons that are neither Confirm nor Back)
-            static const int face[4] = {HOS_PAD_WEST, HOS_PAD_NORTH, HOS_PAD_SOUTH, HOS_PAD_EAST};
-            int n = 0;
-            for (int k = 0; k < 4 && n < 2; k++)
-                if (face[k] != pad_confirm && face[k] != pad_back) pad_sect[n++] = face[k];
-        }
         for (int k = 0; k < 4 && pad_apply < 0; k++)
             if (!taken(order[k])) pad_apply = order[k];
     }
@@ -10852,11 +10840,17 @@ void menu_tick() {
             if (ptr.pressed & HOS_MOUSE_RIGHT) press[5] = true;
             active = moved || ptr.pressed != 0;
         }
+        // Archipelia: the triggers are the page's previous and next section, not tab steps (the shoulders and the keys still step the tabs)
+        const bool trig_l = !editing && pad(HOS_PAD_LTRIGGER), trig_r = !editing && pad(HOS_PAD_RTRIGGER);
+        if (trig_l && !press[10] && !pad(HOS_PAD_LSHOULDER)) tab_left = false;
+        if (trig_r && !press[11] && !press[12] && !pad(HOS_PAD_RSHOULDER)) tab_right = false;
         if (!open_now.load() || page != kRandoPage) {}   // (a tab or the game's own chosen with the mouse)
         else if ((tab_left || tab_right) && !editing) tab_move(tab_left ? -1 : 1), changed = true;
         else {
             ap::Input in{press, false, false, active, moved, mx, my};
-            in.sect_prev = press[13] || pad(pad_sect[0]), in.sect_next = press[14] || pad(pad_sect[1]);   // (PageUp, PageDown, a free face button each)
+            in.sect_prev = press[13] || trig_l, in.sect_next = press[14] || trig_r;   // (PageUp and PageDown, the left and right triggers)
+            in.wheel = mouse ? ptr.wheel : 0;   // (the wheel over the help panel and the right stick scroll it)
+            in.stick = (int)(menu_pad_raw >> HOS_PAD_RS_DOWN & 1) - (int)(menu_pad_raw >> HOS_PAD_RS_UP & 1);
             changed |= ap::rando::page_tick(in);
             if (press[5] && !editing && !ap::rando::page_back_taken()) page = 0, cur_tab = TAB_SYSTEM, changed = true;   // (Back: the System tab, unless the page used it)
         }
