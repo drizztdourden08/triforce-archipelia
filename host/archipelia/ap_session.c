@@ -65,6 +65,8 @@ static void send_state(ApSession *s, int state) {
     s->state = state;
 }
 
+static int linked_state(ApSession *s, const ApGameData *gd);   /* (below, with link_save) */
+
 static void start(ApSession *s, const ApGameData *gd, const ApWireLine *w) {
     ap_session_end(s);
     if (w->n < 2 || !ap_key_ok(w->field[0]) || atoi(w->field[1]) != AP_WIRE_VERSION) {
