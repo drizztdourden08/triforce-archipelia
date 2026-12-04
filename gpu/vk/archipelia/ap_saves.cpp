@@ -6,14 +6,14 @@
 #include <cstring>
 #include <mutex>
 #include "../save_file_rows.h"
-#include "../../../host/archipelia/ap_bind.h"
+#include "../../../host/archipelia/ap_slotbind.h"   // (ap_bind.h, and the rule the host's gate shares)
 #include "ap_build.h"     // active_seed_key
 #include "ap_service.h"   // room_info
 
 namespace ap {
 namespace {
 constexpr int kFiles = save_file_rows::kSlots;
-struct File { bool saved = false; ApBinding bound{}; int verdict = AP_BIND_FREE; };
+struct File { bool saved = false; bool records = false; ApBinding bound{}; int verdict = AP_BIND_FREE; };   // (records: it holds per-save records)
 struct State {
     File file[kFiles];
     int shown = -1;
@@ -37,21 +37,32 @@ std::string folder_of(const char* picture) {
     return p;
 }
 
-ApBinding read_binding(const char* picture) {
-    ApBinding b{};
+/// A file's text file beside its saves ("" when there is none)
+std::string read_text(const char* picture, const char* name) {
     const std::string dir = folder_of(picture);
-    if (dir.empty()) return b;
+    if (dir.empty()) return std::string();
     const char sep = dir.find('\\') != std::string::npos ? '\\' : '/';
-    FILE* f = std::fopen((dir + sep + AP_BIND_FILE).c_str(), "rb");
-    if (!f) return b;
-    char text[1024];
+    FILE* f = std::fopen((dir + sep + name).c_str(), "rb");
+    if (!f) return std::string();
+    char text[4096];
     const size_t n = std::fread(text, 1, sizeof text - 1, f);
     std::fclose(f);
-    text[n] = 0;
-    ap_bind_parse(text, &b);
+    return std::string(text, n);
+}
+
+ApBinding read_binding(const char* picture) {
+    ApBinding b{};
+    ap_bind_parse(read_text(picture, AP_BIND_FILE).c_str(), &b);
     return b;
 }
 
+/// Whether the file records any save's seed (archipelia-slots.txt): the host's slot gate is then on for it
+bool has_records(const char* picture) {
+    ApSlotSeeds s;
+    ap_slots_parse(read_text(picture, AP_SLOTS_FILE).c_str(), &s);
+    for (const ApSlotSeed& one : s.slot) if (one.seed[0]) return true;
+    return false;
+}
 
 /// A file's verdict: whether the room may use it
 void judge(File& f, bool in_room, const std::string& seed) { f.verdict = ap_bind_verdict(&f.bound, f.saved, in_room, seed.c_str()); }
@@ -71,6 +82,7 @@ void saves_update(const save_file_rows::List& files, const std::string& mods_fol
             File& f = g.file[i];
             f.saved = i < shown && files.saved(i) && files.pictures[i][0];
             f.bound = i < shown && files.pictures[i][0] ? read_binding(files.pictures[i]) : ApBinding{};
+            f.records = i < shown && files.pictures[i][0] && has_records(files.pictures[i]);
         }
         g.shown = shown;
     } else if (key == g.key) {
@@ -86,7 +98,7 @@ void saves_update(const save_file_rows::List& files, const std::string& mods_fol
 
 bool save_blocked(int file) {
     std::lock_guard<std::mutex> l(g_mu);
-    return file >= 0 && file < kFiles && (g.file[file].verdict == AP_BIND_OTHER || g.file[file].verdict == AP_BIND_PROGRESS);
+    return file >= 0 && file < kFiles && ap_file_refused(g.file[file].verdict, 0, g.file[file].records);   // (the host gate's rule: with per-save records the save in play decides)
 }
 std::string save_room(int file) { std::lock_guard<std::mutex> l(g_mu); return file >= 0 && file < kFiles ? std::string(g.file[file].bound.room) : std::string(); }
 std::string save_seed(int file) {

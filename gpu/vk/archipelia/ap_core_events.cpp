@@ -32,6 +32,8 @@ std::string Core::item_name(int64_t item) { return client_ ? client_->item_name(
 void Core::game_state(const std::string& state) {   // H
     // (I-79: a refused save is told over the game, not only in the tab and the log; once each time one is loaded)
     if (state == "foreign" && v_.game_state != state) notice("This save is not this room's: its checks are not sent");
+    // (I-79: a loaded save that waits for the player's keep/fresh choice in the tab: said over the game too; a new game links by itself)
+    if (state == "unlinked" && v_.game_state != state) notice("This save needs linking: open the Archipelia tab and choose keep or fresh");
     v_.game_state = state;
     if (v_.stage == Stage::Failed || v_.stage == Stage::Restart || v_.stage == Stage::Building) return;
     if (state == "linked") set_stage(Stage::Playing, "");

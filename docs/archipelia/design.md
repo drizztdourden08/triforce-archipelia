@@ -238,6 +238,13 @@ file used across seeds holds saves of earlier seeds. Each save (`save:/slot_00` 
   judged (another seed's play keeps its own seed, so a save never changes seed by being saved again). A write with no
   judged play (at the title) clears the slot's line; a write of a play before its first check (a new game saves at once)
   takes the play's seed when that check comes. The file is written only when a line changes.
+- **A new game links by itself** (I-79): `linked_state` in `ap_session.c`: a save that waits to be linked (`unlinked`) and
+  is a new game of this play (`ap_slotgate_new_game`, the slot gate's own judgement) is linked as `fresh` at once, with no
+  `N`: nothing is held to keep, so every check made in it, those before the link too, is read from its flags and sent. A
+  loaded save needing the choice stays `unlinked`; the service toasts "This save needs linking" over the game.
+- **The title's save list follows the gate** (I-79): `ap_file_refused` (`ap_slotbind.h`) is the one rule of whether a
+  file's own binding refuses it, used by `ap_bindgate.c` and `ap_saves.cpp`. A file with per-save records
+  (`archipelia-slots.txt` holds a seed) is not greyed for its binding alone (a new game in it works); with none, the old rule.
 - **Told in game** (I-79): when the host reports `H foreign`, the service shows a toast over the game ("This save is not
   this room's: its checks are not sent", `ap_core_events.cpp`), once each time a refused save is loaded; the tab says to
   load a save made in this room or start a new game, and the `I` line names the save's seed.

@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include "ap_csv.h"
 #include "ap_names.h"
+#include "ap_slotgate.h"
 
 static const char *const state_names[] = {"title", "nomod", "unlinked", "linked", "foreign"};
 
@@ -87,7 +88,7 @@ static void start(ApSession *s, const ApGameData *gd, const ApWireLine *w) {
     ap_deathlink_init(&s->dl);
     s->next_state_ns = 0;
     s->state = -3;
-    send_state(s, seed_state(s, gd));
+    send_state(s, linked_state(s, gd));
     save_room(s);
 }
 
@@ -103,6 +104,21 @@ static void acknowledge(ApSession *s, const char *ids) {
         if (ap_roomfile_unsent_del(&s->sh.room, id)) s->sh.room_dirty = 1;
         ap_watch_ack(&s->watch, id);
     }
+}
+
+static void link_save(ApSession *s, const ApGameData *gd, const char *how);
+
+/* seed_state, and I-79: a save that is a new game of this play (the slot gate's own judgement) waiting to be linked is linked
+   as fresh at once, so its checks go to the room with no step of the player's; a loaded save still waits for his N */
+static int linked_state(ApSession *s, const ApGameData *gd) {
+    int state = seed_state(s, gd);
+    if (state != 0) s->auto_tried = 0;
+    else if (!s->auto_tried && s->bind && ap_slotgate_new_game(s->bind->slots)) {
+        s->auto_tried = 1;   /* (once a play: a failed link is not retried every tick) */
+        link_save(s, gd, "fresh");
+        state = seed_state(s, gd);
+    }
+    return state;
 }
 
 static void link_save(ApSession *s, const ApGameData *gd, const char *how) {
@@ -138,7 +154,7 @@ void ap_session_line(ApSession *s, const ApGameData *gd, char *line, int64_t now
     case 'E': ap_watch_start(&s->watch, &s->sh, now); break;
     case 'D': ap_deliver_add(&s->deliver, &s->sh, a, w.n > 1 && w.field[1][0] == '1'); break;
     case 'A': acknowledge(s, a); break;
-    case 'R': send_state(s, seed_state(s, gd)); ap_watch_resend(&s->watch, &s->sh, now); break;
+    case 'R': send_state(s, linked_state(s, gd)); ap_watch_resend(&s->watch, &s->sh, now); break;
     case 'K': ap_deathlink_kill(&s->dl, now); break;
     case 'P': ap_deliver_pause(&s->deliver, &s->sh, a[0] == '1'); break;
     case 'Z': case 'G': ap_deliver_skip(&s->deliver, &s->sh, a, w.kind == 'Z'); break;
@@ -153,7 +169,7 @@ void ap_session_tick(ApSession *s, const ApGameData *gd, int64_t now) {
     if (!s->active) return;
     if (now >= s->next_state_ns) {
         s->next_state_ns = now + AP_STATE_EVERY_NS;
-        const int state = seed_state(s, gd);
+        const int state = linked_state(s, gd);
         if (state != s->state) send_state(s, state);
     }
     if (s->state == 1) {   /* (only a linked save is read or written) */

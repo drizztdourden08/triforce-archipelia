@@ -33,11 +33,10 @@ int ap_bindgate_check(ApBindGate *g, const char *seed, int linked, const ApBindi
     if (!g || !g->on || !ap_key_ok(seed)) return 1;
     load(g);
     const int verdict = ap_bind_verdict(&g->file, g->has_save, 1, seed);
-    const int file_ok = verdict == AP_BIND_FREE || verdict == AP_BIND_OURS || (verdict == AP_BIND_PROGRESS && linked);
     /* I-79: with each save's seed known (the slot gate), the save in play decides, not the file: a new game, or a save of
        this seed, in a file last bound to another seed is the room's, and the file is bound to the room again. Only with no
        slot gate does the file's binding refuse on its own */
-    if (!file_ok && !(g->slots && g->slots->on)) {
+    if (ap_file_refused(verdict, linked, g->slots && g->slots->on)) {
         g->verdict = verdict;
         ap_bind_why(verdict, &g->file, g->why, sizeof g->why);
         return 0;

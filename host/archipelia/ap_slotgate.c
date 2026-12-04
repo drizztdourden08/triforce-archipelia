@@ -90,6 +90,14 @@ void ap_slotgate_wrote(ApSlotGate *g, int slot) {
     unlock(g);
 }
 
+int ap_slotgate_new_game(ApSlotGate *g) {
+    if (!g || !g->on) return 0;
+    lock(g);
+    const int fresh = g->in_play && g->play_slot < 0;
+    unlock(g);
+    return fresh;
+}
+
 int ap_slotgate_slot(ApSlotGate *g) {
     if (!g) return -1;
     lock(g);
