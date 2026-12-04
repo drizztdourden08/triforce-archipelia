@@ -1,5 +1,5 @@
 // Archipelia: the Randomizer page's cursor moves: the sidebar's entry, Up and Down through the lines and across the pages, the
-// previous and next section
+// previous and next sidebar page
 #include "rando_internal.h"
 
 namespace ap::rando {
@@ -11,29 +11,16 @@ int pick_toward(const RState& s, int from, int dir) {
     return -1;
 }
 
-/// The first line that can hold the cursor of a section: the first pick after the header at `h` (-1: of the page)
-int section_first(const RState& s, int h) {
-    for (int i = h + 1; i < (int)s.lines.size() && !s.lines[i].header; i++)
-        if (s.lines[i].pick()) return i;
-    return -1;
-}
-
-int header_at_or_before(const RState& s, int i) {
-    while (i >= 0 && !s.lines[i].header) i--;
-    return i;
-}
-
 /// Onto the first page from `from` in dir that has a line to rest on, at its first line (dir 1) or its last (dir -1), the focus
-/// staying on the settings; false where none has. last_section: land on that page's last section's first line
-bool cross_from(RState& s, int from, int dir, bool last_section = false) {
+/// staying on the settings; false where none has. top: land on that page's first line whatever the direction
+bool cross_from(RState& s, int from, int dir, bool top = false) {
     const int was = s.side, was_sel = s.sel;
     for (int to = from; to >= 0 && to < (int)s.entries.size(); to += dir) {
         set_side(s, to);
         const int at = dir > 0 ? pick_toward(s, -1, 1) : pick_toward(s, (int)s.lines.size(), -1);
         if (at >= 0) {
             s.focus = Focus::Settings;
-            s.sel = last_section ? section_first(s, header_at_or_before(s, at)) : at;
-            if (s.sel < 0) s.sel = at;
+            s.sel = top ? pick_toward(s, -1, 1) : at;
             return true;
         }
     }
@@ -72,21 +59,10 @@ void move_line(RState& s, int dir) {
 }
 
 void jump_section(RState& s, int dir) {
-    if (s.focus != Focus::Settings) return;
-    const int h = header_at_or_before(s, s.sel);
-    if (dir > 0) {
-        int next = h + 1;
-        while (next < (int)s.lines.size() && !s.lines[next].header) next++;
-        const int at = next < (int)s.lines.size() ? section_first(s, next) : -1;
-        if (at >= 0) s.sel = at, sound(0);
-        else if (cross_from(s, s.side + 1, 1)) sound(0);
-        return;
-    }
-    const int own = section_first(s, h);
-    if (own >= 0 && own < s.sel) return s.sel = own, sound(0);
-    const int prev = h > 0 ? header_at_or_before(s, h - 1) : -1;
-    const int at = prev >= 0 ? section_first(s, prev) : -1;
-    if (at >= 0) s.sel = at, sound(0);
-    else if (cross_from(s, s.side - 1, -1, true)) sound(0);
+    const int to = s.side + dir;
+    if (to < 0 || to >= (int)s.entries.size()) return;   // (no wrapping, as the Archipelia page's steps)
+    if (s.focus == Focus::Side) return set_side(s, to), sound(0);
+    s.sub.clear();
+    if (cross_from(s, to, dir, true)) sound(0);
 }
 }

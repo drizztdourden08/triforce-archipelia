@@ -112,7 +112,7 @@ tab stays empty and the join is refused with the reason (logged); there is no re
 |---|---|---|
 | Up / Down | next line the cursor can rest on; off the last line goes to the first line of the next sidebar page, off the first to the last line of the previous page (the sidebar follows); off the last page's end round to the first page (I-76); a Multi's switches go round | previous / next page (wraps) |
 | Left / Right | change the value (Left leaves to the sidebar on a line that steps nothing) | Right enters the pane |
-| Prev / next section | PageUp / PageDown, or the left / right trigger (I-75): next section's first line; previous goes to the top of the current section, then the previous section, across pages | none |
+| Prev / next section | PageUp / PageDown, or the left / right trigger: the previous / next sidebar page, at its first line, from the sidebar or the lines, whatever the page holds; no wrapping at the ends (owner, 2026-12-03, I-77) | the previous / next page |
 | Right stick | scrolls the help panel when it is taller than its box (I-75); a new line or value scrolls it to its highlighted entry | the same |
 | Wheel | over the help: scrolls it; over the lines: scrolls them and leaves the cursor until a key moves it (I-76) | over the help: scrolls it |
 | Home / End | the help panel to its top / end (I-76) | the same |

@@ -81,7 +81,7 @@ void set_side(RState& s, int to);
 /// Up and Down: the next line; off the page's end onto the next page's (the sidebar follows), off the last page round to the first
 void move_line(RState& s, int dir);
 /// Previous and next section: to the next section's first line, or (back) to the top of this one, then the previous one's, across pages
-void jump_section(RState& s, int dir);
+void jump_section(RState& s, int dir);   // the previous (-1) or next sidebar page, at its first line; none past the ends
 /// The page's warning of the entry chosen ("" none)
 const std::string& warning_of(const RState& s);
 /// The setting under a line (the snapshot's), or null

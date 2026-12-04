@@ -59,7 +59,7 @@ void tick_side(RState& s, const Input& in, bool clicked) {
     }
 }
 
-/// The lines: Back (or Left where it steps nothing) goes out one level, Up and Down move, the sections jump, Confirm or a click on
+/// The lines: Back (or Left where it steps nothing) goes out one level, Up and Down move, Confirm or a click on
 /// the line acts, Left and Right step it
 void tick_lines(RState& s, const Input& in, bool clicked) {
     const bool sub = s.focus == Focus::Sub;
@@ -73,7 +73,6 @@ void tick_lines(RState& s, const Input& in, bool clicked) {
         return;
     }
     if (in.press[1] || in.press[2]) move_line(s, in.press[2] ? 1 : -1);
-    if (in.sect_prev || in.sect_next) jump_section(s, in.sect_next ? 1 : -1);
     if (in.mouse ? clicked : in.press[7]) line_act(s, 0);   // (a click acts only on the line under it)
     else if (in.press[3] || in.press[4]) line_act(s, in.press[3] ? -1 : 1);
 }
@@ -110,6 +109,7 @@ bool page_tick(const Input& in) {
     if (in.mouse) tick_mouse(s, in, under);
     else if (in.press[1] || in.press[2] || in.press[3] || in.press[4]) s.side_hover = -1;   // (the keys take over from the pointer)
     const bool clicked = in.mouse && in.press[7] && under >= 0;
+    if (in.sect_prev || in.sect_next) return jump_section(s, in.sect_next ? 1 : -1), true;   // (the previous or next sidebar page, from anywhere)
     if (s.focus == Focus::Side) tick_side(s, in, clicked);
     else if (!s.lines.empty()) tick_lines(s, in, clicked);
     else if (in.press[5] || in.press[3]) s.focus = Focus::Side, s.back_taken = in.press[5];

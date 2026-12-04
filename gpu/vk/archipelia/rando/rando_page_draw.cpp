@@ -108,7 +108,8 @@ void draw_prompts(ui::Ctx& c, const RState& s) {
     PromptsOn on;
     const bool lines = s.view && s.snap.loaded && s.focus != Focus::Side && s.sel >= 0 && s.sel < (int)s.lines.size();
     on.change = lines && steppable(s.lines[s.sel]);
-    on.prev = on.next = lines && s.focus == Focus::Settings;
+    const bool shown = s.view && s.snap.loaded;
+    on.prev = shown && s.side > 0, on.next = shown && s.side + 1 < (int)s.entries.size();
     on.scroll = s.view && s.snap.loaded && s.help_max > 0;
     prompts_draw(c, on, s.edit.on);
 }

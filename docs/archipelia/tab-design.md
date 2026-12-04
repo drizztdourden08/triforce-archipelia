@@ -575,7 +575,7 @@ two rows tall: its label large, its value a line of description in soft ink, a g
 
 **Title, action line and triggers.** The step's title has room under it before the content box. The action line's status text
 starts as far in from the content box's left edge as the buttons end from the panel's right edge. The page's sections are its
-steps (I-76, as the Randomizer page's sections): the left trigger or PgUp is Back and the right trigger or PgDn is Next
+steps (I-76, as the Randomizer page's sidebar pages, I-77): the left trigger or PgUp is Back and the right trigger or PgDn is Next
 (`Input::sect_prev` / `sect_next`, `section_step`), wherever the step shows that button (Back on steps 2 and 3, Next on 1 and
 2, before a session); the prompt bar shows Previous / Next only then. The buttons carry the triggers' icons (ZL / ZR of the
 game's icon font, else a ZL / ZR cap; none while the keyboard is the last input used). The menu gives the page the triggers
