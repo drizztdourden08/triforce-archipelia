@@ -9,7 +9,8 @@
 
 namespace ap::rando {
 namespace {
-float line_h(const ui::Ctx& c, const Line& l) { return l.header ? ui::lu(c, 76) : ui::lu(c, 112); }
+/// A line's height in the pane w wide: a header's own; a row's from the shared row code (an Info as tall as the lines its text wraps to)
+float line_h(ui::Ctx& c, const Line& l, float w) { return l.header ? ui::lu(c, 76) : row_height(c, l.row, 0, w); }
 
 /// The sidebar: a caption where the heading changes (its own line, above its entries), an entry each; the chosen one marked, the
 /// cursor on it while the sidebar has focus. Too many for the height: it scrolls, the chosen entry whole
@@ -62,14 +63,14 @@ void draw_header(ui::Ctx& c, const Line& l, float x0, float y, float h) {
 /// header, the header of the section holding the first line shown is pinned at the top; a scroll bar when the list is longer
 void draw_lines(ui::Ctx& c, RState& s, const Bounds& bd, float top, float bottom) {
     const int n = (int)s.lines.size();
-    const float gap = 8 * c.s, x0 = bd.pane0, x1 = bd.pane1;
+    const float gap = 8 * c.s, x0 = bd.pane0, x1 = bd.pane1, w = x1 - x0;
     s.rects.assign(n, ImVec4(0, 0, 0, 0));
     if (!n) return;
     auto header_of = [&](int i) { while (i >= 0 && !s.lines[i].header) i--; return i; };   // (-1: none)
-    auto pin = [&](int first) { return s.lines[first].header || header_of(first) < 0 ? 0.0f : line_h(c, s.lines[header_of(first)]) + gap; };
+    auto pin = [&](int first) { return s.lines[first].header || header_of(first) < 0 ? 0.0f : line_h(c, s.lines[header_of(first)], w) + gap; };
     auto room = [&](int from, int to) {
         float y = pin(from);
-        for (int i = from; i <= to; i++) y += line_h(c, s.lines[i]) + gap;
+        for (int i = from; i <= to; i++) y += line_h(c, s.lines[i], w) + gap;
         return y <= bottom - top;
     };
     s.first = std::clamp(s.first, 0, n - 1);
@@ -78,21 +79,21 @@ void draw_lines(ui::Ctx& c, RState& s, const Bounds& bd, float top, float bottom
     if (s.first == s.sel && s.sel > 0 && s.lines[s.sel - 1].header) s.first = s.sel - 1;   // (its section's header with it)
     float y = top;
     const int hp = s.lines[s.first].header ? -1 : header_of(s.first);
-    if (hp >= 0) draw_header(c, s.lines[hp], x0, y, line_h(c, s.lines[hp])), y += pin(s.first);
+    if (hp >= 0) draw_header(c, s.lines[hp], x0, y, line_h(c, s.lines[hp], w)), y += pin(s.first);
     const float view_top = y;
     int last = s.first;
-    for (int i = s.first; i < n && y + line_h(c, s.lines[i]) <= bottom; i++) {
+    for (int i = s.first; i < n && y + line_h(c, s.lines[i], w) <= bottom; i++) {
         const Line& l = s.lines[i];
-        const ImVec2 a(x0, y), b(x1, y + line_h(c, l));
-        if (l.header) draw_header(c, l, x0, y, line_h(c, l));
+        const ImVec2 a(x0, y), b(x1, y + line_h(c, l, w));
+        if (l.header) draw_header(c, l, x0, y, line_h(c, l, w));
         else s.rects[i] = ImVec4(a.x, a.y, b.x, b.y), draw_row(c, l.row, a, b, i == s.sel && s.focus != Focus::Side && !s.edit.on);
-        y += line_h(c, l) + gap, last = i;
+        y += line_h(c, l, w) + gap, last = i;
     }
     if (s.first == 0 && last == n - 1) return;   // (all of it shown)
     float before = 0, total = 0;
     for (int i = 0; i < n; i++) {
         if (i == s.first) before = total;
-        total += line_h(c, s.lines[i]) + gap;
+        total += line_h(c, s.lines[i], w) + gap;
     }
     scrollbar_draw(c, bd.bar0, bd.bar1, top, bottom, before, std::min(y - view_top, total), total);
 }

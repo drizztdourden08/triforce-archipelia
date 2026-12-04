@@ -19,9 +19,4 @@ Bounds page_bounds(const ui::Ctx& c) {
     b.act0 = b.cont0, b.act1 = in1;
     return b;
 }
-
-void page_backdrop(const ui::Ctx& c, float* x0, float* x1) {
-    const Bounds b = page_bounds(c);
-    *x0 = b.back0, *x1 = b.back1;
-}
 }

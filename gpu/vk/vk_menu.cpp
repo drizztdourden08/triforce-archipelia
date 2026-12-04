@@ -51,7 +51,7 @@
 #include "vk_menu.h"
 #include "vk_menu_hit.h"
 #include "archipelia/ap_page.h"   // Archipelia: the menu tab's page
-#include "archipelia/ap_layout.h"   // Archipelia: the pages' backdrop
+#include "archipelia/ap_backdrop.h"   // Archipelia: the pages' backdrop
 #include "archipelia/ap_text.h"   // Archipelia: the keyboard's text field
 #include "archipelia/ap_channel.h"   // Archipelia: HOS_OPT_AP_UP's bytes
 #include "archipelia/ap_open.h"      // Archipelia: HOS_OPT_AP_OPEN, the test hook
@@ -7521,9 +7521,8 @@ void draw_menu(ui::Ctx& c, bool perf_under) {
         if (page == kFilesPage) files_columns(k, &cx0, &cx1);   // ((Triforce, 11-25) the game's Load list: one column, in the middle)
         // (over the game's own Options screen its column is under ours: only our opaque middle, over its list, so its soft
         // edges stay as the game draws them, once)
-        if (page == kRandoPage) ap::rando::backdrop(k, &cx0, &cx1);   // Archipelia: the Randomizer page's backdrop (its content is laid out inside the same bounds)
-        if (page == kArchipeliaPage) ap::page_backdrop(k, &cx0, &cx1);   // Archipelia: the same full-width backdrop for its page
-        ui::column_bg(k, cx0, cx1, k.over_game);
+        if (page == kRandoPage || page == kArchipeliaPage) ap::backdrop_draw(k);   // Archipelia: our pages' backdrop (ap_backdrop.h): over the game's own screen it covers all the game draws under them
+        else ui::column_bg(k, cx0, cx1, k.over_game);
     }
     if (row) {   // (the entries: drawn above; Quit's dialog over them, and its Out; its dim the window's)
         if (quit_ask || quit_closing())

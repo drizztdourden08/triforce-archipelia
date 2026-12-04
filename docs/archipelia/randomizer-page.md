@@ -53,7 +53,7 @@ Archipelia.
 | `rando_service.{h,cpp}` | worker thread, view under a mutex, set_value, apply_preset, import_string, player_options() {preset, string, ready, error} |
 | `rando_page.{h,cpp}` | input and focus (sidebar or settings) |
 | `rando_rows.cpp` | the rows of a page, value texts |
-| `rando_layout.{h,cpp}` | the bounds: the backdrop, sidebar, pane, scroll bar (one set) |
+| `rando_layout.h` | the bounds: sidebar, pane, scroll bar (one set, `../ap_layout.h`'s); the backdrop is `../ap_backdrop.{h,cpp}` |
 | `rando_page_draw.cpp` | drawing |
 | `../ap_row_draw.{h,cpp}` | `draw_row` moved out of `ap_page_draw.cpp`, shared by both pages |
 
@@ -91,8 +91,11 @@ tab stays empty and the join is refused with the reason (logged); there is no re
 
 ## Layout rules (I-47)
 
-- One set of bounds, `rando_layout.cpp` `bounds()`, serves the page and the menu's backdrop (`backdrop()`, called from
-  `draw_menu` in `vk_menu.cpp`). The backdrop is the dark column, -1850..1850 units about the middle, clamped to the window. The
+- One set of bounds, `rando_layout.h` `bounds()` (from `ap_layout.cpp` `page_bounds()`), serves the page and the menu's backdrop
+  (`ap_backdrop.cpp` `backdrop_draw()`, called from `draw_menu` in `vk_menu.cpp`). The backdrop is the dark column, -1850..1850
+  units about the middle, clamped to the window. Over the game's own Options screen it is drawn whole and wider, its opaque middle
+  out to 2184 units each side, so the game's list column, its slider (-1832) and its caption plate (to 1850 + 252 bleed + 82 rim)
+  never show beside or through our page (I-74). The
   column texture's soft edges (`ui::kColumnOpaque0`) are not opaque, so the content starts after them plus 90 units of padding
   (the boxes' soft rim reaches 82 units past them) on both sides. Inside: the sidebar (20% of the width), a gap, the pane, a
   22-unit scroll bar strip. All in the menu's column, so wide or narrow output, ultrawide menu sides on or off, give the same fit.

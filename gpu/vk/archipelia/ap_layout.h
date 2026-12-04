@@ -39,6 +39,4 @@ struct Bounds {
 };
 /// Of the window: the same at every output size, with the menu's sides wide or not (the Ctx is the menu's column)
 Bounds page_bounds(const ui::Ctx& c);
-/// The dark column behind either page (pixels): the page's content is laid out inside it
-void page_backdrop(const ui::Ctx& c, float* x0, float* x1);
 }
