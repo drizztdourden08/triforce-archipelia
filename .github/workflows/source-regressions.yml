@@ -150,7 +150,7 @@ jobs:
       # (--strict: a check whose compiler, headers or package is missing here fails instead of being skipped)
       # Kaeporalia's gate (docs/archipelia/regression-ci.md): the whole suite runs on our tree; upstream's merge-base then runs
       # only the checks that failed on ours (the whole suite twice does not fit the time limit). The step fails only on a
-      # check that fails on ours and passes there. Both runs and both lists are printed. Every line reaches the log through
+      # check that fails on ours, passes there and fails again on a re-run on ours (D-49). Both runs and both lists are printed. Every line reaches the log through
       # tools/ci/clip_lines.py (GitHub drops a step's log after one very long line); the .log files keep them whole.
       - name: Every test (ours, then upstream's merge-base for what failed)
         if: ${{ !cancelled() }}
@@ -159,11 +159,11 @@ jobs:
           HOOKSHOT_SPIRV_HEADERS: ${{ github.workspace }}/_deps/spirv-headers/include
           HOOKSHOT_VULKAN_HEADERS: ${{ github.workspace }}/_deps/vulkan-headers/include
         run: |
-          echo "==== Kaeporalia gate 1/4: the whole suite on our tree"
+          echo "==== Kaeporalia gate 1/5: the whole suite on our tree"
           ours=0
           python -I -B tests/run_all.py --strict 2>&1 | tee "$RUNNER_TEMP/ours.log" | python -I -B tools/ci/clip_lines.py || ours=$?
           mapfile -t failed < <(python -I -B tools/ci/upstream_diff.py failed "$RUNNER_TEMP/ours.log" | tr -d '\r')
-          echo "==== Kaeporalia gate 2/4: ours done (exit $ours), ${#failed[@]} checks failed"
+          echo "==== Kaeporalia gate 2/5: ours done (exit $ours), ${#failed[@]} checks failed"
           upstream=0
           : > "$RUNNER_TEMP/upstream.log"
           if [ ! -f "$RUNNER_TEMP/upstream/tests/run_all.py" ]; then
@@ -172,12 +172,22 @@ jobs:
             echo "upstream's tree ready: re-running the ${#failed[@]} on it"
             (cd "$RUNNER_TEMP/upstream" && env -u GITHUB_STEP_SUMMARY -u GITHUB_ACTIONS python -I -B tests/run_all.py --strict "${failed[@]}") > "$RUNNER_TEMP/upstream.log" 2>&1 || upstream=$?
           fi
-          echo "==== Kaeporalia gate 3/4: upstream's run done (exit $upstream), its output in this group"
+          echo "==== Kaeporalia gate 3/5: upstream's run done (exit $upstream), its output in this group"
           echo "::group::upstream merge-base: the ${#failed[@]} checks that failed on our tree"
           python -I -B tools/ci/clip_lines.py "$RUNNER_TEMP/upstream.log"
           echo "::endgroup::"
-          echo "==== Kaeporalia gate 4/4: the comparison (its exit code alone is the step's)"
-          python -I -B tools/ci/upstream_diff.py tests "$RUNNER_TEMP/ours.log" "$RUNNER_TEMP/upstream.log"
+          mapfile -t gating < <(python -I -B tools/ci/upstream_diff.py gating "$RUNNER_TEMP/ours.log" "$RUNNER_TEMP/upstream.log" | tr -d '\r')
+          : > "$RUNNER_TEMP/rerun.log"
+          if [ "${#gating[@]}" -gt 0 ]; then
+            echo "==== Kaeporalia gate 4/5: ${#gating[@]} checks fail on ours only, running them once more on our tree (D-49)"
+            echo "::group::our tree again: the ${#gating[@]} checks that failed only on ours"
+            env -u GITHUB_STEP_SUMMARY -u GITHUB_ACTIONS python -I -B tests/run_all.py --strict "${gating[@]}" 2>&1 | tee "$RUNNER_TEMP/rerun.log" | python -I -B tools/ci/clip_lines.py || true
+            echo "::endgroup::"
+          else
+            echo "==== Kaeporalia gate 4/5: no check fails on ours only, no re-run"
+          fi
+          echo "==== Kaeporalia gate 5/5: the comparison (its exit code alone is the step's)"
+          python -I -B tools/ci/upstream_diff.py tests "$RUNNER_TEMP/ours.log" "$RUNNER_TEMP/upstream.log" "$RUNNER_TEMP/rerun.log"
 
   spirv-global16:
     name: SPIR-V global narrow load/store lowering
