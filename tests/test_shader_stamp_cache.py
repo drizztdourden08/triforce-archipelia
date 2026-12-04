@@ -78,6 +78,11 @@ class ShaderStampCacheTests(unittest.TestCase):
             "third_party/imgui/imgui_tables.cpp": "int imgui_tables;\n",
             "third_party/imgui/imgui_widgets.cpp": "int imgui_widgets;\n",
             "third_party/imgui/backends/imgui_impl_vulkan.cpp": "int imgui_vulkan;\n",
+            # (Archipelia: nx2/build.py reads the client's includes into the stamp of every gpu/vk/archipelia/ file, and builds miniz.c)
+            "third_party/apclientpp/apclient.hpp": "struct ApClient {};\n",
+            "third_party/nlohmann/include/nlohmann/json.hpp": "struct Json {};\n",
+            "third_party/miniz/miniz.h": "struct Miniz {};\n",
+            "third_party/miniz/miniz.c": "int miniz;\n",
             "third_party/zstd/lib/zstd.h": "int z0;\n",
             "third_party/zstd/lib/common/debug.c": "int z1;\n",
             "third_party/zstd/lib/common/entropy_common.c": "int z2;\n",

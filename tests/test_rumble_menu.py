@@ -197,6 +197,9 @@ def option_ids():
     for first, start, rest in re.findall(r"enum \{ (HOS_OPT_\w+) = (\d+)(?:, ([^}]*))?\s*\}", api):
         names = [first] + [n.strip() for n in rest.split(",") if n.strip()]
         value.update({n: int(start) + i for i, n in enumerate(names)})
+    # (Archipelia: an enum of named values, HOS_OPT_AP_UP = 600, HOS_OPT_AP_DOWN = 601, ...)
+    for name, number in re.findall(r"(HOS_OPT_\w+) = (\d+)", api):
+        value[name] = int(number)
     table = block(replay, replay.index("t.option = [](int id) -> int {"))
     ids = []
     for name in re.findall(r"\bid == (\w+)", table):

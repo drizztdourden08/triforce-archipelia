@@ -32,6 +32,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0   # (the merge-base with upstream: tools/ci/upstream_diff.py)
       # (the versions scripts/linux/deps.sh builds the Vulkan back end with)
       - name: Check out pinned SPIR-V headers
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -131,12 +132,22 @@ jobs:
         if: ${{ !cancelled() && runner.os == 'Windows' }}
         run: dotnet build builder/HookshotBuilder/HookshotBuilder.csproj --configuration Debug -p:NuGetAudit=false
       # (--strict: a check whose compiler, headers or package is missing here fails instead of being skipped)
-      - name: Every test
+      # Kaeporalia's gate (docs/archipelia/regression-ci.md): the suite runs on our tree and on upstream's merge-base, and the
+      # step fails only on a check that fails on ours and passes there. Both runs and both lists are printed.
+      - name: Every test (ours and upstream's merge-base)
         if: ${{ !cancelled() }}
+        shell: bash
         env:
           HOOKSHOT_SPIRV_HEADERS: ${{ github.workspace }}/_deps/spirv-headers/include
           HOOKSHOT_VULKAN_HEADERS: ${{ github.workspace }}/_deps/vulkan-headers/include
-        run: python -I -B tests/run_all.py --strict
+        run: |
+          bash tools/ci/upstream_tree.sh "$RUNNER_TEMP/upstream"
+          python -I -B tests/run_all.py --strict 2>&1 | tee "$RUNNER_TEMP/ours.log" || true
+          echo "::group::upstream merge-base: the same suite"
+          (cd "$RUNNER_TEMP/upstream" && env -u GITHUB_STEP_SUMMARY -u GITHUB_ACTIONS python -I -B tests/run_all.py --strict) > "$RUNNER_TEMP/upstream.log" 2>&1 || true
+          cat "$RUNNER_TEMP/upstream.log"
+          echo "::endgroup::"
+          python -I -B tools/ci/upstream_diff.py tests "$RUNNER_TEMP/ours.log" "$RUNNER_TEMP/upstream.log"
 
   spirv-global16:
     name: SPIR-V global narrow load/store lowering
@@ -147,6 +158,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0   # (the merge-base with upstream: tools/ci/upstream_diff.py)
       - name: Check out pinned SPIR-V headers
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -156,42 +168,20 @@ jobs:
           persist-credentials: false
       - name: Install Clang C++20 and SPIR-V validator
         run: sudo apt-get update && sudo apt-get install -y clang spirv-tools
-      - name: Configure the focused real-IR fixture
-        run: >-
-          CC=clang CXX=clang++ cmake -S tests/global_load_16 -B ${{ runner.temp }}/global-load-16
-          -DREPO_ROOT=${{ github.workspace }}
-          -DSPIRV_HEADERS_ROOT=${{ github.workspace }}/_deps/spirv-headers
-      - name: Build the focused fixture
-        run: cmake --build ${{ runner.temp }}/global-load-16 --parallel 2
-      - name: Emit and inspect real IR modules
-        run: ${{ runner.temp }}/global-load-16/global_load_16_ir ${{ runner.temp }}/global-load-16/modules
-      - name: Check real-IR compare-exchange loop contracts
-        env:
-          RX_VK_FOLLOW_STORES: '1'
-        run: ${{ runner.temp }}/global-load-16/global_load_16_ir --cas-loops ${{ runner.temp }}/global-load-16/modules
-      - name: Validate every emitted module
-        shell: bash
-        # (--uniform-buffer-standard-layout: the back end's device has uniformBufferStandardLayout, gpu/vk/vk_main.cpp
-        # creates it with every feature the GPU reports, so constant buffers are u32 arrays of stride 4)
-        run: |
-          for module in "${{ runner.temp }}"/global-load-16/modules/*.spv; do
-            spirv-val --target-env vulkan1.3 --uniform-buffer-standard-layout "$module"
-          done
-      - name: Configure the authored direct surface atomic fixture
-        run: >-
-          CC=clang CXX=clang++ cmake -S tests/native_suatom -B ${{ runner.temp }}/native-suatom
-          -DREPO_ROOT=${{ github.workspace }}
-          -DSPIRV_HEADERS_ROOT=${{ github.workspace }}/_deps/spirv-headers
-      - name: Build the direct surface atomic fixture
-        run: cmake --build ${{ runner.temp }}/native-suatom --parallel 2
-      - name: Translate authored direct surface atomic programs
-        run: ${{ runner.temp }}/native-suatom/native_suatom ${{ runner.temp }}/native-suatom/modules
-      - name: Validate every direct surface atomic module
-        shell: bash
-        run: |
-          for module in "${{ runner.temp }}"/native-suatom/modules/*.spv; do
-            spirv-val --target-env vulkan1.3 "$module"
-          done
+      # Kaeporalia's gate (docs/archipelia/regression-ci.md): the fixture on our tree and on upstream's merge-base; fails only
+      # when ours fails and upstream's passes. Both runs stay in the log.
+      - name: Fetch upstream's merge-base
+        run: bash tools/ci/upstream_tree.sh "${{ runner.temp }}/upstream"
+      - name: Fixture on our tree
+        id: ours
+        continue-on-error: true
+        run: bash tools/ci/fixture_global16.sh "${{ github.workspace }}" "${{ github.workspace }}/_deps/spirv-headers" "${{ runner.temp }}/global16-ours"
+      - name: Fixture on upstream's merge-base
+        id: upstream
+        continue-on-error: true
+        run: bash tools/ci/fixture_global16.sh "${{ runner.temp }}/upstream" "${{ github.workspace }}/_deps/spirv-headers" "${{ runner.temp }}/global16-upstream"
+      - name: Gate
+        run: python -I -B tools/ci/upstream_diff.py steps "SPIR-V global narrow load/store lowering" --ours ${{ steps.ours.outcome }} --upstream ${{ steps.upstream.outcome }}
 
   spirv-f2i-immediate:
     name: Native F2I immediate lowering
@@ -202,6 +192,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0   # (the merge-base with upstream: tools/ci/upstream_diff.py)
       - name: Check out pinned SPIR-V headers
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -211,16 +202,20 @@ jobs:
           persist-credentials: false
       - name: Install Clang and validator
         run: sudo apt-get update && sudo apt-get install -y clang spirv-tools
-      - name: Build the focused fixture
-        run: |
-          CC=clang CXX=clang++ cmake -S tests/f2i_immediate -B "${{ runner.temp }}/f2i" -DREPO_ROOT="${{ github.workspace }}" -DSPIRV_HEADERS_ROOT="${{ github.workspace }}/_deps/spirv-headers"
-          cmake --build "${{ runner.temp }}/f2i" --parallel 2
-      - name: Emit and validate authored modules
-        run: |
-          "${{ runner.temp }}/f2i/f2i_immediate" "${{ runner.temp }}/f2i/modules"
-          for module in "${{ runner.temp }}"/f2i/modules/*.spv; do
-            spirv-val --target-env vulkan1.3 --uniform-buffer-standard-layout "$module"
-          done
+      # Kaeporalia's gate (docs/archipelia/regression-ci.md): the fixture on our tree and on upstream's merge-base; fails only
+      # when ours fails and upstream's passes. Both runs stay in the log.
+      - name: Fetch upstream's merge-base
+        run: bash tools/ci/upstream_tree.sh "${{ runner.temp }}/upstream"
+      - name: Fixture on our tree
+        id: ours
+        continue-on-error: true
+        run: bash tools/ci/fixture_f2i.sh "${{ github.workspace }}" "${{ github.workspace }}/_deps/spirv-headers" "${{ runner.temp }}/f2i-ours"
+      - name: Fixture on upstream's merge-base
+        id: upstream
+        continue-on-error: true
+        run: bash tools/ci/fixture_f2i.sh "${{ runner.temp }}/upstream" "${{ github.workspace }}/_deps/spirv-headers" "${{ runner.temp }}/f2i-upstream"
+      - name: Gate
+        run: python -I -B tools/ci/upstream_diff.py steps "Native F2I immediate lowering" --ours ${{ steps.ours.outcome }} --upstream ${{ steps.upstream.outcome }}
 
   actionlint:
     name: Workflow lint (actionlint)
