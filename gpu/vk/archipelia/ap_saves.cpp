@@ -13,7 +13,7 @@
 namespace ap {
 namespace {
 constexpr int kFiles = save_file_rows::kSlots;
-struct File { bool saved = false; bool records = false; ApBinding bound{}; int verdict = AP_BIND_FREE; };   // (records: it holds per-save records)
+struct File { bool saved = false; ApBinding bound{}; int verdict = AP_BIND_FREE; };
 struct State {
     File file[kFiles];
     int shown = -1;
@@ -56,14 +56,6 @@ ApBinding read_binding(const char* picture) {
     return b;
 }
 
-/// Whether the file records any save's seed (archipelia-slots.txt): the host's slot gate is then on for it
-bool has_records(const char* picture) {
-    ApSlotSeeds s;
-    ap_slots_parse(read_text(picture, AP_SLOTS_FILE).c_str(), &s);
-    for (const ApSlotSeed& one : s.slot) if (one.seed[0]) return true;
-    return false;
-}
-
 /// A file's verdict: whether the room may use it
 void judge(File& f, bool in_room, const std::string& seed) { f.verdict = ap_bind_verdict(&f.bound, f.saved, in_room, seed.c_str()); }
 }  // namespace
@@ -82,7 +74,6 @@ void saves_update(const save_file_rows::List& files, const std::string& mods_fol
             File& f = g.file[i];
             f.saved = i < shown && files.saved(i) && files.pictures[i][0];
             f.bound = i < shown && files.pictures[i][0] ? read_binding(files.pictures[i]) : ApBinding{};
-            f.records = i < shown && files.pictures[i][0] && has_records(files.pictures[i]);
         }
         g.shown = shown;
     } else if (key == g.key) {
@@ -98,7 +89,8 @@ void saves_update(const save_file_rows::List& files, const std::string& mods_fol
 
 bool save_blocked(int file) {
     std::lock_guard<std::mutex> l(g_mu);
-    return file >= 0 && file < kFiles && ap_file_refused(g.file[file].verdict, 0, g.file[file].records);   // (the host gate's rule: with per-save records the save in play decides)
+    return file >= 0 && file < kFiles && ap_file_refused(g.file[file].verdict, 0, 1);   // (the host gate's rule: its slot gate reads archipelia-slots.txt
+    // through the binding's own folder (ap_osfs.c file_io), so it is on for every file shown; the save in play decides)
 }
 std::string save_room(int file) { std::lock_guard<std::mutex> l(g_mu); return file >= 0 && file < kFiles ? std::string(g.file[file].bound.room) : std::string(); }
 std::string save_seed(int file) {
