@@ -1,4 +1,41 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.3.0
+Date: 04. 12. 2026
+  Features:
+    - Archipelia: The game's Load list in a run greys and refuses other seeds' saves, logo on this seed's (I-78).
+    - Archipelia: Each save of a save file is bound to the seed it was written in; a room refuses other seeds' and unseeded saves (I-78).
+    - Archipelia: Randomizer help panel scrolls with the right stick and the wheel, sections move to LT / RT (I-75).
+    - Archipelia: Under the save cards only a choice's outcome is shown, the card descriptions are gone (I-71).
+    - Archipelia: Save cards: Archipelia logo at the top right, room and seed stacked at the bottom right, refused files in grey with a red cancel on the logo, no tag or refusal lines (I-71).
+    - Archipelia: Join step: lobby list at the left under Lobby options, option help and lobby details in the right panel (I-70).
+    - Archipelia: A drawn check marks the picked value in a list of values, in a column every entry keeps; the key instructions under the lists are gone.
+  Bugfixes:
+    - Archipelia: The Load list's grey and logo sit on the entry's plate, not its larger hit box (I-78).
+    - Archipelia: Randomizer LT/RT and PgUp/PgDn go to the previous / next sidebar category, not the next heading (I-77).
+    - Archipelia: The Archipelia and Randomizer pages control and prompt the same way (I-76).
+    - Archipelia: Randomizer Preset page drops the raw string, a wrapped Info row keeps its height, our pages' backdrop covers the game's own screen (I-74).
+    - Archipelia: The Waiting page shows a stopped room: the stopped sentence, and Lobby stopped in the panel (I-73).
+    - Archipelia: A rejoin after leaving connects again: a repeated lobby.started is skipped only while in that room (I-73).
+    - Archipelia: A resumed room reconnects: the stopped flag is cleared only when its lobby.started is taken (I-73).
+    - Archipelia: The game keeps reading its lobby while in the room, so a stopped room is shown and a resume rejoins once (I-73).
+    - Archipelia: A resumed room is joined once, on the lobby.started that follows its room.status (D-205) (I-73).
+    - Archipelia: A saved-seat rejoin to a stopped room says so and waits for the room to resume (I-73).
+    - Archipelia: Manual join in Local mode with an empty Port uses the local lobby port the field shows, not 38290 (e2e15).
+    - Archipelia: The Join hint names the Lobbies list (it sits above the hint, not below).
+    - Tests: The smoke client connects in Server mode (Lobby, the default, never opens a connection) and prints the view's error (I-62).
+    - Tests: The smoke client links statically (no runtime DLL beside it) and the server is waited for before its folder goes (I-62).
+    - Tests: The smoke client stands in for the Randomizer service's player_options, as for the lobby port (I-62).
+    - Tests: The smoke client builds with AP_NO_DEFAULT_DATA_PACKAGE_STORE, as the game does (ap_datapackage.cpp is the store) (I-62).
+    - Tests: The smoke's server runs in the script's scratch folder, not beside the install (I-62).
+    - Tests: Ap_server_smoke starts the installed ArchipelagoServer.exe and finds the llvm-mingw compilers (I-62).
+    - Archipelia: The empty lobby list is one centred empty state that says why once, no heading, source line and callout repeating it (I-72).
+    - Archipelia: Save card logo's right edge on the room text's; a refused save's red sign sits beside the logo, not over it (I-71).
+    - Archipelia: The empty lobby list's note scrolls with a bar when taller than its box, refresh arrowhead sits on the arc end (I-72).
+    - Archipelia: Empty-list note scrolls, label keeps a gap before its value plate, refresh arrowhead on the arc end (I-72).
+    - Archipelia: A save card's room and seed sit inside the card's frame, the seed no longer cut at its edge (I-71).
+    - Archipelia: A refused save card's grey copy is referenced as a texture, not as a backend id (the Save Select crash) (I-71).
+    - Archipelia: Ap_grey includes imgui_internal.h for RegisterUserTexture (I-71).
+---------------------------------------------------------------------------------------------------
 Version: 0.2.0
 Date: 03. 12. 2026
   Features:
