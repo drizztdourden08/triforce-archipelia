@@ -31,7 +31,7 @@ Upstream files we touch, each change marked `// Archipelia` (design: `docs/phase
 (in `hos_oot_menu_tick`, after the `hos_archipelia_tick` line: `hos_archipelia_menu_tick(screen)`, the Load list's
 marks, I-78), `host/nn_hid.c` (two lines in `npad_states` after `mods_input(&buttons, stick)`:
 `hos_archipelia_chest_pad(&buttons)`, the chest tool's A held for game frames, I-81, then `hos_archipelia_pad(&buttons)`,
-A refused on a Load list entry of another seed, I-78; and the `!chest` line in `live_input`, I-81). In `gpu/vk/vk_api.h` the ids
+A refused on a Load list entry of another seed, I-78; and the `!chest` and `!flag` lines in `live_input`, I-81, I-80). In `gpu/vk/vk_api.h` the ids
 `HOS_OPT_AP_LOAD_X`..`HOS_OPT_AP_LOAD_COUNT` (604-607); in `gpu/vk/vk_menu.cpp` the `ap_load_marks.h` include, one
 line in `menu_option_set`, `ap::load_marks_showing()` beside `ap::notice_showing()` in `showing_now` and
 `menu_record_image`, and `ap::load_marks_draw(...)` before the notices in `draw_overlays` and `menu_record_image` (I-78).

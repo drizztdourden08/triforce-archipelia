@@ -491,6 +491,8 @@ static void live_input(void) {
                     hos_oot_live_crawl(line);
                 void ap_chest_command(const char *args);   /* Archipelia: "!chest <location>" (host/archipelia/ap_chest_tool.c) */
                 if (!strncmp(line, "!chest ", 7)) ap_chest_command(line + 7);
+                void ap_flag_command(const char *args);   /* Archipelia: "!flag <bool name> <0|1>", "!flag goal" (host/archipelia/ap_flag_tool.c) */
+                if (!strncmp(line, "!flag ", 6)) ap_flag_command(line + 6);
                 hos_log("hid: live command at %.1f s: %.*s", at / 1000.0, (int)(n > 1 ? n - 1 : 0), line);
                 continue;
             }

@@ -1,7 +1,10 @@
 /* Archipelia: the host's two entry points. The tick moves bytes between the renderer's channel (option ids 600 to 602) and
    the session; everything it decides is in ap_session.c. Game thread only (the game's menus and Link's update). */
 #include <stdatomic.h>
+#include <stdio.h>
+#include <string.h>
 #include "ap_link.h"
+#include "ap_flag_tool.h"
 #include "ap_gamedata.h"
 #include "ap_names.h"
 #include "ap_osfs.h"
@@ -91,12 +94,18 @@ static void tick(Ctx *c, int64_t now_ns) {
         take_byte(&gd, byte, now_ns);
     }
     ap_session_tick(&session, &gd, now_ns);
+    static char goal_logged[sizeof session.sh.seed_key];   /* (the goal flag the watch reads, said once per seed: "!flag goal") */
+    if (session.active && strcmp(goal_logged, session.sh.seed_key)) {
+        snprintf(goal_logged, sizeof goal_logged, "%s", session.sh.seed_key);
+        hos_log("archipelia: the watch reads the goal flag OOTRR.Goal.%s", goal_logged);
+    }
     for (int byte; (byte = ap_session_pop(&session)) >= 0;) rx_option_set(AP_OPT_UP, byte);
 }
 
 /* Called from each menu screen's update (the title and the file select included: host/oot_menu.c) and from Link's update,
    which can be different guest workers: one at a time, and not twice in one frame. */
 void hos_archipelia_tick(Ctx *c, int64_t now_ns) {
+    ap_flag_tick(c);   /* (the flag tool's ask, kept in its own file) */
     static atomic_flag busy = ATOMIC_FLAG_INIT;
     static int64_t last_ns;
     if (atomic_flag_test_and_set(&busy)) return;

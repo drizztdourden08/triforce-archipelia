@@ -65,6 +65,11 @@ def main():
              str(ROOT / "tests" / "archipelia" / "chest_clear_test.c"), str(ROOT / "host" / "archipelia" / "ap_chest_clear.c"),
              "-o", str(clear)])
         run([str(clear)], says="chest clear ok", cwd=tmp)
+        flag = Path(tmp) / "flag_parse.exe"   # (the flag tool's "!flag" arguments, the goal's name: ap_flag_parse.h, I-80)
+        run([a.cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-I" + str(ROOT / "host" / "archipelia"),
+             str(ROOT / "tests" / "archipelia" / "flag_parse_test.c"), str(ROOT / "host" / "archipelia" / "ap_flag_parse.c"),
+             "-o", str(flag)])
+        run([str(flag)], says="flag parse ok", cwd=tmp)
         byml = Path(tmp) / "chest_byml.exe"   # (a chest's place, room and the chests near it in a map file: ap_chest_byml.h)
         run([a.cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-I" + str(ROOT / "host" / "archipelia"),
              str(ROOT / "tests" / "archipelia" / "chest_byml_test.c"), str(ROOT / "host" / "archipelia" / "ap_chest_byml.c"),
