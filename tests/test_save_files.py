@@ -167,7 +167,7 @@ def check_sources():
     # (the Down that brought the cursor onto the entry is not also the entries' own: 0.7.0's entered_by_down)
     check(tick.index("if (entered_by_down) press[2] = false;") < tick.index("} else if (open_now.load() && page == kModsRowPage) {"),
           "the Down that comes onto the entry goes on at once")
-    enter = tick[tick.index("bool entered_by_down = false;"):tick.index("if (!open_now.load() || page != kModsPage) {")]
+    enter = tick[tick.index("bool entered_by_down = false;"):tick.index("if (!open_now.load() || (page != kModsPage && page != kArchipeliaPage && page != kRandoPage)) {")]  # (Archipelia: its pages take text too)
     check(enter.index("if (enter == 6 || enter == 7) {") < enter.index("if (!title_tab_go(enter - 6))") < enter.index("if (enter == 3 && !mods_title_list()) quit_open();")
           and "files_open" not in enter and "!(mods_title_list() && (enter == 3 || enter == 4))" in enter,
           "the host's word for Save Select's tab is not taken, or a click under the title's entry opens something")
@@ -187,8 +187,8 @@ def check_sources():
           "the host still has a box for Save Select under the title's list, or offers its tab with the save files off")
     check("(page == kFilesPage && files_at_title)" in block(menu, "int menu_mods_selected("), "the game is given input while the title's file select is open")
     word = tick[tick.index("if (const int said = save_files.take_said()) {"):]
-    word = word[:word.index("if (!open_now.load() || page != kModsPage)")]
-    check("if (said == save_file_rows::kRestart) {" in word and word.index("save();") < word.index("PostMessageA(window, WM_APP + 9, 0, 0);")
+    word = word[:word.index("if (!open_now.load() || (page != kModsPage && page != kArchipeliaPage && page != kRandoPage))")]
+    check("if (said == save_file_rows::kRestart) {" in word and word.index("save();") < word.index("hos_restart_now();")
           and "pipeline_cache_save(true);" in word and "else files_failed = true;" in word,
           "the game is not restarted on the host's word as Restart now restarts it")
     page = tick[tick.index("} else if (open_now.load() && page == kFilesPage) {"):tick.index("} else if (open_now.load() && page == kAchPage) {")]

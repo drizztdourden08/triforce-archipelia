@@ -10710,7 +10710,7 @@ void menu_tick() {
         };
         if (files_wait >= 0) {}   // (asked of the host: its word comes at the next tick or two, menu_tick's top)
         else if (press[5] || !n) leave(false);
-        else if (press[7] && ap::save_blocked(files_choice)) mods_sound(HOS_MENU_SOUND_CANCEL), tick_sound_done = true, changed = true;   // Archipelia: not this room's file
+        else if (press[7] && ap::save_blocked(files_choice)) mods_sound(HOS_MENU_SOUND_SETTINGS_BACK), tick_sound_done = true, changed = true;   // Archipelia: not this room's file
         else if (press[7]) {
             files_failed = false;
             if (save_files.choose(files_choice)) leave(true);   // (the file this run plays: on with it)
