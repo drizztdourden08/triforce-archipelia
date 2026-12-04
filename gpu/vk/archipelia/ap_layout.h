@@ -20,7 +20,6 @@ inline constexpr float kOptionTip = 8;
 inline constexpr float kStatusBar = 9, kStatusIcon = 17, kStatusGap = 24, kStatusRound = 22;   // a status callout: accent bar, icon radius, icon to text, plate corners
 inline constexpr float kScrollW = 12, kScrollThumbMin = 60;   // a scroll bar's width, its thumb's least height
 inline constexpr float kScrollStick = 14, kScrollWheel = 110;   // layout units a right-stick tick and a wheel notch scroll
-inline constexpr float kScrollPage = 0.9f;                      // PgUp and PgDn: this share of the visible height
 inline constexpr float kRowPad = 50;       // a row's inner side padding (its label, its radio mark)
 inline constexpr float kLabelGap = 60;    // a row's label to its value plate (clear of the plate's soft rim, kRim, with air)
 inline constexpr float kMarkGap = 28;      // a radio mark to its label

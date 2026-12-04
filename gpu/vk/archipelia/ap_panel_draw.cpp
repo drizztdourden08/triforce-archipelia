@@ -31,7 +31,7 @@ void panel_draw(ui::Ctx& c, const Panel& p, float x0, float y0, float x1, float 
         for (int i = 0; i < n && total > bottom - y; i++)
             if (p.lines[i].kind == PanelLine::Log) skip[i] = true, total -= h[i];
     const float room = bottom - y, most = p.log ? 0.0f : std::max(0.0f, total - room), scroll = std::clamp(p.scroll * ui::lu(c, 1), 0.0f, most);
-    if (out) out->max = most / ui::lu(c, 1), out->page = room / ui::lu(c, 1);
+    if (out) out->max = most / ui::lu(c, 1);
     c.d->PushClipRect(ImVec2(x0, y), ImVec2(x1, bottom), true);   // (a line may be cut at the edges)
     float at = y - scroll;
     for (int i = 0; i < n; i++) {

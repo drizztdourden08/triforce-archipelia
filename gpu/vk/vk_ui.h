@@ -439,7 +439,7 @@ inline float glyph(Ctx& c, float my, float x, const Prompt& pr, bool draw) {
         const int i = pr.g == kNextSect;
         const char* code = i ? kIconZR : kIconZL;
         if (!c.pad) return key(x, i ? "PgDn" : "PgUp");
-        if (!c.f.glyph) return key(x, i ? "RT" : "LT");
+        if (!c.f.glyph) return key(x, i ? "ZR" : "ZL");   // (by the Switch names, as the fallback's A, B, L and R below)
         const float px = lu(c, 102);
         const ImVec2 sz = size_of(c.f.glyph, px, code);
         if (draw) c.d->AddText(c.f.glyph, px, ImVec2(x, my - sz.y * 0.5f + lu(c, 2)), kInk, code);

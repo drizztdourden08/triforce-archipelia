@@ -10064,7 +10064,7 @@ void menu_tick() {
             static const char* names[] = {"INS", "UP", "DOWN", "LEFT", "RIGHT", "ESC", "", "ENTER", "", "", "TABL", "TABR"};
             for (int i = 0; i < 12; i++) press[i] |= *names[i] && !strcmp(key, names[i]);
             if (!strcmp(key, "APPLY")) apply_press = true;   // ((Triforce, 11-26) the options' Apply, as its key)
-            press[13] |= !strcmp(key, "PGUP"), press[14] |= !strcmp(key, "PGDN");   // (Page Up and Page Down: the long lists' pages, the Randomizer page's sections)
+            press[13] |= !strcmp(key, "PGUP"), press[14] |= !strcmp(key, "PGDN");   // (Page Up and Page Down: the long lists' pages, the Archipelia and Randomizer pages' sections)
             script_tab = !strcmp(key, "TABL") ? -1 : !strcmp(key, "TABR") ? 1 : 0;
             static const char* pads[] = {"PADS", "PADE", "PADW", "PADN"};
             for (int p = 0; p < 4; p++)
@@ -10806,7 +10806,8 @@ void menu_tick() {
             if (ptr.pressed & HOS_MOUSE_RIGHT) press[5] = true;
             active = moved || ptr.pressed != 0;
         }
-        // Archipelia: the triggers are the page's Back and Next, not tab steps (the shoulders and the keys still step the tabs)
+        // Archipelia: the triggers are the page's previous and next section (its steps: Back and Next), not tab steps (the
+        // shoulders and the keys still step the tabs); the same input as the Randomizer page's below
         const bool trig_l = !editing && pad(HOS_PAD_LTRIGGER), trig_r = !editing && pad(HOS_PAD_RTRIGGER);
         if (trig_l && !press[10] && !pad(HOS_PAD_LSHOULDER)) tab_left = false;
         if (trig_r && !press[11] && !press[12] && !pad(HOS_PAD_RSHOULDER)) tab_right = false;
@@ -10814,9 +10815,9 @@ void menu_tick() {
         else if ((tab_left || tab_right) && !editing) tab_move(tab_left ? -1 : 1), changed = true;
         else {
             ap::Input in{press, false, false, active, moved, mx, my};
-            in.wheel = mouse ? ptr.wheel : 0;   // Archipelia: the wheel and the right stick scroll the Options step's settings
+            in.sect_prev = press[13] || trig_l, in.sect_next = press[14] || trig_r;   // (PageUp and PageDown, the left and right triggers)
+            in.wheel = mouse ? ptr.wheel : 0;   // (the wheel scrolls what it is over: the panel, the rows, the lobby list; the right stick the panel)
             in.stick = (int)(menu_pad_raw >> HOS_PAD_RS_DOWN & 1) - (int)(menu_pad_raw >> HOS_PAD_RS_UP & 1);
-            in.trig_prev = trig_l, in.trig_next = trig_r;
             changed |= ap::page_tick(in);
             if (press[5] && !editing && !ap::page_back_taken()) open_now = false, page = 0, changed = true;   // Archipelia: (Back closes the menu as a tab does, unless the page used it)
         }
@@ -10849,10 +10850,10 @@ void menu_tick() {
         else {
             ap::Input in{press, false, false, active, moved, mx, my};
             in.sect_prev = press[13] || trig_l, in.sect_next = press[14] || trig_r;   // (PageUp and PageDown, the left and right triggers)
-            in.wheel = mouse ? ptr.wheel : 0;   // (the wheel over the help panel and the right stick scroll it)
+            in.wheel = mouse ? ptr.wheel : 0;   // (the wheel scrolls what it is over: the help panel, the lines; the right stick the help panel)
             in.stick = (int)(menu_pad_raw >> HOS_PAD_RS_DOWN & 1) - (int)(menu_pad_raw >> HOS_PAD_RS_UP & 1);
             changed |= ap::rando::page_tick(in);
-            if (press[5] && !editing && !ap::rando::page_back_taken()) page = 0, cur_tab = TAB_SYSTEM, changed = true;   // (Back: the System tab, unless the page used it)
+            if (press[5] && !editing && !ap::rando::page_back_taken()) open_now = false, page = 0, changed = true;   // (Back closes the menu as a tab does, unless the page used it: as the Archipelia page)
         }
         tick_sound_done = true;   // (the page sounds its own steps)
     } else if (open_now.load() && page == kModsPage) {   // (Triforce) the Mods page

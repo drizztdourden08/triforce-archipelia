@@ -2,6 +2,7 @@
 #include <algorithm>
 #include "rando_page.h"
 #include "../ap_panel_draw.h"
+#include "../ap_prompts.h"
 #include "../ap_scrollbar.h"
 #include "../ap_screens.h"
 #include "rando_internal.h"
@@ -74,9 +75,13 @@ void draw_lines(ui::Ctx& c, RState& s, const Bounds& bd, float top, float bottom
         return y <= bottom - top;
     };
     s.first = std::clamp(s.first, 0, n - 1);
-    if (s.sel < s.first) s.first = s.sel;
-    while (s.first < s.sel && !room(s.first, s.sel)) s.first++;
-    if (s.first == s.sel && s.sel > 0 && s.lines[s.sel - 1].header) s.first = s.sel - 1;   // (its section's header with it)
+    s.lines_rect = ImVec4(x0, top, x1, bottom);
+    if (s.follow) {   // (the cursor in view; scrolled by the wheel, the lines stay where it put them)
+        if (s.sel < s.first) s.first = s.sel;
+        while (s.first < s.sel && !room(s.first, s.sel)) s.first++;
+        if (s.first == s.sel && s.sel > 0 && s.lines[s.sel - 1].header) s.first = s.sel - 1;   // (its section's header with it)
+    }
+    while (s.first > 0 && room(s.first - 1, n - 1)) s.first--;   // (the last line no higher than the foot)
     float y = top;
     const int hp = s.lines[s.first].header ? -1 : header_of(s.first);
     if (hp >= 0) draw_header(c, s.lines[hp], x0, y, line_h(c, s.lines[hp], w)), y += pin(s.first);
@@ -98,14 +103,14 @@ void draw_lines(ui::Ctx& c, RState& s, const Bounds& bd, float top, float bottom
     scrollbar_draw(c, bd.bar0, bd.bar1, top, bottom, before, std::min(y - view_top, total), total);
 }
 
+/// The same bar as the Archipelia page's (ap_prompts.h), each prompt while its input acts here
 void draw_prompts(ui::Ctx& c, const RState& s) {
-    static const ui::Prompt side[] = {{ui::kUpDown, "Choose"}, {ui::kConfirm, "Open"}, {ui::kTabs, "Category"}, {ui::kBack, "Back"}};
-    static const ui::Prompt list[] = {{ui::kUpDown, "Choose"}, {ui::kLeftRight, "Change"}, {ui::kPrevSect, "Prev section"}, {ui::kNextSect, "Next section"},
-                                      {ui::kConfirm, "Select"}, {ui::kBack, "Sidebar"}};
-    static const ui::Prompt typing[] = {{ui::kConfirm, "Done"}, {ui::kBack, "Cancel"}};
-    if (s.edit.on) ui::prompt_bar(c, typing, 2);
-    else if (s.focus == Focus::Side) ui::prompt_bar(c, side, 4);
-    else ui::prompt_bar(c, list, 6);
+    PromptsOn on;
+    const bool lines = s.view && s.snap.loaded && s.focus != Focus::Side && s.sel >= 0 && s.sel < (int)s.lines.size();
+    on.change = lines && steppable(s.lines[s.sel]);
+    on.prev = on.next = lines && s.focus == Focus::Settings;
+    on.scroll = s.view && s.snap.loaded && s.help_max > 0;
+    prompts_draw(c, on, s.edit.on);
 }
 }
 

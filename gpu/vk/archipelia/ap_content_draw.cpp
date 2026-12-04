@@ -37,8 +37,10 @@ void content_draw(ui::Ctx& c, State& s, float x0, float x1, float y0, float y1) 
         if (!any_after) end_row = n - 1;
     }
     s.first = std::max(0, std::min(s.first, std::max(0, n - 1)));
-    if (pos >= 0 && top_row < s.first) s.first = top_row;
-    while (pos >= 0 && s.first < pos && !fits(s.first, end_row)) s.first++;
+    s.content_box = ImVec4(x0, y0, x1, y1);
+    if (s.follow && pos >= 0 && top_row < s.first) s.first = top_row;
+    while (s.follow && pos >= 0 && s.first < pos && !fits(s.first, end_row)) s.first++;
+    while (s.first > 0 && fits(s.first - 1, n - 1)) s.first--;   // (scrolled by the wheel: the last row no higher than the box's foot)
     float y = y0;
     for (int k = s.first; k < n; k++) {
         const Row& r = s.rows[at[k]];

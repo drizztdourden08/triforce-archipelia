@@ -5,6 +5,7 @@
 #include "ap_layout.h"
 #include "ap_list_draw.h"
 #include "ap_panel_draw.h"
+#include "ap_prompts.h"
 #include "ap_stepper_draw.h"
 
 namespace ap {
@@ -23,7 +24,7 @@ void draw_frame(ui::Ctx& c, State& s, const Bounds& bd, float top, float bottom)
     if (s.list_on) list_draw(c, s, bd.cont0, rows_bot + gap, bd.cont1, box_bot);
     PanelScroll ps;
     panel_draw(c, s.panel, bd.panel0, box_top, bd.panel1, box_bot, &ps);
-    s.panel_max = ps.max, s.panel_page = ps.page;   // (what the input scrolls by; the draw clamps the scroll itself)
+    s.panel_max = ps.max, s.panel_box = ImVec4(bd.panel0, box_top, bd.panel1, box_bot);   // (what the input scrolls, and where; the draw clamps the scroll itself)
     s.view_scroll = std::min(s.view_scroll, ps.max);
     const float edge = ui::lu(c, 50);   // (the status starts as far in from the container's left edge as the buttons end from the panel's right)
     action_draw(c, s, bd.cont0 + edge, bd.panel1 - edge, act_top, bottom);
@@ -40,12 +41,13 @@ void page_draw(ui::Ctx& c) {
     if (unavailable) ui::text_mid_centre(c, c.f.body, ui::lu(c, 54 * ui::kType), mid, top + 60 * sc, ui::kSoft, "Archipelia is not available yet");
     else if (s.loading) ui::text_mid_centre(c, c.f.body, ui::lu(c, 54 * ui::kType), mid, top + 60 * sc, ui::kSoft, "Loading");
     else draw_frame(c, s, bd, top, bottom);
-    static const ui::Prompt normal[] = {{ui::kUpDown, "Choose"}, {ui::kConfirm, "Select"}, {ui::kTabs, "Category"}, {ui::kBack, "Back"}};
-    const ui::Prompt scroll[] = {{ui::kUpDown, "Choose"}, {ui::kConfirm, "Select"}, {ui::kTabs, "Category"}, {ui::kBack, "Back"},
-                                 {ui::kKey, "Scroll", c.pad ? "R-stick" : "PgUp PgDn"}};   // (only while the panel is taller than its box)
-    static const ui::Prompt typing[] = {{ui::kConfirm, "Done"}, {ui::kBack, "Cancel"}};
-    if (s.edit.on) ui::prompt_bar(c, typing, 2);
-    else if (s.panel_max > 0 && !unavailable && !s.loading) ui::prompt_bar(c, scroll, 5);
-    else ui::prompt_bar(c, normal, 4);
+    PromptsOn on;   // (the same bar as the Randomizer page's, each prompt while its input acts here)
+    if (!unavailable && !s.loading && !s.rows.empty()) {
+        const Row& r = s.rows[std::clamp(s.sel, 0, (int)s.rows.size() - 1)];
+        on.change = !s.list_focus && r.place != Row::Action && (r.kind == Row::Cycle || r.kind == Row::Toggle);
+        on.prev = section_open(s, -1), on.next = section_open(s, 1);
+        on.scroll = s.panel_max > 0 && !s.panel.log;
+    }
+    prompts_draw(c, on, s.edit.on);
 }
 }
