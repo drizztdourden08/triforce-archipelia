@@ -110,6 +110,27 @@ int ap_osfs_slots_io(ApBindIo *io) { return file_io(AP_SLOTS_FILE, io); }
 
 int ap_osfs_had_save(void) { return hos_save_files_has_save(hos_user_dir); }
 
+/* (the user folder that holds account.sav, the first one, as host/save_files.c last_saved finds it) */
+int ap_osfs_slots_dir(char *out, size_t cap, char *sep) {
+    if (!hos_user_dir || !hos_user_dir[0]) return 0;
+    *sep = strchr(hos_user_dir, '\\') ? '\\' : '/';
+    char pat[MAX_PATH + 96];
+    snprintf(pat, sizeof pat, "%s%csave%c*", hos_user_dir, *sep, *sep);
+    WIN32_FIND_DATAA fd;
+    HANDLE h = FindFirstFileA(pat, &fd);
+    if (h == INVALID_HANDLE_VALUE) return 0;
+    int found = 0;
+    do {
+        if (fd.cFileName[0] == '.' || !(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || strlen(fd.cFileName) > 40) continue;
+        snprintf(pat, sizeof pat, "%s%csave%c%s%caccount.sav", hos_user_dir, *sep, *sep, fd.cFileName, *sep);
+        if (GetFileAttributesA(pat) == INVALID_FILE_ATTRIBUTES) continue;
+        found = snprintf(out, cap, "%s%csave%c%s", hos_user_dir, *sep, *sep, fd.cFileName) < (int)cap;
+        break;
+    } while (FindNextFileA(h, &fd));
+    FindClose(h);
+    return found;
+}
+
 void ap_osfs_real(ApFs *fs) {
     fs->user = NULL;
     fs->list = fs_list;

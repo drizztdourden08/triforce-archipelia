@@ -107,6 +107,10 @@ void hos_archipelia_tick(Ctx *c, int64_t now_ns) {
     atomic_flag_clear(&busy);
 }
 
+const char *ap_link_run_seed(void) {
+    return was_active && session_ready && session.active && session.sh.seed_key[0] ? session.sh.seed_key : mod_seed;
+}
+
 void hos_archipelia_start(const char *image_path) {
     (void)image_path;
     ApBindIo io;

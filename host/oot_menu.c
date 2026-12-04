@@ -1175,7 +1175,7 @@ static Seen *screen_seen(uint64_t screen, int64_t now) {
 void hos_oot_menu_tick(Ctx *c, uint64_t screen) {
     if (!screen) return;
     hos_archipelia_tick(c, hos_now_ns());   /* (Archipelia: every frame, the title and the file select too, where Link does not update) */
-    hos_archipelia_menu_tick(screen);       /* (Archipelia: the Load list's trace, HOS_AP_LOAD_TRACE) */
+    hos_archipelia_menu_tick(screen);       /* (Archipelia: the Load list's marks and refusals, host/archipelia/ap_loadlist.c) */
     if (trace < 0) trace = getenv("HOS_MENU_TRACE") != NULL;
     oot_menu_screen_tick(peek64(screen));   /* ((Triforce) the screen's class, each frame it runs: oot_title_movie.h) */
     const int64_t now = hos_now_ns();

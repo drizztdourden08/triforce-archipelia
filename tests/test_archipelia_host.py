@@ -1,10 +1,11 @@
-"""Archipelia host logic (host/archipelia/*.c except ap_osfs.c, ap_gamedata_oot.c, ap_link.c, ap_slothook.c and ap_loadtrace.c,
+"""Archipelia host logic (host/archipelia/*.c except ap_osfs.c, ap_gamedata_oot.c, ap_link.c, ap_slothook.c and the Load list's ap_load*.c,
 which need the host build).
 
 Compiled and run here: tests/archipelia/host_logic_test.c with the fake game (tests/archipelia/fake_gamedata.c): the seed
 state for Seed flag -1/0/1, locations on two reads, the goal, the Deliverer (ask, Got, pause, retry), DeathLink out and in,
 `N keep` order, the room file round trip, crash counting and the mod switch on a fake file system; tests/archipelia/bind_test.c: a save file's binding to a room;
-tests/archipelia/slot_test.c: each save's seed, and the saves a room may use (I-78).
+tests/archipelia/slot_test.c: each save's seed, and the saves a room may use (I-78); tests/archipelia/loadorder_test.c: which
+save each entry of the game's Load list shows, from its caption's time, and what it is to a run (I-78).
 
     python -I -B tests/test_archipelia_host.py [--cc gcc]
 """
@@ -58,6 +59,10 @@ def main():
              str(ROOT / "tests" / "archipelia" / "slot_test.c"), str(ROOT / "host" / "archipelia" / "ap_bindgate.c"),
              str(ROOT / "host" / "archipelia" / "ap_slotgate.c"), "-o", str(slot)])
         run([str(slot)], says="slot ok", cwd=tmp)
+        order = Path(tmp) / "loadorder.exe"   # (the Load list's entries: ap_caption.h, ap_loadorder.h, header only)
+        run([a.cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-I" + str(ROOT / "host" / "archipelia"),
+             str(ROOT / "tests" / "archipelia" / "loadorder_test.c"), "-o", str(order)])
+        run([str(order)], says="loadorder ok", cwd=tmp)
     print("PASS")
 
 

@@ -1899,6 +1899,7 @@ static void npad_states(Ctx *c) {
         void hos_mouse_native_stick(int held);
         hos_mouse_native_stick(stick[2] != 0 || stick[3] != 0);
         mods_input(&buttons, stick);   /* (Triforce) the Mods entry's: below */
+        { void hos_archipelia_pad(uint64_t *buttons); hos_archipelia_pad(&buttons); }   /* Archipelia: A on a refused Load list entry (host/archipelia/ap_loadpad.c) */
         {   /* (Triforce) the sprint button's press is its own while Link plays (host/oot_sprint.c) */
             void hos_oot_sprint_pad(uint64_t *buttons);
             hos_oot_sprint_pad(&buttons);

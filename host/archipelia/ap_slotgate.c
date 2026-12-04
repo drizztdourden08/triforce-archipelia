@@ -94,3 +94,12 @@ int ap_slotgate_slot(ApSlotGate *g) {
     unlock(g);
     return slot;
 }
+
+int ap_slotgate_seeds(ApSlotGate *g, ApSlotSeeds *out) {
+    if (!g || !g->on) return 0;
+    lock(g);
+    load(g);
+    *out = g->seeds;
+    unlock(g);
+    return 1;
+}

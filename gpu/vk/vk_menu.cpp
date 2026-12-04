@@ -58,6 +58,7 @@
 #include "archipelia/ap_saves.h"     // Archipelia: the save list's side of a room
 #include "archipelia/ap_save_card.h"   // Archipelia: a save card's room text and logo
 #include "archipelia/ap_grey.h"        // Archipelia: a refused card in grey shades
+#include "archipelia/ap_load_marks.h"  // Archipelia: the game's Load list's entries greyed and marked
 #include "archipelia/rando/rando_global.h"   // Archipelia: the Randomizer tab's service and opening
 #include "archipelia/rando/rando_page.h"     // Archipelia: the Randomizer tab's page
 #include "vk_draw.h"   // (pipeline_cache_save: Restart now keeps what was built)
@@ -9125,6 +9126,7 @@ void menu_option_set(int id, int value) {
         ap::open_request(value);
         return;
     }
+    if (id >= HOS_OPT_AP_LOAD_X && id <= HOS_OPT_AP_LOAD_COUNT) return ap::load_marks_set(id - HOS_OPT_AP_LOAD_X, value);   // Archipelia: the Load list's marks
     if (id == HOS_OPT_AP_UP) {   // Archipelia: a byte of a line from the host (gpu/vk/archipelia/ap_channel.h)
         ap::channel_put_up(value);
         return;
@@ -11252,7 +11254,7 @@ Showing showing_now() {
     const int64_t game_seen = game_options_ns.load(std::memory_order_relaxed);
     s.game_tab = !s.open && !s.start && embed_allowed() && game_seen && prof_now() - game_seen < 250000000LL && embed_since;
     s.mods_row = !s.open && !s.start && (mods_list_fresh() || mods_title_fading());   // ((Triforce) the Mods entry under the game's list)
-    s.earned = !s.start && ((ach_notice >= 0 && prof_now() - ach_notice_at < kAchNoticeMs * 1000000) || ap::notice_showing());   // ((Triforce) an achievement's notice; Archipelia: or one of its toasts)
+    s.earned = !s.start && ((ach_notice >= 0 && prof_now() - ach_notice_at < kAchNoticeMs * 1000000) || ap::notice_showing() || ap::load_marks_showing());   // ((Triforce) an achievement's notice; Archipelia: or one of its toasts, or the Load list's marks)
     return s;
 }
 /// The overlays of a w x h window, after ui::begin. ((Triforce, 11-22, N64 Classic) under: the list the options' own screens
@@ -11290,6 +11292,7 @@ void draw_overlays(uint32_t w, uint32_t h, const Showing& s, ImDrawList* under) 
     if (full && over_row) draw_perf(c);
     if (s.fps && !full) draw_fps(c, (s.open && page != kModsRowPage) || s.game_tab);   // ((Triforce) the Mods entry: the counter stays where the game list has it)
     if (s.note) draw_notice(c);
+    if (s.earned && !s.open) ap::load_marks_draw(c, menu_grid((float)w, (float)h));   // Archipelia: the game's Load list's entries greyed and marked, on the game's grid
     if (s.earned) draw_ach_notice(c), ap::notice_draw(c);   // ((Triforce, 11-23) flat on top, as the notice; Archipelia: and its toasts
     if (s.bench_on) {   // ((Triforce) benchmark mode's panel, in the overlay's own fonts, over the rest
         ui::Ctx bc = ui_ctx(w, h);
@@ -11367,7 +11370,7 @@ void menu_record_image(VkCommandBuffer cmd, VkImage image, VkImageView view, uin
     const bool mods_row = !open && (mods_list_fresh() || mods_title_fading());
     static MkwVkBench bench;   // ((Triforce) benchmark mode's panel, in the shots too)
     const bool bench_on = bench_now(&bench);
-    const bool earned = (ach_notice >= 0 && prof_now() - ach_notice_at < kAchNoticeMs * 1000000) || ap::notice_showing();   // ((Triforce) as menu_record; Archipelia: and its toasts)
+    const bool earned = (ach_notice >= 0 && prof_now() - ach_notice_at < kAchNoticeMs * 1000000) || ap::notice_showing() || ap::load_marks_showing();   // ((Triforce) as menu_record; Archipelia: and its toasts, and the Load list's marks)
     if (!open && !fps && !note && !game_tab && !mods_row && !bench_on && !earned) return;
     if (!ui::begin(w, h)) return;
     // ((Triforce) a still: with no window's frames stepping the easing (menu_record), the lists stand where the selection asks.
@@ -11385,6 +11388,7 @@ void menu_record_image(VkCommandBuffer cmd, VkImage image, VkImageView view, uin
     if (full && over_row) draw_perf(c);
     if (fps && !full) draw_fps(c, (open && page != kModsRowPage) || game_tab);   // ((Triforce) the Mods entry: the counter stays where the game list has it)
     if (note) draw_notice(c);
+    if (earned && !open) ap::load_marks_draw(c, menu_grid((float)w, (float)h));   // Archipelia: the Load list's marks, as menu_record
     if (earned) draw_ach_notice(c), ap::notice_draw(c);   // (Archipelia: and its toasts)
     if (bench_on) {
         ui::Ctx bc = ui_ctx(w, h);
