@@ -906,7 +906,7 @@ static const unsigned char oot_item_kinds[] = {OOT_CHEAT_ITEMS(OOT_NO_SECTION, O
 int oot_save_loaded(Ctx *c) { return oot_pouch_count(c, oot_item_names[0]) >= 0; }
 
 int oot_gamedata_bool(Ctx *c, uint32_t hash, int *value);   /* Archipelia: not static */
-static int oot_gamedata_string(Ctx *c, uint32_t hash, char *buf, size_t size);
+int oot_gamedata_string(Ctx *c, uint32_t hash, char *buf, size_t size);   /* Archipelia: not static (the chest tool) */
 static int oot_first_night_fix(Ctx *c, const char *map);   /* (below, after the tools it uses) */
 static int oot_adult_map_fix(Ctx *c, const char *map);     /* (below too) */
 
@@ -1084,7 +1084,7 @@ int oot_gamedata_bool(Ctx *c, uint32_t hash, int *value) {   /* Archipelia: not 
     return found;
 }
 
-static int oot_gamedata_string(Ctx *c, uint32_t hash, char *buf, size_t size) {
+int oot_gamedata_string(Ctx *c, uint32_t hash, char *buf, size_t size) {
     const uint64_t mgr = oot_singleton(c, OOT_GAMEDATA_SLOT);
     A64Fn get = a64_lookup(0x80cd0ea0ULL);
     buf[0] = 0;
@@ -2106,6 +2106,8 @@ static void oot_update_player_cheats(Ctx *c, uint64_t actor, uint64_t components
     oot_achievements_tick(c, now);   /* ((Triforce) host/achievements.c) */
     void hos_archipelia_tick(Ctx *c, int64_t now_ns);   /* Archipelia */
     hos_archipelia_tick(c, now);   /* Archipelia: host/archipelia/ap_link.c */
+    void hos_archipelia_chest_tick(Ctx *c, uint64_t actor, int64_t now_ns);   /* Archipelia: host/archipelia/ap_chest_tool.c */
+    hos_archipelia_chest_tick(c, actor, now);
     oot_save_card_tick(c, now);      /* ((Triforce) host/save_files.c: this save file's card) */
     oot_discord_refresh(c, now);     /* ((Triforce) host/discord_rpc.c: a status of the player's that names the place) */
     oot_player_speed(c, components);   /* ((Triforce) the Debug tab's Movement speed tool) */
@@ -2427,7 +2429,7 @@ void hos_oot_flight_pose(Ctx *c, uint64_t actor, uint64_t matrix) {
    his character controller (OneShotPhysicsCctChangePosition, found from his components as the Mark / Return cheats find
    it: oot_update_player_cheats), so his physics body moves with him; 0 when the controller or the move is not there */
 #if defined(_WIN32) || defined(__linux__)   /* (the debug tools: host/posix has what they call) */
-static int oot_put_link(Ctx *c, uint64_t components, const float pos[3]) {
+static int oot_put_link(Ctx *c, uint64_t components, const float pos[3], uint64_t actor, const float *yaw) {   /* (yaw: NULL as he faces) */
     static const unsigned offsets[] = {80, 32, 16, 8};
     uint64_t controller = components;
     for (unsigned i = 0; controller && i < sizeof offsets / sizeof offsets[0]; i++) controller = recomp_load64(c, controller + offsets[i]);
@@ -2446,11 +2448,18 @@ static int oot_put_link(Ctx *c, uint64_t components, const float pos[3]) {
     c->x[31] = arg;
     c->x[0] = controller;
     c->x[1] = arg;
-    flight_pose_actor = 0;
-    flight_transform_controller = 0;
+    flight_pose_actor = yaw ? actor : 0;   /* (Archipelia: a yaw turns him as the flight does, its two hooks) */
+    flight_transform_controller = yaw ? controller : 0;
+    if (yaw) flight_transform_yaw = *yaw;
     change_position(c);
+    flight_transform_controller = 0;
     *c = saved;
     return 1;
+}
+/* (Archipelia, host/archipelia/ap_chest_tool.c) on Link's update: Link put at pos facing yaw (radians, the flight's: his front
+   is sin, 0, cos); 0 when his controller is not there */
+int hos_oot_place_link(Ctx *c, uint64_t actor, const float pos[3], float yaw) {
+    return oot_put_link(c, recomp_load64(c, actor + 624), pos, actor, &yaw);
 }
 #endif
 
@@ -2491,7 +2500,7 @@ void hos_oot_lift_player(Ctx *c, uint64_t actor) {
             const uint32_t bits = (uint32_t)recomp_load32(c, actor + 0x31c + 4 * (uint64_t)i);
             memcpy(&pos[i], &bits, 4);
         }
-        if (hos_input_movie_link(pos, to) && !oot_put_link(c, components, to)) {   /* (HOS_INPUT_SYNC: put back) */
+        if (hos_input_movie_link(pos, to) && !oot_put_link(c, components, to, actor, NULL)) {   /* (HOS_INPUT_SYNC: put back) */
             static int said;
             if (!said++) hos_log("input: HOS_INPUT_SYNC: Link's character controller was not found: he is not put back");
         }

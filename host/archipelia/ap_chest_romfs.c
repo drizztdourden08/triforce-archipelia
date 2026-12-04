@@ -1,0 +1,79 @@
+/* Archipelia chest tool: a chest's place from the RomFS (see ap_chest_romfs.h). The map files are zstd frames made with the
+   dictionary bcett.byml.zsdic of Pack/ZsDic.pack.zs (a SARC of dictionaries, itself a frame made without one), a BYML
+   inside, as host/oot_heart_containers.c reads them for the heart containers. */
+#include "ap_chest_romfs.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "ap_chest_byml.h"
+#include "../../third_party/zstd/lib/zstd.h"   /* (the runtime's own zstd decoder: nx2/build.py HOST_ZSTD_SOURCES) */
+
+extern const char *hos_romfs_dir;   /* (host/nn_fs.c) */
+int heart_sarc_find(const uint8_t *d, size_t n, const char *name, size_t *start, size_t *end);   /* host/oot_heart_containers.c */
+
+static uint8_t *read_all(const char *path, size_t *n) {
+    FILE *f = fopen(path, "rb");
+    if (!f) return NULL;
+    uint8_t *d = NULL;
+    const long len = fseek(f, 0, SEEK_END) ? -1 : ftell(f);
+    if (len > 0 && len < (1L << 30) && !fseek(f, 0, SEEK_SET) && (d = malloc((size_t)len)) &&
+        fread(d, 1, (size_t)len, f) != (size_t)len)
+        free(d), d = NULL;
+    fclose(f);
+    *n = d ? (size_t)len : 0;
+    return d;
+}
+
+/* a whole zstd frame (its size in its header) decoded with ddict (NULL: none) */
+static uint8_t *unzstd(const uint8_t *src, size_t n, const ZSTD_DDict *ddict, size_t *out_n) {
+    const unsigned long long size = ZSTD_getFrameContentSize(src, n);
+    if (size == ZSTD_CONTENTSIZE_UNKNOWN || size == ZSTD_CONTENTSIZE_ERROR || size == 0 || size > (1ull << 30)) return NULL;
+    uint8_t *out = malloc((size_t)size);
+    ZSTD_DCtx *dctx = out ? ZSTD_createDCtx() : NULL;
+    const size_t got = dctx ? (ddict ? ZSTD_decompress_usingDDict(dctx, out, (size_t)size, src, n, ddict)
+                                     : ZSTD_decompressDCtx(dctx, out, (size_t)size, src, n)) : 0;
+    if (dctx) ZSTD_freeDCtx(dctx);
+    if (!dctx || ZSTD_isError(got) || got != size) {
+        free(out);
+        return NULL;
+    }
+    *out_n = (size_t)size;
+    return out;
+}
+
+/* the map files' dictionary, made once and kept (the game's thread only) */
+static ZSTD_DDict *dictionary(void) {
+    static ZSTD_DDict *ddict;
+    static int tried;
+    if (tried || !hos_romfs_dir) return ddict;
+    tried = 1;
+    char path[1024];
+    size_t n = 0, pack_n = 0, s = 0, e = 0;
+    snprintf(path, sizeof path, "%s/Pack/ZsDic.pack.zs", hos_romfs_dir);
+    uint8_t *file = read_all(path, &n), *pack = file ? unzstd(file, n, NULL, &pack_n) : NULL;
+    free(file);
+    if (pack && heart_sarc_find(pack, pack_n, "bcett.byml.zsdic", &s, &e)) ddict = ZSTD_createDDict(pack + s, e - s);
+    free(pack);
+    return ddict;
+}
+
+int ap_chest_romfs_place(const char *folder, const char *map, uint64_t hash, ApChestPlace *out) {
+    static const char *const kinds[2] = {"Dynamic", "Static"};
+    const ZSTD_DDict *ddict = dictionary();
+    if (!ddict) return -1;
+    memset(out, 0, sizeof *out);
+    for (int k = 0; k < 2; k++) {
+        char path[1024];
+        snprintf(out->file, sizeof out->file, "Banc/%s/%s_%s.bcett.byml.zs", folder, map, kinds[k]);
+        snprintf(path, sizeof path, "%s/%s", hos_romfs_dir, out->file);
+        size_t n = 0, map_n = 0;
+        uint8_t *packed = read_all(path, &n), *bytes = packed ? unzstd(packed, n, ddict, &map_n) : NULL;
+        free(packed);
+        const int got = bytes ? ap_chest_byml_place(bytes, map_n, hash, out->translate, out->rotate, out->gyaml,
+                                                    sizeof out->gyaml) : 0;
+        free(bytes);
+        if (got == 1) return 1;
+    }
+    out->file[0] = 0;
+    return 0;
+}

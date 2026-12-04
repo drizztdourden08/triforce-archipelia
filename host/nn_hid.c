@@ -489,6 +489,8 @@ static void live_input(void) {
                 if (!strncmp(line, "!banc ", 6) || !strncmp(line, "!give ", 6) || !strncmp(line, "!items", 6) || !strncmp(line, "!pos ", 5) || !strncmp(line, "!hold ", 6) ||
                     !strncmp(line, "!where", 6))
                     hos_oot_live_crawl(line);
+                void ap_chest_command(const char *args);   /* Archipelia: "!chest <location>" (host/archipelia/ap_chest_tool.c) */
+                if (!strncmp(line, "!chest ", 7)) ap_chest_command(line + 7);
                 hos_log("hid: live command at %.1f s: %.*s", at / 1000.0, (int)(n > 1 ? n - 1 : 0), line);
                 continue;
             }
