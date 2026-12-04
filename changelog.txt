@@ -1,4 +1,13 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.3.1
+Date: 04. 12. 2026
+  Bugfixes:
+    - Tests: The Archipelia enum regex in test_rumble_menu reads \b, not a stray backspace byte (I-54).
+    - Tests: Uses_imgui in dlss cache, prepare_renodx mocked, env_read_line extracted, kApply enum string.
+    - Archipelia: Keep upstream achievement-notice lines intact in vk_menu.cpp, one refresh helper for the open hook.
+    - Archipelia: Ap_modswitch name buffers fit the snprintf, client_test newline string.
+    - Ci: Pin the test pip packages and put llvm-mingw first on the Windows PATH.
+---------------------------------------------------------------------------------------------------
 Version: 0.3.0
 Date: 04. 12. 2026
   Features:
