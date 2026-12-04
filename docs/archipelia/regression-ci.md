@@ -14,8 +14,8 @@ our tree counts as ours.
 
 - **Python jobs** (ubuntu-24.04, windows-2022): `tests/run_all.py --strict` on our tree in full, then on upstream's
   merge-base only the checks that failed on ours (`upstream_diff.py failed` lists them, `run_all.py` takes them as names),
-  because the whole suite twice is too slow. The job limit is 60 minutes: run 2 (47336918862) was cancelled at 20 minutes on both
-  OSes, in our suite on Ubuntu and in the upstream re-run on Windows. A check that passes on ours needs no comparison.
+  because the whole suite twice is too slow. The job limit is 60 minutes: run 2 (47336918862) was cancelled at 20 minutes on
+  Ubuntu, in our suite. A check that passes on ours needs no comparison.
 - **SPIR-V global narrow load/store lowering** and **Native F2I immediate lowering**: the fixtures
   (`tools/ci/fixture_global16.sh`, `tools/ci/fixture_f2i.sh`) built and run on both trees.
 - **Builder worker delivery** (Windows): `tools/ci/builder_workers.ps1` on both trees, gated with `upstream_diff.py steps`.
@@ -23,10 +23,18 @@ our tree counts as ours.
 
 ## Reading the output
 
-- Step "Every test (ours, then upstream's merge-base for what failed)": our run's full log first (failures whole, then the
-  table), then upstream's re-run of our failures in a collapsed group, then the gate block at the end with three lists:
-  fail on both (upstream's own, not gating), fail on upstream only (ours fixed), **fail on ours, pass on upstream** (the gate;
-  the step fails if this list is not empty).
+- Step "Every test (ours, then upstream's merge-base for what failed)": four markers, `==== Kaeporalia gate 1/4` to `4/4`,
+  one as each phase starts: our suite; ours done (its exit code and how many failed; then whether upstream's tree is there);
+  upstream's run done (its exit code; its output in a collapsed group); the comparison. Our run's log comes first (each
+  failure in its group, then the table), and the gate block at the end has three lists: fail on both (upstream's own, not
+  gating), fail on upstream only (ours fixed), **fail on ours, pass on upstream** (the gate; the step fails if this list is
+  not empty), then `gate: passes` or `gate: FAILS`. The gate's exit code alone decides the step; the same block goes to the
+  run's summary page, because a step shows at most 10 error annotations and `run_all.py`'s one per failure take them all.
+- Every line of both runs reaches the log through `tools/ci/clip_lines.py`, cut at 4,000 characters (the `.log` files the
+  gate reads keep them whole). Without it, runs 2 and 3 (47336918862 on Windows, 47342206215 on both OSes) lost the rest
+  of the step's log at `tests/test_menu_i18n.py`'s assertIn message, one line of 85,798 characters (the menu's whole text
+  set): no upstream group, no gate block, not even the runner's "Process completed" line, though the step ran on for
+  80 seconds. It was read as the timeout; the jobs had ended before their limit.
 - Fixture jobs: "Fixture on our tree" and "Fixture on upstream's merge-base" show red when they fail but do not fail the job
   by themselves (`continue-on-error`); the "Gate" step prints both outcomes and fails only for ours-fails, upstream-passes.
 

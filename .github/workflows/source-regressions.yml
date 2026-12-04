@@ -150,7 +150,8 @@ jobs:
       # (--strict: a check whose compiler, headers or package is missing here fails instead of being skipped)
       # Kaeporalia's gate (docs/archipelia/regression-ci.md): the whole suite runs on our tree; upstream's merge-base then runs
       # only the checks that failed on ours (the whole suite twice does not fit the time limit). The step fails only on a
-      # check that fails on ours and passes there. Both runs and both lists are printed.
+      # check that fails on ours and passes there. Both runs and both lists are printed. Every line reaches the log through
+      # tools/ci/clip_lines.py (GitHub drops a step's log after one very long line); the .log files keep them whole.
       - name: Every test (ours, then upstream's merge-base for what failed)
         if: ${{ !cancelled() }}
         shell: bash
@@ -158,16 +159,24 @@ jobs:
           HOOKSHOT_SPIRV_HEADERS: ${{ github.workspace }}/_deps/spirv-headers/include
           HOOKSHOT_VULKAN_HEADERS: ${{ github.workspace }}/_deps/vulkan-headers/include
         run: |
-          python -I -B tests/run_all.py --strict 2>&1 | tee "$RUNNER_TEMP/ours.log" || true
+          echo "==== Kaeporalia gate 1/4: the whole suite on our tree"
+          ours=0
+          python -I -B tests/run_all.py --strict 2>&1 | tee "$RUNNER_TEMP/ours.log" | python -I -B tools/ci/clip_lines.py || ours=$?
           mapfile -t failed < <(python -I -B tools/ci/upstream_diff.py failed "$RUNNER_TEMP/ours.log" | tr -d '\r')
-          echo "::group::upstream merge-base: the ${#failed[@]} checks that failed on our tree"
-          if [ "${#failed[@]}" -gt 0 ]; then
-            (cd "$RUNNER_TEMP/upstream" && env -u GITHUB_STEP_SUMMARY -u GITHUB_ACTIONS python -I -B tests/run_all.py --strict "${failed[@]}") > "$RUNNER_TEMP/upstream.log" 2>&1 || true
-          else
-            : > "$RUNNER_TEMP/upstream.log"
+          echo "==== Kaeporalia gate 2/4: ours done (exit $ours), ${#failed[@]} checks failed"
+          upstream=0
+          : > "$RUNNER_TEMP/upstream.log"
+          if [ ! -f "$RUNNER_TEMP/upstream/tests/run_all.py" ]; then
+            echo "upstream's tree is missing (step \"Fetch upstream's merge-base\"): nothing is excused"
+          elif [ "${#failed[@]}" -gt 0 ]; then
+            echo "upstream's tree ready: re-running the ${#failed[@]} on it"
+            (cd "$RUNNER_TEMP/upstream" && env -u GITHUB_STEP_SUMMARY -u GITHUB_ACTIONS python -I -B tests/run_all.py --strict "${failed[@]}") > "$RUNNER_TEMP/upstream.log" 2>&1 || upstream=$?
           fi
-          cat "$RUNNER_TEMP/upstream.log"
+          echo "==== Kaeporalia gate 3/4: upstream's run done (exit $upstream), its output in this group"
+          echo "::group::upstream merge-base: the ${#failed[@]} checks that failed on our tree"
+          python -I -B tools/ci/clip_lines.py "$RUNNER_TEMP/upstream.log"
           echo "::endgroup::"
+          echo "==== Kaeporalia gate 4/4: the comparison (its exit code alone is the step's)"
           python -I -B tools/ci/upstream_diff.py tests "$RUNNER_TEMP/ours.log" "$RUNNER_TEMP/upstream.log"
 
   spirv-global16:
