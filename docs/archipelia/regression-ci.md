@@ -12,6 +12,12 @@ Each gated job runs the same check twice: on our checkout, and on `git archive` 
 `tools/ci/upstream_diff.py` compares and fails only where ours fails and upstream's passes. A check that exists only on
 our tree counts as ours.
 
+**Re-run rule (lead decision D-49).** A check that fails on ours and passes on upstream is run once more on our tree. If it
+passes on that re-run it is listed as "flaky (failed once, passed on re-run), not gating"; if it fails again it gates as
+before. Reason: upstream's thread-timing stress tests fail at random and we did not change the code they test.
+`upstream_diff.py gating` lists the names, the step runs them again, and `upstream_diff.py tests` takes the re-run's log as
+an optional third argument.
+
 - **Python jobs** (ubuntu-24.04, windows-2022): `tests/run_all.py --strict` on our tree in full, then on upstream's
   merge-base only the checks that failed on ours (`upstream_diff.py failed` lists them, `run_all.py` takes them as names),
   because the whole suite twice is too slow. The job limit is 60 minutes: run 2 (47336918862) was cancelled at 20 minutes on
@@ -23,11 +29,12 @@ our tree counts as ours.
 
 ## Reading the output
 
-- Step "Every test (ours, then upstream's merge-base for what failed)": four markers, `==== Kaeporalia gate 1/4` to `4/4`,
+- Step "Every test (ours, then upstream's merge-base for what failed)": five markers, `==== Kaeporalia gate 1/5` to `5/5`,
   one as each phase starts: our suite; ours done (its exit code and how many failed; then whether upstream's tree is there);
-  upstream's run done (its exit code; its output in a collapsed group); the comparison. Our run's log comes first (each
-  failure in its group, then the table), and the gate block at the end has three lists: fail on both (upstream's own, not
-  gating), fail on upstream only (ours fixed), **fail on ours, pass on upstream** (the gate; the step fails if this list is
+  upstream's run done (its exit code; its output in a collapsed group); the re-run on ours of the checks that fail only there (4/5, skipped when there are
+  none); the comparison. Our run's log comes first (each
+  failure in its group, then the table), and the gate block at the end has four lists: fail on both (upstream's own, not
+  gating), fail on upstream only (ours fixed), flaky (passed on re-run, not gating), **fail on ours, pass on upstream** (the gate; the step fails if this list is
   not empty), then `gate: passes` or `gate: FAILS`. The gate's exit code alone decides the step; the same block goes to the
   run's summary page, because a step shows at most 10 error annotations and `run_all.py`'s one per failure take them all.
 - Every line of both runs reaches the log through `tools/ci/clip_lines.py`, cut at 4,000 characters (the `.log` files the
@@ -53,6 +60,13 @@ test is not edited.
 
 Both C++ fixture jobs fail on files identical to upstream's. Checks that need a compiler were not run locally; the CI runs
 are the truth, and the gate block of each job prints the current list.
+
+## Known flaky (upstream's thread-timing stress tests, D-49)
+
+- `tests/test_pipe_warm.py`: failed 1 of 3 local runs, same tree.
+- `tests/test_gpu_hang_watch.py`: missed its window by 0.2 s on the runner.
+
+Neither tests code we changed. They show under "flaky" when they pass on the re-run and gate only if they fail twice.
 
 ## Ours, fixed here
 
