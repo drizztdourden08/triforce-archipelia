@@ -26,7 +26,8 @@ jobs:
       matrix:
         os: [ubuntu-24.04, windows-2022]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    # (a run of the suite takes 14 min on Windows and over 20 on Ubuntu, and the gate runs it again on upstream for what failed)
+    timeout-minutes: 60
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
