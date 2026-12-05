@@ -58,8 +58,9 @@ A `v*` tag push (the one semantic-release makes) starts the job `archipelia-worl
    `ootrr.apworld.sigstore.json`, one copy per manifest bundle name, and `archipelia.json.sigstore.json`;
 4. creates the tag's release if the builders have not, then `gh release upload --clobber`s everything in
    `build/archipelia-apworld/`: `ootrr.apworld`, `ootrr-ap<ver>.apworld`, `ootrr.apworld.json`, their bundles,
-   `archipelia.json`, `archipelia.json.sigstore.json` and `archipelia-description.md`
-   (`tools/archipelia/release-assets/`). There is no thumbnail (the kit treats it as optional).
+   `archipelia.json`, `archipelia.json.sigstore.json`, `archipelia-description.md` and `archipelia-thumbnail.png`
+   (`tools/archipelia/release-assets/`; the thumbnail is original art, 1024x1024, within the kit's limits: square PNG,
+   at most 1024 px and 1 MB).
 
 The game ships `ootrr.apworld.json` and the files it names next to `ootrr.apworld` in `archipelia/`; with a signed manifest
 the game reads `ootrr-ap<ver>.apworld` and its bundle, so staging a release build copies the manifest's `file` and `bundle`,
