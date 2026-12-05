@@ -4,9 +4,9 @@ tests/archipelia/lobby_test.cpp is compiled from the pure files (messages, parse
 writer) and run on X:/archipelia/packages/lobby-protocol/fixtures: every server frame parses, the file download of
 file-download.jsonl gives the 5 bytes and a wrong sha, size or gap is refused, addresses and codes, the OOTRR player YAML.
 
-Needs two things from the machine, and says in one line when it lacks one (exit 0):
+Needs two things (the nlohmann header is vendored in the repo), and says in one line when it lacks one (exit 0):
   ARCHIPELIA_PROTOCOL_DIR   the lobby-protocol package folder (holds fixtures/)
-  NLOHMANN_INCLUDE_DIR      the folder that holds nlohmann/json.hpp
+  NLOHMANN_INCLUDE_DIR      the folder that holds nlohmann/json.hpp (default: third_party/nlohmann/include)
 
     python -I -B tests/test_archipelia_lobby.py [--cc gcc] [--cxx g++]
 """
@@ -70,12 +70,12 @@ def main():
     parser.add_argument("--cxx", default="g++")
     args = parser.parse_args()
     protocol = os.environ.get("ARCHIPELIA_PROTOCOL_DIR")
-    json_dir = os.environ.get("NLOHMANN_INCLUDE_DIR")
+    json_dir = os.environ.get("NLOHMANN_INCLUDE_DIR") or str(ROOT / "third_party" / "nlohmann" / "include")
     if not protocol or not (Path(protocol) / "fixtures").is_dir():
         print("skipped: ARCHIPELIA_PROTOCOL_DIR is not set to the lobby-protocol folder")
         return
-    if not json_dir or not (Path(json_dir) / "nlohmann" / "json.hpp").is_file():
-        print("skipped: NLOHMANN_INCLUDE_DIR is not set to a folder holding nlohmann/json.hpp")
+    if not (Path(json_dir) / "nlohmann" / "json.hpp").is_file():
+        print("skipped: no folder holding nlohmann/json.hpp (NLOHMANN_INCLUDE_DIR, or third_party/nlohmann/include)")
         return
     missing = [s for s in SOURCES if not (ARCH / s).is_file()]
     check(not missing, "missing sources: " + ", ".join(missing))

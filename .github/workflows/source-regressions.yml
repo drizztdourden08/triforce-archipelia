@@ -49,6 +49,17 @@ jobs:
           ref: 74d8a6cb930c68ef617b202c3ff3c59d919e086b # v1.4.345
           path: _deps/vulkan-headers
           persist-credentials: false
+      # (Kaeporalia: the lobby-protocol fixtures tests/test_archipelia_lobby.py runs against. Pinned to the archipelia v0.4.0 tag so a
+      # run is reproducible and a change there cannot fail this repo's CI unseen; bump the tag when the lobby protocol changes
+      # and tests/archipelia/ is adapted to it.)
+      - name: Check out pinned Archipelia lobby-protocol
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: drizztdourden08/archipelia
+          ref: v0.4.0
+          path: archipelia-src
+          sparse-checkout: packages/lobby-protocol
+          persist-credentials: false
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -158,6 +169,7 @@ jobs:
         env:
           HOOKSHOT_SPIRV_HEADERS: ${{ github.workspace }}/_deps/spirv-headers/include
           HOOKSHOT_VULKAN_HEADERS: ${{ github.workspace }}/_deps/vulkan-headers/include
+          ARCHIPELIA_PROTOCOL_DIR: ${{ github.workspace }}/archipelia-src/packages/lobby-protocol
         run: |
           echo "==== Kaeporalia gate 1/5: the whole suite on our tree"
           ours=0
