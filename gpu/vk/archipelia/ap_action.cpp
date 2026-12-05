@@ -51,7 +51,7 @@ bool back_pressed(State& s, const ApView& v) {
         s.pre_join = s.info.step == 3 ? Pre::Options : Pre::Connection;
         return true;
     }
-    if (lobby && v.stage == Stage::Joining) return leave(), s.pre_join = Pre::Join, true;
+    if (lobby && v.stage == Stage::Joining) return cancel_join(),s.pre_join = Pre::Join, true;
     if (connecting_server(s, v)) return disconnect(), s.pre_join = Pre::Join, true;
     return false;
 }
@@ -67,7 +67,7 @@ void action_act(State& s, const ApView& v, int id, int) {
     case ACT_BACK: back_pressed(s, v); break;
     case ACT_JOIN: if (join_ready(s, v, missing)) join_go(s, v); break;
     case ACT_CONNECT: if (!s.st.server.empty()) connect(); break;
-    case ACT_CANCEL: if (s.st.mode == Mode::Lobby) leave(); else disconnect(); s.pre_join = Pre::Join; break;
+    case ACT_CANCEL: if (s.st.mode == Mode::Lobby) cancel_join(); else disconnect(); s.pre_join = Pre::Join; break;
     case ACT_LEAVE: leave(), s.pre_join = Pre::Join; break;
     case ACT_DISCONNECT: disconnect(), s.pre_join = Pre::Join; break;
     default: break;

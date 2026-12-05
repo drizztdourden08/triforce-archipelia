@@ -26,7 +26,7 @@ public:
 
     void browse(bool on);                       // starts or stops browsing; changes no stage
     void target(const LobbyTarget& t); void join_lobby(const LobbyTarget& t);
-    void join(const std::string& url_or_code); void forget_seat(); void leave();
+    void join(const std::string& url_or_code); void forget_seat(); void leave(); void cancel_join();
     void pick_patch(const std::string& name); void rejoin(); void connect(); void disconnect();
     void build(); void link(bool keep); void say(const std::string& text);
     void pause(bool on); void skip(const std::string& key, bool on); void deathlink(bool on);
@@ -57,6 +57,7 @@ private:
     void pump_lobby();
     void try_join();
     void begin_join();
+    void end_lobby();                          // the page and the room's connection after a leave or a cancel
     void fail_join(const std::string& text);   // a join that did not start or was refused: back to Options with join_failed
     void close_room();                         // closes Archipelago and the host side
     void resume_lobby();

@@ -411,6 +411,46 @@ static void SavedSeats(const std::filesystem::path& dir) {
     Check(L::Seat::Current().token.empty(), "forgetting deletes the seat");
 }
 
+static bool Sends(const L::Step& step, const std::string& type) {
+    for (const L::Effect& e : step.effects) {
+        if (e.kind == L::Effect::Kind::Send && e.frame.value("type", "") == type) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// A session welcomed with token "tok" and the world still to upload, and its first lobby.state: the world upload is in flight.
+static L::Step Uploading() {
+    L::Step step = L::OnConnected(L::NewSession(TestedPlan(""), false));
+    L::Welcome welcome;
+    welcome.memberId = "m_1";
+    welcome.token = "tok";
+    welcome.admission = L::Admission::Approved;
+    welcome.need = { std::string(64, 'a') };
+    step = L::Reduce(step.state, L::ServerMessage(welcome));
+    return L::Reduce(step.state, L::ServerMessage(L::LobbyStateMsg()));
+}
+
+// Only the player's own Leave tells the server: Detach and a failed upload close the socket and keep the token.
+static void LeaveRules() {
+    const L::Step up = Uploading();
+    Check(up.state.current && up.state.token == "tok", "the test session is not uploading");
+    const L::Step detached = L::Detach(up.state);
+    Check(!Sends(detached, "leave"), "Detach sent leave");
+    Check(detached.state.token == "tok" && !detached.state.forgetToken, "Detach dropped the token");
+    L::ErrorMsg error;
+    error.re = up.state.current->seq;
+    error.code = "upload-failed";
+    const L::Step failed = L::Reduce(up.state, L::ServerMessage(error));
+    Check(failed.state.phase == L::LobbyPhase::Failed, "an upload error did not fail the session");
+    Check(!Sends(failed, "leave"), "an upload error sent leave");
+    Check(failed.state.token == "tok" && !failed.state.forgetToken, "an upload error cleared the token");
+    const L::Step left = L::Leave(up.state);
+    Check(Sends(left, "leave"), "Leave did not send leave");
+    Check(left.state.token.empty() && left.state.forgetToken, "Leave did not clear the token");
+}
+
 int main(int argc, char** argv) {
     if (argc < 2) {
         std::printf("usage: lobby_test <fixtures-dir>\n");
@@ -426,6 +466,7 @@ int main(int argc, char** argv) {
     ListRows();
     ZipManifests(argv[2]);
     SavedSeats(argv[2]);
+    LeaveRules();
     std::printf(gFails == 0 ? "lobby_test: ok\n" : "lobby_test: %d failed\n", gFails);
     return gFails == 0 ? 0 : 1;
 }

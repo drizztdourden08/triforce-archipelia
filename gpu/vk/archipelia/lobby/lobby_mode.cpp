@@ -53,7 +53,11 @@ void SyncSeat() {
         Seat::Save(token, s.client.View().memberId, s.address, s.seatKey, s.last.lobby.joinToken, s.client.View().lobbyName);
         s.hadSeat = true;
     } else if (s.client.ForgetToken()) {
-        Seat::Forget();
+        const std::optional<Problem> why = s.client.View().failure;
+        const std::string reason = why ? why->code + ": " + why->message : std::string("the session ended");
+        if (Seat::Forget()) {
+            ap::log("saved lobby seat cleared, the lobby said so (" + reason + ")");
+        }
     }
 }
 
@@ -169,17 +173,6 @@ bool Start(const JoinRequest& request) {
 
 JoinTarget CurrentTarget() {
     return { S().last.address, S().last.lobby };
-}
-
-void Leave() {
-    ModeState& s = S();
-    if (s.started) {
-        s.client.Leave();
-    }
-    s.started = false;
-    s.error.clear();
-    s.notices.clear();
-    Seat::Forget(); // leaving ends the membership, with or without a running session
 }
 
 std::vector<std::string> TakeNotices() {

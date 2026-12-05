@@ -45,7 +45,9 @@ class LobbyClient {
     void Start(Config config);
     // Runs the transport and the session, streams the upload. Cheap when nothing happened: call it every tick.
     void Pump();
-    // Sends `leave`, drops the token and closes.
+    // Closes without a word to the lobby: the token and the saved seat stay.
+    void Detach();
+    // The player's own leave: sends `leave`, drops the token and closes.
     void Leave();
 
     LobbyView View() const;

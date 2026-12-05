@@ -96,7 +96,7 @@ bool HandleUploadError(Step& s, const ErrorMsg& m) {
         BeginUpload(s, std::move(again));
         return true;
     }
-    Fail(s, ProblemOf(m), true, true);
+    Fail(s, ProblemOf(m), false);
     return true;
 }
 
@@ -116,7 +116,7 @@ void OnUploadReady(Step& s, const UploadReadyMsg& m) {
         Problem p;
         p.code = "upload-failed";
         p.message = "The server asked to resume the upload from a bad offset.";
-        Fail(s, std::move(p), true, true);
+        Fail(s, std::move(p), false);
         return;
     }
     Effect e;
@@ -135,7 +135,7 @@ void OnUploadDone(Step& s, const UploadDoneMsg& m) {
         Problem p;
         p.code = "upload-failed";
         p.message = "The server could not store the file.";
-        Fail(s, std::move(p), true, true);
+        Fail(s, std::move(p), false);
         return;
     }
     st.uploadsFinished += 1;

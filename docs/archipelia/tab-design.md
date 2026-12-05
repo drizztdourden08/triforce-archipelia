@@ -254,7 +254,7 @@ Transitions and Back:
 | 1 Options | `Next: Join lobby` / `Next: Connect`: `pre_join = Join` | not taken: the menu leaves the tab (as today) |
 | 2 Join (no session) | `Join lobby`: `join_lobby(target)`; `Back` button: `pre_join = Options` | taken: `pre_join = Options` |
 | 2 Connect (no session) | `Connect`: `connect()`; `Back`: `pre_join = Options` | taken: `pre_join = Options` |
-| 3 while `Joining` (before welcome) | `Cancel`: `leave()`, `pre_join = Join` | taken: same as Cancel |
+| 3 while `Joining` (before welcome) | `Cancel`: `cancel_join()` (detach: no `leave`, the saved seat stays), `pre_join = Join` | taken: same as Cancel |
 | 3, 4, 5 lobby otherwise | `Leave lobby` (red): `leave()`, `pre_join = Join` | not taken: leaves the tab, the session goes on |
 | 2 Connecting / 3 server | `Disconnect` (red): `disconnect()`, `pre_join = Connect` | not taken |
 | a text field | Done keeps / Back drops the text | taken |
@@ -273,7 +273,7 @@ Service side (`ap_core.cpp`):
 - A report with `Failed`: `v.stage = Options`, `v.join_failed = true`, `v.error = lobby_error_text(...)`, session polling
   stops. Cleared by the next `join_lobby`, `leave`, or a settings change.
 - `leave()`: `lobby_->leave()`, closes Archipelago (the old `disconnect` body), `in_lobby = false`, clears `error` and
-  `join_failed`, stage `Options`. Used by Cancel and Leave lobby in every lobby step, including Fetching, Connecting and
+  `join_failed`, stage `Options`. Used by Leave lobby in every lobby step (Cancel and Back while Joining use `cancel_join()`: `lobby_->detach()`, no `leave`), including Fetching, Connecting and
   Playing (fixes 3.2.3).
 - `v.in_lobby`: the port is joined, or the room it started is still connected (set at `take_started`, cleared by
   `leave`).
@@ -499,7 +499,7 @@ Acceptance:
 `ap_screen_options.cpp`, `ap_screen_seed.cpp`, `ap_screen_play.cpp`, `gpu/vk/vk_menu.cpp` (the one line at 10818).
 Acceptance:
 - `step_of` gives the table of 4.1 for every Stage in both modes.
-- Back on step 2 (no session) shows step 1 and the menu stays on the tab; Back while Joining calls `leave()` and shows
+- Back on step 2 (no session) shows step 1 and the menu stays on the tab; Back while Joining calls `cancel_join()` (no `leave`, the seat stays) and shows
   step 2; Back on step 1 or in a later session step leaves the tab as before; Back while typing drops the text only.
 - `Leave lobby` and `Disconnect` land on step 2; the edge into `join_failed` shows step 2 with the error in the action
   line and step 2 red on the stepper.

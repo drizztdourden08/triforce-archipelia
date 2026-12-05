@@ -72,7 +72,7 @@ Step OnClosed(const LobbyState& in, int closeCode, bool opened) {
             Problem p;
             p.code = rule.problem;
             p.message = "The lobby closed the connection (" + std::to_string(closeCode) + ").";
-            Fail(s, std::move(p), rule.forget, false);
+            Fail(s, std::move(p), rule.forget);
             return s;
         }
     }
@@ -89,14 +89,14 @@ Step OnClosed(const LobbyState& in, int closeCode, bool opened) {
             p.message = opened ? "The lobby closed the connection before the join finished."
                                : "Could not connect to the lobby server.";
         }
-        Fail(s, std::move(p), false, false);
+        Fail(s, std::move(p), false);
         return s;
     }
     st.attempts += 1;
     if (st.attempts > kMaxReconnects) {
         p.code = "connection-lost";
         p.message = "The connection to the lobby was lost.";
-        Fail(s, std::move(p), false, false);
+        Fail(s, std::move(p), false);
         return s;
     }
     st.reconnecting = true;

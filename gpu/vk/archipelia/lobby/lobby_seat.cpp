@@ -85,12 +85,14 @@ void Save(const std::string& token, const std::string& memberId, const std::stri
     sSavedName = name;
 }
 
-void Forget() {
-    if (!sFile.empty() && (!Load().token.empty() || !sSavedToken.empty())) {
+bool Forget() {
+    const bool had = !sFile.empty() && (!Load().token.empty() || !sSavedToken.empty());
+    if (had) {
         std::remove(sFile.c_str());
     }
     Remember(std::string(), std::string());
     sSavedName.clear();
+    return had;
 }
 
 } // namespace Archipelia::Lobby::Seat

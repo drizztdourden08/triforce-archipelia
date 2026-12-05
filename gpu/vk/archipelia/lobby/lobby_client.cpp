@@ -170,6 +170,10 @@ void LobbyClient::CancelStream() {
     mStream.reset();
 }
 
+void LobbyClient::Detach() {
+    Apply(Lobby::Detach(mState));
+}
+
 void LobbyClient::Leave() {
     Apply(Lobby::Leave(mState)); // the free function, not this member
 }

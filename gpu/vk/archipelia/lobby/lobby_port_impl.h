@@ -25,6 +25,7 @@ public:
     void forget_seat() override;
     std::string saved_seat() override;
     void leave() override;
+    void detach() override;
     LobbyReport report() const override;
     std::optional<LobbyStarted> take_started() override;
 
@@ -33,6 +34,7 @@ private:
     L::Detect Detect() const;
     L::LobbyRef TargetRef() const;
     void RefreshSeat();
+    void EndSession();
     void Browse();
     void Begin(const std::string& address, const L::LobbyRef& lobby, const std::string& seat);
     void OnRoom(const L::StartedRoom& room);
