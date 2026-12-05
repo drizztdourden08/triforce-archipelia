@@ -393,6 +393,9 @@ int main() {
             while (!stop) {
                 ram_short = rng() % 4 == 0;
                 warm_let_go();
+                // (Kaeporalia: the RAM short, asked until the give-back has the lock. A sleep is a timer tick on Windows, 15.6 ms,
+                // in which the draw takes every link and library held: a give-back at the next present found nothing to free)
+                while (ram_short && warm_holds && !stop) std::this_thread::yield(), warm_let_go();
                 std::this_thread::sleep_for(std::chrono::microseconds(300));
             }
         });
