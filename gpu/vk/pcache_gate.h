@@ -23,6 +23,7 @@ class Gate {
 public:
     /// In: true, the caller may use the cache until leave(); false, the gate is closed (the caller goes without a cache)
     bool enter() {
+        if (closed_.load()) return false;   // (Kaeporalia: turned away uncounted, or builders entering hold close's wait forever)
         users_.fetch_add(1);
         if (closed_.load()) {
             users_.fetch_sub(1);
