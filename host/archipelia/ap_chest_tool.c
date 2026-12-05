@@ -58,19 +58,18 @@ static int ask(int action, int64_t now, int64_t period, const char *what) {
    pace, and given up after a count and a time; every wait ends in WAIT_CAP_NS. 0 once the ask is over */
 static int waiting(ApChestRun *r, int ready, int event, const char *map, int64_t now) {
     char why[256];
-    if (!event) ap_chest_clear_reset(&r->clear);
-    else {
-        const int v = ap_chest_clear_step(&r->clear, now, ap_chest_press_busy());
-        if (v == AP_CLEAR_PRESS) {
-            ap_chest_press(AP_CHEST_PAD_A, CLEAR_FRAMES);
-            hos_log("chest-tool: an event it did not start plays (A prompt \"%s\", map %s): A held %d frames to advance it "
-                    "(press %d of %d)", r->prompt, map, CLEAR_FRAMES, r->clear.presses, AP_CLEAR_MAX_PRESSES);
-        } else if (v == AP_CLEAR_GIVE_UP) {
-            snprintf(why, sizeof why, "an event it did not start kept playing: %d A presses in %.1f s (A prompt \"%s\", map %s)",
-                     r->clear.presses, (double)(now - r->clear.first) / 1e9, r->prompt, map);
-            ap_chest_stop(r, "failed", why);
-            return 0;
-        }
+    const int v = ap_chest_clear_step(&r->clear, now, ap_chest_press_busy(), event, !strcmp(r->prompt, "Open"));
+    if (v == AP_CLEAR_IDLE) {
+        if (ap_chest_press_busy()) ap_chest_press_cancel();   /* (the event ended: a press held on would fall on what the game offers next) */
+    } else if (v == AP_CLEAR_PRESS) {
+        ap_chest_press(AP_CHEST_PAD_A, CLEAR_FRAMES);
+        hos_log("chest-tool: an event it did not start plays (A prompt \"%s\", map %s): A held %d frames to advance it "
+                "(press %d of %d)", r->prompt, map, CLEAR_FRAMES, r->clear.presses, AP_CLEAR_MAX_PRESSES);
+    } else if (v == AP_CLEAR_GIVE_UP) {
+        snprintf(why, sizeof why, "an event it did not start kept playing: %d A presses in %.1f s (A prompt \"%s\", map %s)",
+                 r->clear.presses, (double)(now - r->clear.first) / 1e9, r->prompt, map);
+        ap_chest_stop(r, "failed", why);
+        return 0;
     }
     if (now - r->began >= WAIT_CAP_NS) {
         snprintf(why, sizeof why, "waited %d s with the game %s, %s and the map %s (the chest's is %s)",

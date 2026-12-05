@@ -12,8 +12,12 @@ typedef struct ApChestClear {
     int64_t first, next;   /* when the event was first seen; the earliest next press; first < 0 while no event plays */
 } ApChestClear;
 
-enum { AP_CLEAR_WAIT, AP_CLEAR_PRESS, AP_CLEAR_GIVE_UP };
+enum { AP_CLEAR_WAIT, AP_CLEAR_PRESS, AP_CLEAR_GIVE_UP, AP_CLEAR_IDLE };
 
 void ap_chest_clear_reset(ApChestClear *c);
-/* one frame with an event playing: PRESS now, WAIT (the pace, or a press still held), or GIVE_UP (count or time spent) */
-int ap_chest_clear_step(ApChestClear *c, int64_t now, int press_busy);
+/* One frame. A press only while an event the tool did not start is really playing and the game does not offer Open (a
+   chest's own prompt: A there would open that chest, e2e21 run1: the neighbour of the target):
+   IDLE no event plays (the count starts afresh; the caller lets go of a press still held, which would outlast the event
+   and fall on whatever the game offers next), WAIT (the pace, a press still held, or Open offered), PRESS now, or
+   GIVE_UP (count or time spent) */
+int ap_chest_clear_step(ApChestClear *c, int64_t now, int press_busy, int event, int open_offered);

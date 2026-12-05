@@ -11,6 +11,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
+#include "ap_chest_flip.h"
 #include "ap_chest_press.h"
 #include "ap_chest_run.h"
 
@@ -36,27 +37,6 @@ static void note(ApChestRun *r, Ctx *c, uint64_t actor, const ApChestSeen *s) {
     r->step_frames = s->frames, r->step_ns = s->in;
 }
 
-static void give_up(ApChestRun *r) {
-    char why[512], what[256];
-    if (r->tried == 0)
-        snprintf(what, sizeof what, "every stand point is nearer another chest than this one");
-    else if (r->offered)
-        snprintf(what, sizeof what, "A where the game offered Open did not open it (%d times: %d opened a chest near it, %d "
-                 "played an event and changed no chest's flag)", r->offered, r->opened_near, r->no_change);
-    else if (r->other && r->pushed)
-        snprintf(what, sizeof what, "closed in: something at the chest offers \"%s\" and pushed Link off; Link cannot reach "
-                 "its open side now", r->other_prompt);
-    else if (r->other)
-        snprintf(what, sizeof what, "the game offered \"%s\" there, never Open: something else is at the chest", r->other_prompt);
-    else if (r->pushed)
-        snprintf(what, sizeof what, "Link was pushed off and the game offered no action: the chest is walled off");
-    else snprintf(what, sizeof what, "the game offered no action at any of them: the chest is not in this map or room");
-    snprintf(why, sizeof why, "%s (stand points: %d tried, %d left out, Open at %d, Link pushed off at %d; the prompt read "
-             "Empty or nothing at %d, something else at %d)", what, r->tried, r->skipped, r->offered, r->pushed, r->empty,
-             r->other);
-    ap_chest_stop(r, "failed", why);
-}
-
 /* the next stand point not nearer another chest, held from the next frame; the result once none is left */
 static void next_spot(ApChestRun *r, int64_t now) {
     float others[3 * AP_CHEST_NEAR_MAX];
@@ -76,7 +56,7 @@ static void next_spot(ApChestRun *r, int64_t now) {
                 AP_CHEST_SPOTS, r->at.bearing, r->at.reach, o->gyaml, (unsigned long long)o->hash, o->translate[0],
                 o->translate[1], o->translate[2]);
     }
-    give_up(r);
+    ap_chest_give_up(r);
 }
 
 void ap_chest_at_spot(ApChestRun *r, int64_t now) {
@@ -86,25 +66,31 @@ void ap_chest_at_spot(ApChestRun *r, int64_t now) {
 
 /* the chest near it whose flag went from false to true since A; -1 none */
 static int near_opened(ApChestRun *r, const ApChestSeen *s) {
-    for (int i = 0; i < r->a.place.nears; i++)
-        if (r->near_before[i] == 0 && s->gd->get_bool(s->gd->self, r->a.near_flag[i]) == 1) return i;
-    return -1;
+    int now[AP_CHEST_NEAR_MAX];
+    for (int i = 0; i < r->a.place.nears; i++) now[i] = s->gd->get_bool(s->gd->self, r->a.near_flag[i]);
+    return ap_chest_flip_first(r->near_before, now, r->a.place.nears);
 }
 
-/* A opened nothing here: which chest it opened, if any, then the next stand point */
-static void missed(ApChestRun *r, Ctx *c, uint64_t actor, const ApChestSeen *s, const char *what) {
-    const int k = near_opened(r, s);
+/* A opened another chest than the target: the ask fails at once, naming it (a chest opened is not undone, so no other
+   stand point is tried; the neighbour's item went out) */
+static int other_opened(ApChestRun *r, Ctx *c, uint64_t actor, const ApChestSeen *s) {
+    const int k = s->open == 1 ? -1 : near_opened(r, s);
+    char why[256];
+    if (k < 0) return 0;
     note(r, c, actor, s);
-    if (k >= 0) {
-        r->opened_near++;
-        hos_log("chest-tool: %s: A opened the chest %s %llu near it instead (its flag false -> true; this one's %d -> %d): the "
-                "next spot%s", what, r->a.place.near[k].gyaml, (unsigned long long)r->a.place.near[k].hash, r->open_before,
-                s->open, ap_chest_context(r));
-    } else {
-        if (s->event || r->state == CHEST_CLOSE) r->no_change++;
-        hos_log("chest-tool: %s: no chest's flag changed (this one's %d -> %d, %d input reads carried A): the next spot%s",
-                what, r->open_before, s->open, ap_chest_press_reads(), ap_chest_context(r));
-    }
+    snprintf(why, sizeof why, "A opened the chest %s %llu near it instead of this one (its flag false -> true; this one's "
+             "%d -> %d)", r->a.place.near[k].gyaml, (unsigned long long)r->a.place.near[k].hash, r->open_before, s->open);
+    ap_chest_stop(r, "failed", why);
+    return 1;
+}
+
+/* A opened nothing here: the next stand point, unless it opened another chest */
+static void missed(ApChestRun *r, Ctx *c, uint64_t actor, const ApChestSeen *s, const char *what) {
+    if (other_opened(r, c, actor, s)) return;
+    note(r, c, actor, s);
+    if (s->event || r->state == CHEST_CLOSE) r->no_change++;
+    hos_log("chest-tool: %s: no chest's flag changed (this one's %d -> %d, %d input reads carried A): the next spot%s",
+            what, r->open_before, s->open, ap_chest_press_reads(), ap_chest_context(r));
     next_spot(r, s->now);
 }
 
@@ -157,10 +143,12 @@ static void hold(ApChestRun *r, Ctx *c, uint64_t actor, const ApChestSeen *s) {
 static void close_step(ApChestRun *r, Ctx *c, uint64_t actor, const ApChestSeen *s) {
     char line[256];
     const unsigned long long id = (unsigned long long)r->a.chest->hash;
-    if (s->event) {
+    if (other_opened(r, c, actor, s)) return;
+    if (s->event) {   /* (A only while the event plays and the game does not offer Open: that would open a chest) */
         r->quiet = s->now;
-        if (s->now >= r->next && !ap_chest_press_busy()) ap_chest_press(AP_CHEST_PAD_A, PRESS_FRAMES), r->next = s->now + 1500 * MS;
-    }
+        if (s->now >= r->next && !ap_chest_press_busy() && strcmp(r->prompt, "Open"))
+            ap_chest_press(AP_CHEST_PAD_A, PRESS_FRAMES), r->next = s->now + 1500 * MS;
+    } else if (ap_chest_press_busy()) ap_chest_press_cancel();   /* (over: a press held on would fall on what comes next) */
     if (s->open == 1 && ((!s->event && s->now - r->quiet >= 1000 * MS) || s->in >= 25000 * MS)) {
         note(r, c, actor, s);
         snprintf(line, sizeof line, "opened %s (flag IsTreasureBoxOpen.%llu %d -> 1%s)", r->a.chest->name, id, r->open_before,
@@ -173,6 +161,7 @@ static void close_step(ApChestRun *r, Ctx *c, uint64_t actor, const ApChestSeen 
     } else if (s->open == 0 && !s->event && s->now - r->quiet >= 4000 * MS) {
         missed(r, c, actor, s, "an event played after A but this chest's flag stayed false");
     } else if (s->in >= 25000 * MS) {
+        ap_chest_press_cancel();
         ap_chest_stop(r, "failed", "an event still plays 25 s after A and the chest's flag is not set");
     }
 }
