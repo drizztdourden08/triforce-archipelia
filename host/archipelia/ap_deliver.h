@@ -10,7 +10,8 @@
 #define AP_NUDGE_NS 2000000000LL      /* NUDGE 2 s: a record with Recv set that the game has not taken */
 #define AP_TRIES 5                    /* TRIES: asks before a record is set aside */
 #define AP_ASIDE_NS 60000000000LL     /* ASIDE 60 s */
-#define AP_CUT_OFF_NS 120000000000LL  /* CUT_OFF 120 s: Busy that stays on */
+#define AP_CUT_OFF_NS 120000000000LL  /* CUT_OFF 120 s: Busy that stays on ... */
+#define AP_CUT_OFF_FRAMES 3600        /* ... and the game ran this many frames meanwhile: a game at 0.3 fps is slow, not stuck */
 #define AP_CRASHES 2                  /* CRASHES: the game closed this many times while handing over one record */
 
 typedef struct ApRec {
@@ -27,7 +28,8 @@ typedef struct ApDeliver {
     ApRec *rec; int n, cap;
     int64_t next_ns;                 /* (paused lives in the room file's state: ApShared.room.paused) */
     uint32_t h_pending, h_busy;
-    int has_busy; int64_t busy_since;
+    int has_busy; int64_t busy_since; uint32_t frames, busy_frames;   /* frames: ticks so far (game progress) */
+    int wait_why;                    /* 0 none, 1 event or 2 pending: logged; 3 pending seen once */
     char asked[13];
 } ApDeliver;
 
@@ -38,4 +40,6 @@ int ap_deliver_add(ApDeliver *d, const ApShared *sh, const char *key, int quiet)
 void ap_deliver_pause(ApDeliver *d, ApShared *sh, int on);                          /* `P` */
 void ap_deliver_skip(ApDeliver *d, ApShared *sh, const char *key, int on);          /* `Z` / `G` */
 int ap_deliver_mark_got(ApDeliver *d, const ApGameData *gd);   /* `N keep`: Got true on every known record; count set */
+int ap_deliver_in_give(ApDeliver *d, ApShared *sh, const ApGameData *gd, int64_t now);   /* ap_deliver_busy.c: 1 while a give plays */
+void ap_deliver_wait_note(ApDeliver *d, ApShared *sh, const ApGameData *gd);            /* one `I` line per wait: why nothing is asked */
 void ap_deliver_tick(ApDeliver *d, ApShared *sh, const ApGameData *gd, int64_t now);
