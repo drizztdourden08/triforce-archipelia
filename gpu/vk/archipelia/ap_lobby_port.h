@@ -47,7 +47,8 @@ public:
     // "<address>/<CODE>" of the seat saved by an earlier run (what a restart rejoins); empty when none, or when the seat
     // was joined by a token and has no code to rejoin by
     virtual std::string saved_seat() { return std::string(); }
-    virtual void leave() = 0;
+    virtual void leave() = 0;    // the player's own leave: `leave` is sent, the saved seat is cleared
+    virtual void detach() = 0;   // the session ends without a `leave`: the connection closes, the saved seat stays
     virtual LobbyReport report() const = 0;
     virtual std::optional<LobbyStarted> take_started() = 0;
 };

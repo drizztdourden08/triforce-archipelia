@@ -39,8 +39,8 @@ void Save(const std::string& token, const std::string& memberId, const std::stri
 // Tells Save what a started session already holds, so that it writes only on a change.
 void Remember(const std::string& token, const std::string& memberId);
 
-// Deletes the saved seat, if there is one.
-void Forget();
+// Deletes the saved seat, if there is one. True when there was one (the caller logs why).
+bool Forget();
 
 } // namespace Archipelia::Lobby::Seat
 

@@ -124,6 +124,7 @@ void join_lobby(const LobbyTarget& t) { post([t](Core& c) { c.join_lobby(t); });
 void join(const std::string& u) { post([u](Core& c) { c.join(u); }); }
 void forget_seat() { post([](Core& c) { c.forget_seat(); }); }
 void leave() { post([](Core& c) { c.leave(); }); }
+void cancel_join() { post([](Core& c) { c.cancel_join(); }); }
 void pick_patch(const std::string& n) { post([n](Core& c) { c.pick_patch(n); }); }
 void rejoin() { post([](Core& c) { c.rejoin(); }); }
 void connect() { post([](Core& c) { c.connect(); }); }

@@ -68,7 +68,7 @@ void Core::pump_lobby() {
         return;
     }
     if (!lobby_active_) return;
-    if (r.error) { fail_join(lobby_error_text(*r.error)); lobby_->leave(); return; }
+    if (r.error) { fail_join(lobby_error_text(*r.error)); lobby_->detach(); return; }   // (a failed join never sends leave: the saved seat is the lobby's to clear)
     if (!r.joined) return;
     v_.approval_needed = r.approval_needed;
     set_stage(r.stage, r.status);
@@ -105,9 +105,20 @@ void Core::join_lobby(const LobbyTarget& t) {
     begin_join();
 }
 
-/// Leaves the lobby from any step: the port's session and the room's Archipelago connection both end, the page lands on Options
+/// The player's own leave (Leave lobby): `leave` goes to the lobby and the saved seat is cleared; see end_lobby
 void Core::leave() {
     if (lobby_) lobby_->leave();
+    end_lobby();
+}
+
+/// Back or Cancel while joining: the session ends without a `leave`, the saved seat stays; see end_lobby
+void Core::cancel_join() {
+    if (lobby_) lobby_->detach();
+    end_lobby();
+}
+
+/// Ends the lobby from any step: the room's Archipelago connection ends too, the page lands on Options
+void Core::end_lobby() {
     lobby_active_ = false, join_waiting_ = false, lobby_watch_ = false, room_stopped_ = false;
     close_room();
     v_.in_lobby = false; v_.join_failed = false; v_.error.clear(); v_.lobby_room = RoomView();

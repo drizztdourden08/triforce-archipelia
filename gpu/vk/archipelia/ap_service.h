@@ -72,7 +72,8 @@ void target(const LobbyTarget& t);         // the lobby picked or typed: lobby.i
 void join_lobby(const LobbyTarget& t);
 void join(const std::string& url_or_code); // the restart's resume
 void forget_seat();
-void leave();                              // leaves the lobby and closes the room's Archipelago connection
+void leave();                              // the player's own leave: `leave` is sent, the saved seat cleared, the room's connection closed
+void cancel_join();                        // Back or Cancel: ends the lobby session and the room's connection, sends no `leave`, keeps the seat
 void pick_patch(const std::string& name); void rejoin(); void connect(); void disconnect();
 void build(); void link(bool keep); void say(const std::string& text);
 void pause(bool on); void skip(const std::string& record_key, bool on); void deathlink(bool on);

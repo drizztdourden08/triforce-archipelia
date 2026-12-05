@@ -69,7 +69,7 @@ void OnInfoReply(Step& s, const InfoReply& m) {
     const HelloData& plan = *st.plan;
     if (!plan.builds.empty()) {
         if (std::optional<Problem> problem = EngineProblem(plan, m.engineAp)) {
-            Fail(s, std::move(*problem), false, false);
+            Fail(s, std::move(*problem), false);
             return;
         }
         // declare the lobby's own version, with the client entry and world of the newest build not newer than it
@@ -88,7 +88,7 @@ void OnInfoReply(Step& s, const InfoReply& m) {
         p.message = "This lobby runs Archipelago " + m.engineAp + ". " + plan.client.name + " " + plan.client.version +
                     " is joined on Archipelago " + plan.archipelagoVersion + ". Switch to Archipelago " + plan.archipelagoVersion +
                     " and join again.";
-        Fail(s, std::move(p), false, false);
+        Fail(s, std::move(p), false);
         return;
     }
     SendHello(s);
@@ -118,7 +118,7 @@ void OnWelcome(Step& s, const Welcome& m) {
         Problem p;
         p.code = ToString(m.admission);
         p.message = "The host did not accept this player.";
-        Fail(s, std::move(p), true, false);
+        Fail(s, std::move(p), true);
         return;
     }
     QueueUploads(st, m.need); // started by the first lobby.state, as RotP does
@@ -134,7 +134,7 @@ void OnError(Step& s, const ErrorMsg& m) {
         if (m.code == "refused") {
             st.admission = Admission::Refused;
         }
-        Fail(s, ProblemOf(m), tokenDead, false);
+        Fail(s, ProblemOf(m), tokenDead);
         return;
     }
     if (HandleUploadError(s, m)) {
@@ -156,7 +156,7 @@ void OnAdmission(Step& s, const AdmissionMsg& m) {
         Problem p;
         p.code = ToString(m.state);
         p.message = m.reason.empty() ? "The host did not accept this player." : m.reason;
-        Fail(s, std::move(p), true, false);
+        Fail(s, std::move(p), true);
         return;
     }
     MaybeReady(s);
@@ -185,7 +185,7 @@ void OnLobbyState(Step& s, const LobbyStateMsg& m) {
             Problem p;
             p.code = ToString(own->admission);
             p.message = "The host did not accept this player.";
-            Fail(s, std::move(p), true, false);
+            Fail(s, std::move(p), true);
             return;
         }
     }
@@ -193,7 +193,7 @@ void OnLobbyState(Step& s, const LobbyStateMsg& m) {
         Problem p;
         p.code = "lobby-closed";
         p.message = "This lobby has ended.";
-        Fail(s, std::move(p), true, false);
+        Fail(s, std::move(p), true);
         return;
     }
     if (m.phase == ServerPhase::Failed) {

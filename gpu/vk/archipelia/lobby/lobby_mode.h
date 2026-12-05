@@ -45,8 +45,12 @@ JoinTarget CurrentTarget();
 // True when a seat saved by an earlier run (or this one) can be resumed for this address and lobby.
 bool HasSavedSeat(const std::string& seatsFile, const std::string& address, const LobbyRef& lobby);
 
-// Leaves the lobby (token dropped, saved seat deleted). Also forgets a saved seat when no session is running.
+// The player's own leave: sends `leave`, token dropped, saved seat deleted (one log line). Also forgets a saved seat when
+// no session is running.
 void Leave();
+
+// Drops the session without a `leave`: the socket closes, the saved seat stays (Back, Cancel, a failed join).
+void Detach();
 
 // What the player should be told about the saved seat since the last call (a dead token cleared, a fresh join after a
 // server restart, a closed lobby). Plain sentences, oldest first, each given once.

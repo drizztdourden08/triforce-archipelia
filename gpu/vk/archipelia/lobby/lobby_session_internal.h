@@ -20,8 +20,8 @@ void Emit(Step& s, nlohmann::json frame);
 void Order(Step& s, Effect::Kind kind, int delaySec = 0);
 int Seq(LobbyState& st);
 Problem ProblemOf(const ErrorMsg& m);
-// Ends the session. forget = the stored token is useless from now on. leave = tell the server first.
-void Fail(Step& s, Problem problem, bool forget, bool leave);
+// Ends the session and closes the socket, never sending `leave`. forget = the server said the stored token is useless.
+void Fail(Step& s, Problem problem, bool forget);
 // Phase follows from the facts: what is left to upload, then the admission.
 void Settle(LobbyState& st);
 void SendHello(Step& s);

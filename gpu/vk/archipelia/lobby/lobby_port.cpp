@@ -76,6 +76,17 @@ void LobbyPortImpl::leave() {
     if (joined_) {
         LM::Leave();
     }
+    EndSession();
+}
+
+void LobbyPortImpl::detach() {
+    if (joined_) {
+        LM::Detach();
+    }
+    EndSession();
+}
+
+void LobbyPortImpl::EndSession() {
     joined_ = false;
     fetching_ = false;
     room_stopped_ = false;

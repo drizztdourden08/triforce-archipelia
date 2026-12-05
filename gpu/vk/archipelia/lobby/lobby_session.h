@@ -158,7 +158,10 @@ Step OnClosed(const LobbyState& state, int closeCode, bool opened);
 Step Abort(const LobbyState& state, Problem problem);
 // The server sent something that did not parse: kept as the last problem, the session goes on.
 Step OnBadFrame(const LobbyState& state, const std::string& field);
-// The player leaves: sends `leave`, drops the token, closes. Phase goes back to Idle.
+// The session is dropped without telling the server (Back, Cancel, a failed join): closes the socket, keeps the token and
+// the saved seat. Phase goes back to Idle.
+Step Detach(const LobbyState& state);
+// The player's own leave: sends `leave`, drops the token, closes. Phase goes back to Idle.
 Step Leave(const LobbyState& state);
 
 // One transition function per server message type (OnInfoReply, OnWelcome, OnError, OnAdmission, OnLobbyState,

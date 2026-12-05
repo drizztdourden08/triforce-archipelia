@@ -69,12 +69,10 @@ Problem ProblemOf(const ErrorMsg& m) {
     return p;
 }
 
-// Ends the session. forget = the stored token is useless from now on. leave = tell the server first.
-void Fail(Step& s, Problem problem, bool forget, bool leave) {
+// Ends the session and closes the socket; never sends `leave` (only the player's own Leave does). forget = the server said
+// the stored token is useless from now on.
+void Fail(Step& s, Problem problem, bool forget) {
     LobbyState& st = s.state;
-    if (leave) {
-        Emit(s, EncodeLeave());
-    }
     st.failure = std::move(problem);
     st.phase = LobbyPhase::Failed;
     st.reconnecting = false;
@@ -139,7 +137,7 @@ LobbyState NewSession(std::shared_ptr<const HelloData> plan, bool preflight) {
 Step Abort(const LobbyState& in, Problem problem) {
     Step s{ in, {} };
     if (s.state.active && !IsTerminal(s.state.phase)) {
-        Fail(s, std::move(problem), false, false);
+        Fail(s, std::move(problem), false);
     }
     return s;
 }
@@ -151,6 +149,20 @@ Step OnBadFrame(const LobbyState& in, const std::string& field) {
     p.field = field;
     p.message = "The lobby sent a message this client could not read (" + field + ").";
     s.state.problem = std::move(p);
+    return s;
+}
+
+Step Detach(const LobbyState& in) {
+    Step s{ in, {} };
+    LobbyState& st = s.state;
+    st.phase = LobbyPhase::Idle;
+    st.active = false;
+    st.welcomed = false;
+    st.reconnecting = false;
+    st.current.reset();
+    st.queue.clear();
+    st.room.reset();
+    Order(s, Effect::Kind::Close);
     return s;
 }
 
