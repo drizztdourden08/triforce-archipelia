@@ -192,6 +192,60 @@ static void test_deliver_retry_and_aside(void) {
     ap_session_free(&ses);
 }
 
+/* a give in progress: Busy and Open on, as the mod leaves them while the item plays */
+static void start_give(void) {
+    begin(1);
+    char line[64];
+    snprintf(line, sizeof line, "S	%s	1", KEY);
+    send(line);
+    snprintf(line, sizeof line, "D	%s	0", REC);
+    send(line);
+    send("E");
+    tick(1000);   /* asked */
+    fake_named(&game, "OOTRR.AP.Open.", REC, 1);
+    fake_named(&game, "", "OOTRR.AP.Busy", 1);
+    fake_named(&game, "", "OOTRR.AP.Pending", 0);
+}
+
+static void test_deliver_cut_off(void) {
+    start_give();   /* a slow game: more than CUT_OFF of wall time, far fewer frames, Got turned true: never reset */
+    fake_named(&game, "OOTRR.AP.Got.", REC, 1);
+    for (int i = 0; i < 130; i++) tick(1000);
+    drain();
+    CHECK(fake_named_value(&game, "OOTRR.AP.Got.", REC) == 1 && fake_named_value(&game, "OOTRR.AP.Open.", REC) == 1);
+    CHECK(fake_named_value(&game, "", "OOTRR.AP.Busy") == 1 && !has("B	"));
+    ap_session_free(&ses);
+    start_give();   /* slow and not got yet: still not cut, only CUT_OFF_FRAMES of progress cut it */
+    for (int i = 0; i < 130; i++) tick(1000);
+    CHECK(fake_named_value(&game, "OOTRR.AP.Open.", REC) == 1 && fake_named_value(&game, "", "OOTRR.AP.Busy") == 1);
+    for (int i = 0; i < AP_CUT_OFF_FRAMES; i++) tick(1000);   /* a hung give: cut, and re-offered */
+    drain();
+    CHECK(has("B	"));
+    CHECK(fake_named_value(&game, "OOTRR.AP.Open.", REC) == 0 || fake_named_value(&game, "OOTRR.AP.Recv.", REC) == 1);
+    CHECK(fake_named_value(&game, "", "OOTRR.AP.Busy") == 0);
+    ap_session_free(&ses);
+}
+
+static void test_deliver_waits_for_event(void) {
+    begin(1);
+    char line[64];
+    snprintf(line, sizeof line, "S	%s	1", KEY);
+    send(line);
+    snprintf(line, sizeof line, "D	%s	0", REC);
+    send(line);
+    send("E");
+    game.event_playing = 1;
+    tick(1000);
+    tick(1000);
+    drain();
+    CHECK(has("cutscene or event"));
+    tick(1000);
+    tick(1000);
+    drain();
+    CHECK(count("cutscene or event") == 0);   /* once per wait */
+    ap_session_free(&ses);
+}
+
 static void test_deathlink(void) {
     begin(1);
     char line[64];
@@ -393,6 +447,8 @@ int main(void) {
     test_goal();
     test_deliver();
     test_deliver_retry_and_aside();
+    test_deliver_cut_off();
+    test_deliver_waits_for_event();
     test_deathlink();
     test_link_save();
     test_new_game_auto_link();

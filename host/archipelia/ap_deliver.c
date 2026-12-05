@@ -12,7 +12,7 @@ void ap_deliver_free(ApDeliver *d) {
 }
 
 void ap_deliver_begin(ApDeliver *d, ApShared *sh) {
-    d->n = d->has_busy = 0;
+    d->n = d->has_busy = d->wait_why = 0;
     d->next_ns = 0;
     d->asked[0] = 0;
     d->h_pending = AP_HASH_PENDING;
@@ -98,23 +98,6 @@ static void read_records(ApDeliver *d, ApShared *sh, const ApGameData *gd) {
     }
 }
 
-/* true while the game plays an item get; a Busy that stays on past CUT_OFF is cut: Got, Open, then Busy, so an item is
-   offered twice at worst, never lost */
-static int in_give(ApDeliver *d, ApShared *sh, const ApGameData *gd, int64_t now) {
-    if (gd->get_bool(gd->self, d->h_busy) != 1) return d->has_busy = 0;
-    if (!d->has_busy) d->has_busy = 1, d->busy_since = now;
-    if (now - d->busy_since < AP_CUT_OFF_NS) return 1;
-    d->has_busy = 0;
-    for (int i = 0; i < d->n; i++) {
-        ApRec *r = &d->rec[i];
-        if (gd->get_bool(gd->self, r->h_open) != 1) continue;
-        if (!gd->set_bool(gd->self, r->h_got, 0) || !gd->set_bool(gd->self, r->h_open, 0)) return 1;
-        ap_out_one(&sh->out, 'B', r->key);
-    }
-    gd->set_bool(gd->self, d->h_busy, 0);
-    return 1;
-}
-
 /* the record to ask for now, NULL none (client.py Deliverer.next) */
 static ApRec *next_record(ApDeliver *d, const ApGameData *gd, int64_t now) {
     if (gd->get_bool(gd->self, d->h_pending) == 1) return NULL;
@@ -175,7 +158,8 @@ void ap_deliver_tick(ApDeliver *d, ApShared *sh, const ApGameData *gd, int64_t n
     if (now < d->next_ns) return;
     d->next_ns = now + AP_POLL_NS;
     read_records(d, sh, gd);
-    if (in_give(d, sh, gd, now)) return;
+    d->frames++;   /* (a tick is a frame the game ran: the cut-off counts these as well as time) */
+    if (ap_deliver_in_give(d, sh, gd, now)) return;
     ApRec *asked = d->asked[0] ? find(d, d->asked) : NULL;
     if (asked && asked->got == 1) {
         d->asked[0] = 0;
@@ -188,4 +172,5 @@ void ap_deliver_tick(ApDeliver *d, ApShared *sh, const ApGameData *gd, int64_t n
     if (sh->room.paused) return;
     ApRec *k = next_record(d, gd, now);
     if (k) ask(d, sh, gd, k);
+    ap_deliver_wait_note(d, sh, gd);
 }

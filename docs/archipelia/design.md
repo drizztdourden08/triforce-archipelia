@@ -24,7 +24,7 @@ host/archipelia/
   ap_link.h/.c          P1  hos_archipelia_tick / hos_archipelia_start; reads and writes the channel bytes
   ap_session.h/.c       P1  one connected seed: seed state, dispatch of down lines, up lines out
   ap_watch.h/.c         P1  location watch list, two-read confirmation, C lines
-  ap_deliver.h/.c       P1  the Deliverer (records, retry, set-aside, quiet group, stuck nudge, Busy cut-off)
+  ap_deliver.h/.c       P1  the Deliverer (records, retry, set-aside, quiet group, stuck nudge); ap_deliver_busy.c: Busy cut-off, wait note
   ap_deathlink.h/.c     P1  Life to 0 out (Y), kill in (K -> k)
   ap_roomfile.h/.c      P1  the per-save state file
   ap_modswitch.h/.c     P1  apply <game>/archipelia/next-mod.txt before mods are indexed; the seed mod that is on
@@ -180,8 +180,10 @@ CUT_OFF 120, CONFIRM 10, CRASHES 2):
 - **Deliver**: when Got turns true, the record's tries reset and `T` goes up. Nothing asked while Pending. A record
   with Recv already set is nudged (Open again) after NUDGE. Otherwise the first record with Got false is asked
   (Recv true, Open true), retried every RETRY; after TRIES it is set aside for ASIDE. Asking a quiet record also asks
-  every other quiet record not yet got. Busy set past CUT_OFF: write Got false, Open false, Busy false (that order),
-  `B` up. A Recv flag that does not exist goes up as `M` and the record is skipped. `P 1` pauses, `Z`/`G` skip/unskip.
+  every other quiet record not yet got. Busy set past CUT_OFF (120 s of wall time and 3600 game frames, the ticks the deliverer
+  ran: a game at low fps is slow, not stuck): write Got false, Open false, Busy false (that order) on each record whose
+  Got is not already true (a taken item is never offered again), `B` up. A record that waits while an event plays or the
+  mod still holds a give goes up once as an `I` line saying why. A Recv flag that does not exist goes up as `M` and the record is skipped. `P 1` pauses, `Z`/`G` skip/unskip.
 - **Goal**: `OOTRR.Goal.<seed_key>` true goes up as `W` until the roomfile's `goal_due` is cleared by `A 0` (see 2b).
 - **DeathLink out**: Life (Int) falling from >0 to 0 sends `Y` once per death. **In**: `K` sets Life to 0 through
   `set_int` when no event plays and not loading; after 30 s without a chance, dropped; answers `k 1|0|2` (2: already 0).
