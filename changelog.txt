@@ -1,4 +1,13 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.5.0
+Date: 05. 12. 2026
+  Features:
+    - Release: Triforce's Archipelia thumbnail is SoH's ocarina art (owner's call).
+    - Release: Ship archipelia-thumbnail.png, original art (I-88).
+    - Lobby: Log hello client id, proof state and the server's welcome or refusal (I-86).
+  Bugfixes:
+    - Ci: Run the Archipelia lobby and rando tests on CI instead of skipping them (I-87).
+---------------------------------------------------------------------------------------------------
 Version: 0.4.2
 Date: 05. 12. 2026
   Bugfixes:
