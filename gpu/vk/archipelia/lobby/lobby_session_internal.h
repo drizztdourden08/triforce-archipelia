@@ -25,6 +25,10 @@ void Fail(Step& s, Problem problem, bool forget, bool leave);
 // Phase follows from the facts: what is left to upload, then the admission.
 void Settle(LobbyState& st);
 void SendHello(Step& s);
+// lobby_session_log.cpp: the hello and the server's answer in the game's log.
+void LogHello(const HelloData& plan);
+void LogWelcome(const Welcome& m);
+void LogError(const ErrorMsg& m);
 // `ready` is advisory: sent once per connection, when there is nothing left to wait for on our side.
 void MaybeReady(Step& s);
 

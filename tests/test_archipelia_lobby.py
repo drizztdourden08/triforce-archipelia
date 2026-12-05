@@ -29,7 +29,7 @@ SOURCES = [
     "lobby/lobby_messages.cpp", "lobby/lobby_validate.cpp", "lobby/lobby_parse.cpp", "lobby/lobby_parse_probe.cpp",
     "lobby/lobby_files.cpp", "lobby/lobby_address.cpp", "lobby/lobby_zip.cpp", "lobby/lobby_inflate.cpp",
     "lobby/lobby_session.cpp", "lobby/lobby_session_conn.cpp", "lobby/lobby_sessionmessages.cpp",
-    "lobby/lobby_sessionuploads.cpp", "lobby/lobby_session_view.cpp",
+    "lobby/lobby_sessionuploads.cpp", "lobby/lobby_session_view.cpp", "lobby/lobby_session_log.cpp", "ap_log.cpp",
     "lobby/lobby_sources.cpp", "lobby/lobby_rows.cpp", "lobby/lobby_seat.cpp",
     "net/base64.cpp", "net/sha256.cpp",
     "options/opt_jscompat.cpp", "options/opt_optioncheck.cpp", "options/opt_optionschema.cpp",

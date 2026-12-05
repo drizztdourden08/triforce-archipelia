@@ -6,6 +6,7 @@
 #include <map>
 #include <memory>
 
+#include "../ap_log.h"
 #include "lobby_mode_internal.h"
 #include "lobby_seat.h"
 #include "lobby_versions.h"
@@ -72,6 +73,11 @@ std::shared_ptr<HelloData> BuildPlan(const JoinRequest& request, const LobbyRef&
     plan->maximumAp = loaded.maximumAp;
     for (const auto& entry : loaded.worlds) {
         const LoadedWorld& world = entry.second;
+        // Why a world is unlisted: no bundle file, or one that is not JSON.
+        if (!world.hasProof) {
+            ap::log("lobby world proof for AP " + entry.first + ": " + (world.proofError.empty() ? "bundle missing" : world.proofError) +
+                    ", client id " + BuildClientInfo(request, false).id);
+        }
         plan->builds[entry.first] = { BuildClientInfo(request, world.hasProof), { world.entry } };
     }
     const auto newest = PickBuild(plan->builds, "999.999.999");

@@ -99,6 +99,7 @@ void OnWelcome(Step& s, const Welcome& m) {
     if (st.phase != LobbyPhase::Hello) {
         return;
     }
+    LogWelcome(m);
     st.welcomed = true;
     st.token = m.token;
     st.forgetToken = false;
@@ -126,6 +127,7 @@ void OnWelcome(Step& s, const Welcome& m) {
 
 void OnError(Step& s, const ErrorMsg& m) {
     LobbyState& st = s.state;
+    LogError(m);
     if (m.fatal) {
         const bool tokenDead = m.code == "resume-invalid" || m.code == "refused" || m.code == "lobby-closed" ||
                                m.code == "lobby-not-found";
