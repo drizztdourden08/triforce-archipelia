@@ -117,7 +117,7 @@ jobs:
         run: |
           python -I tools/archipelia/build_apworld.py --src "$RUNNER_TEMP/ootrr-src" --commit "$OOTRR_COMMIT" \
             --ootrr "$OOTRR_EXE" --out build/archipelia-apworld --app-version "${GITHUB_REF_NAME#v}"
-          cp tools/archipelia/release-assets/archipelia-description.md build/archipelia-apworld/
+          cp tools/archipelia/release-assets/archipelia-description.md tools/archipelia/release-assets/archipelia-thumbnail.png build/archipelia-apworld/
           cat build/archipelia-apworld/ootrr.apworld.json
 
       - name: Attest ootrr.apworld
@@ -165,5 +165,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           EXPECT_LINUX: ${{ vars.EXPECT_LINUX }}
           EXPECT_WINDOWS: ${{ vars.EXPECT_WINDOWS }}
-          EXPECT_ARCHIPELIA: ${{ vars.EXPECT_ARCHIPELIA || 'ootrr.apworld ootrr.apworld.json ootrr.apworld.sigstore.json ootrr-ap0.6.7.apworld ootrr-ap0.6.7.apworld.sigstore.json ootrr-ap0.6.8.apworld ootrr-ap0.6.8.apworld.sigstore.json archipelia.json archipelia.json.sigstore.json' }}
+          EXPECT_ARCHIPELIA: ${{ vars.EXPECT_ARCHIPELIA || 'ootrr.apworld ootrr.apworld.json ootrr.apworld.sigstore.json ootrr-ap0.6.7.apworld ootrr-ap0.6.7.apworld.sigstore.json ootrr-ap0.6.8.apworld ootrr-ap0.6.8.apworld.sigstore.json archipelia.json archipelia.json.sigstore.json archipelia-thumbnail.png' }}
         run: scripts/archipelia/release_mark_latest.sh "$GITHUB_REF_NAME"
