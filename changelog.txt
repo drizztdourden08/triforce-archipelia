@@ -1,4 +1,22 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.4.0
+Date: 05. 12. 2026
+  Features:
+    - I-80: !flag live command sets a game bool by name, !flag goal reaches the real goal path.
+    - I-81: Chest tool, "!chest <location>" puts Link in front of a chest facing it and presses A.
+  Bugfixes:
+    - I-84: A clearing A press never opens a chest; it stops with the event, waits while Open is offered, and a neighbour opening fails the ask by name.
+    - I-85: A taken item is never offered again; Busy cut-off counts game frames as well as wall time; one log line for a wait.
+    - I-81: Chest tool advances an event it did not start with its own A press, at a pace, and gives up with a reason; every wait is capped.
+    - I-81: Chest tool stands 0.6-0.9 m all round, never nearer another chest, holds Link through A, reads the mod's map files, and names why it failed.
+    - I-81: Chest tool presses A when the game offers Open, held for game frames; front from the whole Rotate.
+    - I-80: The saved-seat rejoin splits its reference at the last slash, so a lobby address with a path rejoins.
+    - I-79: Declare linked_state before start uses it (checker A-156).
+    - I-79: The save list's rule takes the slot gate as on, as the host's is for every file it shows (no archipelia-slots.txt needed).
+    - I-79: A new game links as fresh by itself; a loaded unlinked save is toasted; the save list greys a file by the gate's rule (ap_file_refused).
+    - I-79: A new game in a file last bound to another seed is the room's; a refused save is told in game.
+    - I-54: Tests state the Archipelia truth (ap_link.h stubs, Archipelia page markers, hos_restart_now, kColumnOpaque), refused-file sound is the settings' back.
+---------------------------------------------------------------------------------------------------
 Version: 0.3.1
 Date: 04. 12. 2026
   Bugfixes:
