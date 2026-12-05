@@ -235,14 +235,18 @@ class Workers:
         blob = pickle.dumps((list(setup), type(L), {k: v for k, v in vars(L).items() if k not in NOT_SENT},
                              [where(L, c) for c in counters], lift_print(type(L))), pickle.HIGHEST_PROTOCOL)
         self.jobs = max(1, min(int(jobs), MOST))
+        self.out, self.hung = set(), set()   # ((Kaeporalia, I-89) the calls asked and not answered yet; those taken for hung)
         self.pool = concurrent.futures.ProcessPoolExecutor(max_workers=self.jobs, mp_context=multiprocessing.get_context("spawn"),
                                                            initializer=_start, initargs=(blob,))
 
     def _ask(self, fn, call):
         try:
-            return call[0], self.pool.submit(fn, *call[1])
+            future = self.pool.submit(fn, *call[1])
         except BrokenProcessPool as e:   # (a process died since the last answer: the pool takes nothing more)
             raise SystemExit(GONE % (call[0], e)) from None
+        self.out.add(future)
+        future.add_done_callback(self.out.discard)   # ((Kaeporalia, I-89) an answer is not held here once it is in)
+        return call[0], future
 
     def each(self, fn, calls, wait=None, primed=False):
         """fn(*args) in the processes for every (what, args) of calls, the results in the calls' order. calls is read as the
@@ -302,6 +306,7 @@ class Workers:
         while not concurrent.futures.wait([future], timeout=min(left, SLICE))[0]:
             left -= SLICE   # (in slices: a PC that slept through the wait is not a worker that hung)
             if left <= 0:
+                self.hung.add(future)   # ((Kaeporalia, I-89) stop() waits for no answer from it)
                 raise SystemExit("%s: its process gave no answer for %d seconds and was stopped" % (what, wait))
         try:
             return future.result()
@@ -314,17 +319,41 @@ class Workers:
                 "%s\n" % str(e.__cause__).strip() if e.__cause__ is not None else "", what, type(e).__name__, e)) from None
 
     def stop(self, kill=False):
-        """The processes ended: asked to leave after what they are doing, or (kill) ended now"""
+        """The processes ended: asked to leave after what they are doing, or (kill) ended now.
+        (Kaeporalia, I-89) What no process has begun is cancelled, and kill waits up to WAIT for the answers on their way
+        (a run, a file's marks) and kills only when one is still missing then: a call taken for hung. A process killed while
+        it sends an answer leaves the pool's own thread reading the rest for good (CPython gh-159689): that future never
+        completes and shutdown() never returns (the lift, and tests/test_spawn_emit.py, hung so on Windows). Processes that
+        all answered leave as asked, and the pool is never broken, so no stop is sent into a queue already closed (the
+        feeder thread's "handle is closed")"""
         pool, self.pool = self.pool, None
         if pool is None:
             return
-        if kill:
-            for p in list((getattr(pool, "_processes", None) or {}).values()):
-                try:
-                    p.kill()
-                except (OSError, ValueError, AttributeError):
-                    pass
-        pool.shutdown(wait=True, cancel_futures=True)
+        for future in list(self.out):
+            future.cancel()   # (only a call no process took yet: one begun goes to its end)
+        settled = False
+        try:
+            settled = not kill or self._settled()
+        finally:
+            if not settled:   # (a call taken for hung, or this wait stopped from outside)
+                for p in list((getattr(pool, "_processes", None) or {}).values()):
+                    try:
+                        p.kill()
+                    except (OSError, ValueError, AttributeError):
+                        pass
+            pool.shutdown(wait=True, cancel_futures=True)
+
+    def _settled(self):
+        """(Kaeporalia, I-89) Whether every call asked has its answer, after up to WAIT for those not taken for hung (in
+        slices, as _answer waits)"""
+        left = WAIT
+        while left > 0:
+            busy = [f for f in list(self.out) if not f.done() and f not in self.hung]
+            if not busy:
+                break
+            if not concurrent.futures.wait(busy, timeout=min(left, SLICE), return_when=concurrent.futures.FIRST_COMPLETED)[0]:
+                left -= SLICE
+        return all(f.done() for f in list(self.out))
 
 
 class Emitted:
