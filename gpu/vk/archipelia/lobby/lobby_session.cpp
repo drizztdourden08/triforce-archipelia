@@ -152,39 +152,6 @@ Step OnBadFrame(const LobbyState& in, const std::string& field) {
     return s;
 }
 
-Step Detach(const LobbyState& in) {
-    Step s{ in, {} };
-    LobbyState& st = s.state;
-    st.phase = LobbyPhase::Idle;
-    st.active = false;
-    st.welcomed = false;
-    st.reconnecting = false;
-    st.current.reset();
-    st.queue.clear();
-    st.room.reset();
-    Order(s, Effect::Kind::Close);
-    return s;
-}
-
-Step Leave(const LobbyState& in) {
-    Step s{ in, {} };
-    LobbyState& st = s.state;
-    if (st.welcomed || !st.token.empty()) {
-        Emit(s, EncodeLeave());
-    }
-    st.token.clear();
-    st.forgetToken = true;
-    st.phase = LobbyPhase::Idle;
-    st.active = false;
-    st.welcomed = false;
-    st.reconnecting = false;
-    st.current.reset();
-    st.queue.clear();
-    st.room.reset();
-    Order(s, Effect::Kind::Close);
-    return s;
-}
-
 Step Reduce(const LobbyState& in, const ServerMessage& message) {
     Step s{ in, {} };
     if (!s.state.active || s.state.phase == LobbyPhase::Failed) {

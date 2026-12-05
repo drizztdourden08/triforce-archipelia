@@ -175,31 +175,6 @@ JoinTarget CurrentTarget() {
     return { S().last.address, S().last.lobby };
 }
 
-void Leave() {
-    ModeState& s = S();
-    if (s.started) {
-        ap::log("sending leave to the lobby: the player chose to leave");
-        s.client.Leave();
-    }
-    s.started = false;
-    s.error.clear();
-    s.notices.clear();
-    if (Seat::Forget()) { // leaving ends the membership, with or without a running session
-        ap::log("saved lobby seat cleared: the player chose to leave");
-    }
-}
-
-void Detach() {
-    ModeState& s = S();
-    if (s.started) {
-        ap::log("closing the lobby connection without leave: the saved seat stays");
-        s.client.Detach();
-    }
-    s.started = false;
-    s.error.clear();
-    s.notices.clear();
-}
-
 std::vector<std::string> TakeNotices() {
     std::vector<std::string> out;
     out.swap(S().notices);
