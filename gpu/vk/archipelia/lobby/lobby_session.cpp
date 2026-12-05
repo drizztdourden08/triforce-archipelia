@@ -107,6 +107,7 @@ void Settle(LobbyState& st) {
 
 void SendHello(Step& s) {
     LobbyState& st = s.state;
+    LogHello(*st.plan);
     Emit(s, EncodeHello(*st.plan, st.token, Seq(st)));
     st.phase = LobbyPhase::Hello;
 }
