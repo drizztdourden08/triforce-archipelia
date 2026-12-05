@@ -1,4 +1,11 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.5.2
+Date: 05. 12. 2026
+  Changes:
+    - Archipelia: Split session and mode end steps, doc and tests for leave (I-90).
+  Bugfixes:
+    - Archipelia: Send leave only on the player's own Leave, log every seat clear (I-90).
+---------------------------------------------------------------------------------------------------
 Version: 0.5.1
 Date: 05. 12. 2026
   Bugfixes:
