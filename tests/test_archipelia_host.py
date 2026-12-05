@@ -3,7 +3,7 @@ which need the host build).
 
 Compiled and run here: tests/archipelia/host_logic_test.c with the fake game (tests/archipelia/fake_gamedata.c): the seed
 state for Seed flag -1/0/1, locations on two reads, the goal, the Deliverer (ask, Got, pause, retry), DeathLink out and in,
-`N keep` order, the room file round trip, crash counting and the mod switch on a fake file system; tests/archipelia/chest_clear_test.c: the chest tool's bounded A presses on an event it did not start (I-81); tests/archipelia/chest_watch_test.c:
+`N keep` order, the room file round trip, crash counting and the mod switch on a fake file system; tests/archipelia/chest_clear_test.c: the chest tool's bounded A presses on an event it did not start, never on Open, and the chest that opened (I-81, I-84); tests/archipelia/chest_watch_test.c:
 a chest's check from the room's `L` line and the game's own flag hash, none for a chest the room does not list (I-80); tests/archipelia/bind_test.c: a save file's binding to a room;
 tests/archipelia/slot_test.c: each save's seed, and the saves a room may use (I-78); tests/archipelia/loadorder_test.c: which
 save each entry of the game's Load list shows, from its caption's time, and what it is to a run (I-78).
@@ -63,6 +63,7 @@ def main():
         clear = Path(tmp) / "chest_clear.exe"   # (the chest tool's bounded A presses on an event it did not start: I-81)
         run([a.cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-I" + str(ROOT / "host" / "archipelia"),
              str(ROOT / "tests" / "archipelia" / "chest_clear_test.c"), str(ROOT / "host" / "archipelia" / "ap_chest_clear.c"),
+             str(ROOT / "host" / "archipelia" / "ap_chest_flip.c"),
              "-o", str(clear)])
         run([str(clear)], says="chest clear ok", cwd=tmp)
         flag = Path(tmp) / "flag_parse.exe"   # (the flag tool's "!flag" arguments, the goal's name: ap_flag_parse.h, I-80)

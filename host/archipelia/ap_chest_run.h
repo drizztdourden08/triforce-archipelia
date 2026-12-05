@@ -47,3 +47,5 @@ const char *ap_chest_context(ApChestRun *r);
 void ap_chest_at_spot(ApChestRun *r, int64_t now);
 /* ap_chest_try.c: one frame of CHEST_HOLD, CHEST_PRESS, CHEST_WATCH or CHEST_CLOSE */
 void ap_chest_try_step(ApChestRun *r, Ctx *c, uint64_t actor, const ApChestSeen *s);
+/* ap_chest_giveup.c: the failed result once no stand point is left */
+void ap_chest_give_up(ApChestRun *r);
