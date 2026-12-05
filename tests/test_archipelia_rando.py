@@ -4,8 +4,8 @@ tests/archipelia/rando_test.cpp is compiled from the rando files (schema, menu, 
 use (ap_settings, ap_proc) and run on the fixture: parse, defaults, clean, dependency states, presets, adopt, the store round trip,
 the codec's pure parts. It never runs ootrr.exe.
 
-Needs one thing from the machine, and says in one line when it lacks it (exit 0):
-  NLOHMANN_INCLUDE_DIR      the folder that holds nlohmann/json.hpp
+Takes the nlohmann header from the repo unless told otherwise (it says in one line when it lacks it, exit 0):
+  NLOHMANN_INCLUDE_DIR      the folder that holds nlohmann/json.hpp (default: third_party/nlohmann/include)
 
     python -I -B tests/test_archipelia_rando.py [--cxx g++]
 """
@@ -44,9 +44,9 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--cxx", default="g++")
     args = parser.parse_args()
-    json_dir = os.environ.get("NLOHMANN_INCLUDE_DIR")
-    if not json_dir or not (Path(json_dir) / "nlohmann" / "json.hpp").is_file():
-        print("skipped: NLOHMANN_INCLUDE_DIR is not set to a folder holding nlohmann/json.hpp")
+    json_dir = os.environ.get("NLOHMANN_INCLUDE_DIR") or str(ROOT / "third_party" / "nlohmann" / "include")
+    if not (Path(json_dir) / "nlohmann" / "json.hpp").is_file():
+        print("skipped: no folder holding nlohmann/json.hpp (NLOHMANN_INCLUDE_DIR, or third_party/nlohmann/include)")
         return
     check(FIXTURE.is_file(), "missing fixture " + str(FIXTURE))
     missing = [s for s in SOURCES if not (ARCH / s).is_file()]
