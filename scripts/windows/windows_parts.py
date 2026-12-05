@@ -91,6 +91,9 @@ def cmd_get(part, key, dest):
 
 
 def cmd_put(folder):
+    if not os.path.isdir(folder):   # (every part came from windows-parts: the job built none, so no folder was uploaded)
+        print("no new parts to put")
+        return
     rel = release(True)
     have = {a["name"] for a in rel.get("assets", [])}
     upload = rel["upload_url"].split("{")[0]
