@@ -1,4 +1,12 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.6.0
+Date: 06. 12. 2026
+  Features:
+    - Archipelia: Fetch a release's signed world for local builds (I-91).
+  Bugfixes:
+    - Archipelia: A New Game after a foreign load is judged by itself, a standing plate tells a foreign save (I-94).
+    - Archipelia: Pair the Load list's places with saves when it has empty entries (I-93).
+---------------------------------------------------------------------------------------------------
 Version: 0.5.2
 Date: 05. 12. 2026
   Changes:
