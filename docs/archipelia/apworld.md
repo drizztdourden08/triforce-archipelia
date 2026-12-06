@@ -38,6 +38,10 @@ engine (0.6.9 sends the 0.6.8 build). Below the minimum the join fails naming it
 `third_party/archipelia-apworld/` is git-ignored. `nx2/build.py` copies the two files from it into `<out>/archipelia/` when
 they exist, the way it copies SDL3. The build never runs OOTRR.
 
+A local build stages whatever is in that folder. Run `py -3 -I tools/archipelia/fetch_release_world.py --tag v<ver>` first to
+get the signed world of a release tag (the assets listed below, checked against the manifest's size and sha256). A dev world
+from `build_apworld.py` stays unsigned (unlisted).
+
 ## Why it is unsigned
 
 A Sigstore bundle is the GitHub attestation of the file, made only by a release workflow. A local build has none, so the
