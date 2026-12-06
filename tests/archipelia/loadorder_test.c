@@ -55,6 +55,15 @@ static void order(void) {
     CHECK(ap_load_order(unknown, three, slot_of) == -1);
 }
 
+/* (Archipelia, I-93) the list pads with empty entries under the oldest save: 2 saves in 6 places (e2e25) */
+static void padded(void) {
+    const int slot_of[AP_SLOTS] = {1, 0};
+    for (int p = 0; p < 4; p++) CHECK(ap_place_slot(slot_of, 2, 6, p) == -1);
+    CHECK(ap_place_slot(slot_of, 2, 6, 4) == 1 && ap_place_slot(slot_of, 2, 6, 5) == 0);
+    CHECK(ap_place_slot(slot_of, 2, 2, 0) == 1);   /* (no padding: place p is rank p) */
+    CHECK(ap_place_slot(slot_of, -1, 6, 5) == -1 && ap_place_slot(slot_of, 2, 1, 0) == -1);
+}
+
 static void marks(void) {
     ApSlotSeeds seeds;
     memset(&seeds, 0, sizeof seeds);
@@ -70,6 +79,7 @@ static void marks(void) {
 int main(void) {
     caption_time();
     order();
+    padded();
     marks();
     if (failed) return 1;
     printf("loadorder ok\n");

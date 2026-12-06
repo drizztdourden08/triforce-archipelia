@@ -260,8 +260,10 @@ file used across seeds holds saves of earlier seeds. Each save (`save:/slot_00` 
     says the slot (load-trace-46, load-order-46). So when the list opens the host reads each `slot_NN/caption.sav`
     (`ap_osfs_slots_dir`), takes the save's time from it (`ap_caption.h`: six (key hash, value) pairs before the
     picture: year, month, day, hour, minute, second), sorts the saves oldest first (the same second: the lower slot is
-    the older) and place `p` is the `p`-th. If the count differs from the list's, or a time is missing, nothing is
-    marked or blocked and the log says so.
+    the older). The list pads itself with empty entries (6 places for 2, 4 or 6 saves, e2e25), drawn dark under the
+    oldest save, so the saves fill the places from the top and the bottom `places - saves` places are empty (never
+    marked; `ap_place_slot`, I-93). If there are more saves than places, or a time is missing, nothing is marked or
+    blocked and the log says so.
   - *What it is to the run* (`ap_place_mark`): `ap_slot_verdict` over the slots file (`ap_slotgate_seeds`) and the run's
     seed: this seed's is marked; another seed's, or one with no record, is refused (an unrecorded save of this seed
     cannot be told from the list; it stays refused there).

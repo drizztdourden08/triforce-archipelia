@@ -65,14 +65,17 @@ static void publish(const ApLoadScreen *ls, const int *mark) {
     rx_option_set(HOS_OPT_AP_LOAD_COUNT, ls->n);
 }
 
+/* the slot place p shows, -1 an empty entry or no known order (Archipelia, I-93) */
+static int place_slot(int places, int p) { return ap_place_slot(list.slot_of, list.saves, places, p); }
+
 /* once an opening, when every entry has its box: which save each shows, what it is to the run, where it is */
 static void log_list(const ApLoadScreen *ls, const int *mark, const char *seed) {
     static const char *const what[] = {"-", "this seed's", "refused"};
     if (list.logged) return;
-    if (list.saves != ls->n) {
+    if (list.saves < 0 || list.saves > ls->n) {   /* (Archipelia, I-93: fewer saves than entries is the empty entries) */
         list.logged = 1;
         hos_log("archipelia: the Load list has %d entries and the save folder %d saves with a known time (-1: a time not read, "
-                "or no folder): no entry is marked or refused (the host's slot gate still refuses another seed's save)", ls->n, list.saves);
+                "or no folder; more saves than entries): no entry is marked or refused (the host's slot gate still refuses another seed's save)", ls->n, list.saves);
         return;
     }
     for (int p = 0; p < ls->n; p++)
@@ -82,8 +85,11 @@ static void log_list(const ApLoadScreen *ls, const int *mark, const char *seed) 
     int at = snprintf(line, sizeof line, "archipelia: the Load list in the run of seed %s, top first:", seed);
     for (int p = ls->n - 1; p >= 0 && at < (int)sizeof line - 96; p--) {
         const ApLoadPlace *q = &ls->place[p];
-        at += snprintf(line + at, sizeof line - (size_t)at, " place %d slot_%02d %s (box x %.0f..%.0f y %.0f..%.0f);", p,
-                       list.slot_of[p], what[mark[p]], q->x0, q->x1, q->y0, q->y1);
+        const int slot = place_slot(ls->n, p);
+        char name[16] = "empty";
+        if (slot >= 0) snprintf(name, sizeof name, "slot_%02d", slot);
+        at += snprintf(line + at, sizeof line - (size_t)at, " place %d %s %s (box x %.0f..%.0f y %.0f..%.0f);", p,
+                       name, what[mark[p]], q->x0, q->x1, q->y0, q->y1);
     }
     hos_log("%s", line);
 }
@@ -102,12 +108,12 @@ void ap_loadlist_tick(uint64_t screen) {
     const char *seed = ap_link_run_seed();
     int mark[AP_LOAD_PLACES] = {0};
     if (seed[0]) {
-        for (int p = 0; list.saves == ls.n && p < ls.n; p++) mark[p] = ap_place_mark(&list.seeds, list.slot_of[p], seed);
+        for (int p = 0; p < ls.n; p++) mark[p] = ap_place_mark(&list.seeds, place_slot(ls.n, p), seed);
         publish(&ls, mark);
         log_list(&ls, mark, seed);
     }
     const int refused = ls.has_cursor && ls.focused >= 0 && mark[ls.focused] == AP_PLACE_REFUSED;
-    atomic_store(&refused_slot, refused ? list.slot_of[ls.focused] : -1);
+    atomic_store(&refused_slot, refused ? place_slot(ls.n, ls.focused) : -1);
     atomic_store(&refused_ns, now);
     atomic_flag_clear(&busy);
 }
