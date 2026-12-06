@@ -249,7 +249,8 @@ file used across seeds holds saves of earlier seeds. Each save (`save:/slot_00` 
   through the binding's own folder, so it is on for every file the list shows: no file is greyed for its binding alone (a
   new game in it works; the save loaded decides). The old file rule holds only where the slot gate is off (tests).
 - **Told in game** (I-79): when the host reports `H foreign`, the service shows a toast over the game ("This save is not
-  this room's: its checks are not sent", `ap_core_events.cpp`), once each time a refused save is loaded; the tab says to
+  this room's: its checks are not sent", `ap_core_events.cpp`), once each time a refused save is loaded, and a red plate (`ap_badge.cpp`, bottom left, as the title's room plate) stands for as long
+  as it is played, because the toast comes while the game is still loading and is gone before the play shows (I-94); the tab says to
   load a save made in this room or start a new game, and the `I` line names the save's seed.
 - **The game's Load list** (`ap_loadlist.c`, from `hos_archipelia_menu_tick` in `host/oot_menu.c`): in a run (a room
   joined, or a seed's mod on; `ap_link_run_seed`), every entry whose save was not written in the run's seed is drawn
@@ -267,6 +268,8 @@ file used across seeds holds saves of earlier seeds. Each save (`save:/slot_00` 
   - *What it is to the run* (`ap_place_mark`): `ap_slot_verdict` over the slots file (`ap_slotgate_seeds`) and the run's
     seed: this seed's is marked; another seed's, or one with no record, is refused (an unrecorded save of this seed
     cannot be told from the list; it stays refused there).
+  - *A New Game after a foreign load* (I-94): going back to the title forgets the slot in play and any slot the game read for
+    it (`ap_slotgate_play`), so a second read of the loaded save's file cannot make the next new game that save.
   - *Not loadable* (`ap_loadpad.c`, one line in `host/nn_hid.c` after `mods_input`): a press of A that starts while
     the game's cursor (its focus manager, as `oot_menu.c` reads it) is on a refused entry is taken out of the buttons
     until A is let go, the system menu's cancel sound plays and the log names the slot. The game never starts that load;
