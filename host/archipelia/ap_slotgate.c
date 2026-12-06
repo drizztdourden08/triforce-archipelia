@@ -47,7 +47,9 @@ void ap_slotgate_play(ApSlotGate *g, int save_loaded) {
     } else if (save_loaded && !g->in_play) {   /* (a play begun with no slot read: a new game) */
         g->play_slot = -1, g->judged = 0, g->pending = -1;
     } else if (!save_loaded && g->in_play) {   /* (back at the title: what is written now is no play's) */
-        g->judged = 0, g->pending = -1;
+        /* (Archipelia, I-94: and no slot is the one in play or read for it: a second read of the loaded save's file, after the
+           play took the first, would otherwise be taken for the next play's load and judge a new game as that save) */
+        g->judged = 0, g->pending = -1, g->play_slot = g->opened = -1;
     }
     g->in_play = save_loaded;
     unlock(g);

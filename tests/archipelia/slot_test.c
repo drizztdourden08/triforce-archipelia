@@ -107,6 +107,23 @@ static void new_game_in_another_seeds_file(void) {
     CHECK(!ap_bindgate_check(&alone, SEED, 0, &label) && alone.verdict == AP_BIND_OTHER && old.writes == 0);
 }
 
+/* I-94: the game read the loaded save's file again after the play took it; at the title that read must not judge the next new game */
+static void new_game_after_foreign_load(void) {
+    FakeFile slots = {"slot_01=ba9876543210 old room\n", 1, 0};
+    ApBindIo sio = {&slots, fake_read, fake_write};
+    ApSlotGate g;
+    char why[256];
+    ap_slotgate_init(&g, &sio);
+    ap_slotgate_opened(&g, 1), ap_slotgate_play(&g, 1);
+    CHECK(ap_slotgate_check(&g, SEED, 0, "room 4", why, sizeof why) == AP_BIND_OTHER && why[0]);
+    ap_slotgate_opened(&g, 1);                           /* (a second read, after the play took the first) */
+    ap_slotgate_play(&g, 0), ap_slotgate_play(&g, 1);   /* back to the title, then a new game */
+    CHECK(ap_slotgate_new_game(&g) && ap_slotgate_slot(&g) == -1);
+    ap_slotgate_wrote(&g, 2);
+    CHECK(ap_slotgate_check(&g, SEED, 0, "room 4", why, sizeof why) == AP_BIND_OURS && !why[0]);
+    CHECK(strstr(slots.text, "slot_02=0123456789ab room 4"));
+}
+
 /* I-79: the title's save list and the host's gate share one rule for a file's own verdict */
 static void picker_rule_matches_gate(void) {
     ApBinding other, none;
@@ -133,6 +150,7 @@ int main(void) {
     gate();
     file_gate_asks();
     new_game_in_another_seeds_file();
+    new_game_after_foreign_load();
     picker_rule_matches_gate();
     if (!failed) printf("slot ok\n");
     return failed != 0;
