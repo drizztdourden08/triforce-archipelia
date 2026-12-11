@@ -3117,6 +3117,8 @@ def main(a=None):
         # (copied only when it differs: a compiler still ending from a cancelled build keeps the profile mapped, WinError 1224)
         if os.path.exists(src) and not (os.path.exists(dst) and filecmp.cmp(src, dst, shallow=False)):
             copy_writable(src, dst)
+    import archipelia_icon   # ((Archipelia) the exe's icon from the crest when no hookshot.res came with the source)
+    archipelia_icon.write(work)
     os.makedirs(os.path.join(work, "image"), exist_ok=True)
     src = os.path.join(ROOT, "work", "image", "chunks.txt")   # (where the lifted code's files begin: addresses)
     chunks_copied = os.path.exists(src)   # ((Triforce) an input then; otherwise the lift writes it: key_after_lift)
