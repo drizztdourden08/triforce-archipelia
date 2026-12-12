@@ -2,6 +2,8 @@
 Version: Unreleased
   Features:
     - Archipelia: Detect GF Cow, DMC Deku Scrub and the Zora River frogs from our own flag table when the world gives none (I-99).
+  Bugfixes:
+    - Archipelia: A cow milked with no empty bottle (HF Cow Grotto, LLR Stables, DMT Cow Grotto, Kakariko) now sends its check; OOTRR sets its check flag only when the milk goes into a bottle (I-103).
 ---------------------------------------------------------------------------------------------------
 Version: 0.6.1
 Date: 11. 12. 2026
