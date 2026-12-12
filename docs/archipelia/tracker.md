@@ -133,6 +133,29 @@ plate; "-" when the item is not known), the guides band at the bottom (Y Filter,
 Input: L and R tabs, Y next filter, X next grouping, B back; Up and Down move the cursor, the right stick and the wheel
 scroll; the mouse points rows and filters and clicks them; keys as the menu binds the Switch's buttons.
 
+### Map view
+
+Group by Map (`trk_draw_map.cpp`): the pane splits as the Archipelia page's does, the game's world map at the left (60 %),
+the rows at the right, listed by region as Region lists them. Up and Down move through the rows as in the other views; the
+map follows the cursor: the label of the cursor's area is outlined in the cursor's gold, drawn on top.
+
+- **The map is the game's**: `MapTexWorldAll_00` of the layouts' archive (`UI/Layout2Archive/Common.*.bntx.zs`, ASTC 4x4,
+  4608 x 3360), read at run time from the owner's romfs by the icons' loader (`trk_icons.h layout_art`), halved to 2304 px,
+  in memory only. While it is read (or when the files have none) the place shows a plain box.
+- **The labels are the game's**: each area's place is its own world map label, `Pa_<Area>_00` in the layout PaMapWorld_00
+  (31 labels: 20 places, 10 dungeons and the Ice Cavern), read once from the owner's Common.blarc and kept as numbers in
+  `trk_map_pins.cpp` (as vk_game_tex.h keeps the layouts' colours; the layout is never read at run time). The picture fills
+  the layout's P_WorldMap_00 (7680 x 5600 units, the picture's shape at 0.6 texels a unit), so a label's place maps to
+  the drawn map directly. The plate is the game's location name plate (`MapLocationNameBgFill_00`, its outline
+  `MapLocationNameBgOutline_00`), tinted; a plain plate while they are read.
+- A label shows its area's name and its count under the filter ("4 available", or checked / total under All); areas with no
+  row under the filter have no label. Areas the game gives no label share the label of the place they are entered from:
+  the Temple of Time the Market's, Outside Ganon's Castle and Ganon's Castle Hyrule Castle's, the Gerudo Training Ground
+  the Fortress's. Link's Pocket and Other are listed only.
+- Not drawn: the world map's animated parts (its water, clouds; the layout's `MapTexWorldAnim_*` and `MapTexWorldCloud_*`),
+  the per-location pins (OOTRR's `data/pins` are its own pin sets, not places on this map), and the game's mirrored map
+  (`N_IsReverse_00`). No new art.
+
 ## Known limits of the first cut
 
 - The local seed's bundle is exported with the seed from `triforce_rando.json`, assumed to be the one it was generated with.
@@ -159,7 +182,9 @@ gpu/vk/archipelia/tracker/
   trk_panel.h / .cpp                    the game's pause panel page (HOS_OPT_AP_PANEL)
   trk_watch.h / .cpp                    the local watch, renderer half: detect list down, checked set up
   trk_icon_names.h / .cpp               an item or a location kind to the game's icon name
-  trk_icons.h / .cpp                    the game's icons read from the owner's romfs at run time
+  trk_icons.h / .cpp                    the game's icons and layout textures read from the owner's romfs at run time
+  trk_map_pins.h / .cpp                 the world map's labels: their places (the game's layout), the areas at each
+  trk_draw_map.cpp                      the Map view: the game's world map, its labels, the cursor's area
   trk_page.h, trk_page_state.h          the page's interface and its shared state
   trk_page.cpp                          its state and input
   trk_draw.cpp, trk_draw_tabs.cpp,      the page drawn with the game's UI pieces: live line, filter column, prompts;
@@ -180,11 +205,12 @@ host/archipelia/ap_watch.h / .c         ap_watch_location_now, the room watch's 
 
 First cut (this branch): the plan; the data model and live store; region and sphere grouping; the four filters; live
 refresh (the header's updated time, counts); the AP feed (patch, checked, received); the logic port and the sweep; the
-page drawn with the game's plates, tab plate, separators, cursor, fonts and guides; the panel hook. Group by Map is listed,
-dim ("soon"), and X cycles Region and Sphere only.
+page drawn with the game's plates, tab plate, separators, cursor, fonts and guides; the panel hook. Cut 2: local live
+checks, the game's icons on rows, the Map view (X cycles Region, Sphere and Map).
 
 Later:
-- **Map view**: the game's own Map page art with pins per area. OOTRR has location pins (`data/pins`); the map texture is
-  the game's (its Map page), so no art of ours, but placing pins on it needs the map's projection: cut 2.
+- **Map view, per location**: a pin per location on an area's own map (`UI/CustomTex/Map/Field/<Area>_<Child|Adult>_00`,
+  the game's area maps) needs each location's place in that map's frame, which nothing we have gives yet.
+- **A click on a map label** to move the cursor to its area's rows.
 - **Detail panel** (the sphere mockup's right panel: region, sphere, required items) once the rule's items are listed.
 - Hints marked on rows (`ApView::hints`).

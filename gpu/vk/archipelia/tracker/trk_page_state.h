@@ -37,9 +37,10 @@ void rebuild(PState& s);              // the sections and lines again (the snaps
 bool row_line(const PState& s, int i);
 inline bool inside(const ImVec4& r, float x, float y) { return r.z > r.x && x >= r.x && x < r.z && y >= r.y && y < r.w; }
 
-constexpr int kGroupsNow = 2;         // Region, Sphere; Map is listed, dim, until its view comes
+constexpr int kGroupsNow = 3;         // Region, Sphere, Map (the groups X cycles; one past here would be listed dim, "soon")
 constexpr int kGameTabs = 3;          // the panel's own pages before ours: Key Items, Threads of Time, Map
 constexpr const char* kTabNames[kGameTabs + 1] = {"Key Items", "Threads of Time", "Map", "Tracker"};
 void draw_tabs(ui::Ctx& c, PState& s);                                  // trk_draw_tabs.cpp
 void draw_rows(ui::Ctx& c, PState& s, float x0, float x1, float bar0, float bar1, float top, float bottom);   // trk_draw_rows.cpp
+void draw_map(ui::Ctx& c, PState& s, float x0, float x1, float top, float bottom);                            // trk_draw_map.cpp
 }
