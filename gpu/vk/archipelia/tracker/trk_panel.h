@@ -14,6 +14,13 @@ bool panel_opens(bool l, bool r);
 /// 0 to 1: how much of the game's panel header shows its page strip as the panel fades in (120 ms after its first frame, 180 ms
 /// long) and out (60 ms after its last, 150 ms long): as vk_menu.cpp draw_game_tab does for the options' header
 float panel_fade();
+/// HOS_OPT_AP_GOTO: the host's click on the Tracker's name asks the menu to open it from the page that runs (any thread), the menu
+/// takes it once, within a second of the ask. The Tracker left toward a game page (0 Key Items, 1 Threads, 2 Map) is told to the host,
+/// which takes it once within two seconds
+void panel_open_ask();
+bool panel_open_take();
+void panel_goto(int page);
+int panel_goto_take();                     // the page + 1 asked, else 0
 /// our header over the game's panel header while the Tracker is shut: the four names of kTabNames, the running page chosen, so the
 /// Tracker is seen as the page after the Map. In k's pixels, the game's grid (vk_menu.cpp draw_panel_header); trk_panel_draw.cpp
 void panel_header_draw(mkwvk::ui::Ctx& k);

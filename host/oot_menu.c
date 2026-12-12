@@ -762,6 +762,10 @@ static void mouse_tick_locked(Ctx *c, uint64_t screen) {
         static int64_t arrive_ns;
         const int cur = pause ? page_now : page;
         if (cur != last_cur) last_cur = cur, arrive_ns = now;
+        {   /* (Archipelia: the Tracker left toward a page, L or R or a click on one of the names: the renderer asks it, the panel steps there) */
+            const int ask = cur >= 0 && !pause ? rx_option(HOS_OPT_AP_GOTO, 0) : 0;
+            if (ask >= 1 && ask <= 3) tab_goal = ask - 1, tab_pages = 3, goal_ns = now, tab_from = -9;
+        }
         if (tab_goal >= 0 && (cur < 0 || now - goal_ns > 4000000000LL)) tab_goal = -1;
         if (tab_goal >= 0) {
             if (cur == tab_goal) tab_goal = -1;
@@ -877,11 +881,12 @@ static void mouse_tick_locked(Ctx *c, uint64_t screen) {
                     n += snprintf(tap + n, sizeof tap - (size_t)n, "%s%.2f:%s/60", n ? "," : "", i * 0.15, steps > 0 ? "UP" : "DOWN");
                 if (trace) hos_log("menu: map floors %d..%d, floor %d; row %d clicked: floor %d", bottom, top, cur, row, want);
             }
-        } else if (hit.y > 900 && hit.y < 1080) {   /* (the tabs: Key Items, Threads of Time, Map; L and R) */
-            if (hit.x >= -1100 && hit.x < -850) strcpy(tap, "0:L/75");
-            else if (hit.x >= 850 && hit.x < 1100) strcpy(tap, "0:R/75");
+        } else if (hit.y > 880 && hit.y < 1080) {   /* (the tabs: Archipelia: ours over the game's, four names 460 apart with the Tracker's after the Map: Key Items, Threads of Time, Map, Tracker; L and R) */
+            if (hit.x >= -1100 && hit.x < -920) strcpy(tap, "0:L/75");
+            else if (hit.x >= 920 && hit.x < 1100) strcpy(tap, "0:R/75");
+            else if (hit.x >= 460 && hit.x < 920) rx_option_set(HOS_OPT_AP_GOTO, 1);   /* (Archipelia: the renderer opens the Tracker from here) */
             else {   /* (L to the left, R to the right: stepped toward it, above) */
-                const int to = hit.x >= -850 && hit.x < -300 ? 0 : hit.x >= -300 && hit.x < 345 ? 1 : hit.x >= 345 && hit.x < 850 ? 2 : page;
+                const int to = hit.x >= -920 && hit.x < -460 ? 0 : hit.x >= -460 && hit.x < 0 ? 1 : hit.x >= 0 && hit.x < 460 ? 2 : page;
                 if (to != page) tab_goal = to, tab_pages = 3, goal_ns = now, tab_from = -9;
             }
         }

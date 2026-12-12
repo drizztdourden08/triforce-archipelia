@@ -11,6 +11,8 @@ namespace ap::trk {
 namespace {
 constexpr int64_t kFresh = 250;          // (ms: as the menu's game_options_shown)
 std::atomic<int> g_page{kPanelNone};
+std::atomic<int64_t> g_open_ask{0}, g_goto_at{0};   // (HOS_OPT_AP_GOTO: when the host asked the Tracker open; when it was left)
+std::atomic<int> g_goto{0};                          // (and the page + 1 it was left toward)
 std::atomic<int64_t> g_seen{0}, g_since{0};   // (the last frame the panel ran, and the first of this run of frames)
 }
 
@@ -31,6 +33,22 @@ float panel_fade() {
     if (!seen) return 0;
     const float in = std::clamp((float)(t - since - 120) / 180.0f, 0.0f, 1.0f), out = 1 - std::clamp((float)(t - seen - 60) / 150.0f, 0.0f, 1.0f);
     return in * out;
+}
+
+void panel_open_ask() { g_open_ask.store(now_ms(), std::memory_order_relaxed); }
+
+bool panel_open_take() {
+    const int64_t t = g_open_ask.exchange(0, std::memory_order_relaxed);
+    return t && now_ms() - t < 1000;
+}
+
+void panel_goto(int page) {
+    g_goto.store(page + 1, std::memory_order_relaxed), g_goto_at.store(now_ms(), std::memory_order_relaxed);
+}
+
+int panel_goto_take() {
+    const int v = g_goto.exchange(0, std::memory_order_relaxed);
+    return v && now_ms() - g_goto_at.load(std::memory_order_relaxed) < 2000 ? v : 0;
 }
 
 bool panel_opens(bool l, bool r) {

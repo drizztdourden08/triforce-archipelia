@@ -14,6 +14,7 @@ struct PageInput {
 void page_open();                         // the panel's Tracker chosen: the cursor at the top
 bool page_tick(const PageInput& in);      // true when something changed (redraw)
 bool page_back_taken();                    // the last tick's Back went to the "On screen" list, not out of the page
+int page_leave_to();                    // the game's page (0 Key Items, 1 Threads of Time, 2 Map) that click was on
 bool page_leave();                        // the last tick asked to go back to the game's panel (a click on one of its tabs)
 void header_draw(ui::Ctx& c);             // the header (the menu draws it on its header layer)
 void page_draw(ui::Ctx& c);               // the rest
