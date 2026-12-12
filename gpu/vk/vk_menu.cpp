@@ -63,6 +63,7 @@
 #include "archipelia/tracker/trk_feed.h"    // Archipelia: the Tracker's rows (its local seed as it opens)
 #include "archipelia/tracker/trk_page.h"    // Archipelia: the Tracker's page
 #include "archipelia/tracker/trk_panel.h"   // Archipelia: the game's pause panel, HOS_OPT_AP_PANEL
+#include "archipelia/tracker/trk_watch.h"   // Archipelia: the Tracker's local watch, HOS_OPT_AP_TRK_UP
 #include "archipelia/rando/rando_page.h"     // Archipelia: the Randomizer tab's page
 #include "vk_draw.h"   // (pipeline_cache_save: Restart now keeps what was built)
 #include "oot_cheat_items.h"
@@ -9147,6 +9148,7 @@ void menu_option_set(int id, int value) {
     }
     if (id >= HOS_OPT_AP_LOAD_X && id <= HOS_OPT_AP_LOAD_COUNT) return ap::load_marks_set(id - HOS_OPT_AP_LOAD_X, value);   // Archipelia: the Load list's marks
     if (id == HOS_OPT_AP_PANEL) return ap::trk::panel_set(value);   // Archipelia: the game's pause panel's page, for the Tracker
+    if (id == HOS_OPT_AP_TRK_UP) return ap::trk::watch_put_up(value);   // Archipelia: the Tracker's local watch, a byte up
     if (id == HOS_OPT_AP_UP) {   // Archipelia: a byte of a line from the host (gpu/vk/archipelia/ap_channel.h)
         ap::channel_put_up(value);
         return;

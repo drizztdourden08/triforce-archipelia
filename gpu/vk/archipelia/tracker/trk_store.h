@@ -16,7 +16,8 @@ public:
     void end();                                                  // the session ended: nothing listed
     void set_checked_ids(const std::set<int64_t>& ids);         // Archipelago: the server's whole checked set
     void add_checked_ids(const std::vector<int64_t>& ids);      // Archipelago: newly checked
-    void add_checked_names(const std::vector<std::string>& names);   // local: newly checked, by location name
+    /// local: the whole checked set, by location name (the save in play: trk_watch.h); dropped when `gen` is not the seed's
+    void set_checked_names(uint64_t gen, const std::set<std::string>& names);
     void set_held(const std::map<std::string, int>& held);       // the items held now, by the logic's item name
     /// by index, as Work::locs; dropped when `gen` is not the seed's any more (begin or end came meanwhile)
     void set_access(uint64_t gen, const std::vector<Access>& access, const std::vector<int>& spheres);

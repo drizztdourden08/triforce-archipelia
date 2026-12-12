@@ -62,12 +62,25 @@ Map page (wrapping to Key Items) or the L from Key Items. If it does, that press
 | Location list, regions, logic | OOTRR's own world bundle: `ootrr ap-export --settings <s> --out <file> --seed <seed>` (the pinned exe, cached under `<archipelia>/tracker/`) | the same |
 | Item at each location, for whom | patch `placements` (own items) and `foreign` (`item`, `player`, `progression`) | `spoiler.txt`, its `Placement of N locations` lines |
 | AP location ids | patch `location_ids` (name to id) | none needed |
-| Checked | the server's checked set at slot connect plus `on_checked` (the bridge's A lines) | the game's flags: the bundle's `free[].flags/keys` given to the host watch (cut 2) |
+| Checked | the server's checked set at slot connect plus `on_checked` (the bridge's A lines) | the game's flags: the bundle's `free[].flags/keys` read in the save in play by the local watch (below) |
 | Items held | received items (`on_items`, names from the data package) | start items plus the items of the checked locations |
 
 The bundle (`format: ootrr-ap-bundle`) is the one OOTRR's apworld itself carries per preset: `world` (items, regions,
 exits, locations, compiled rules, goal, start, root), `free` (the shuffled locations, with their detect flags), `fixed`.
 It is made by the pinned exe from the settings string, so the tracker uses exactly the logic the seed was generated with.
+
+### Local live checks: the local watch
+
+A local seed has no room, so the save in play says what is checked, read the way the room's watch reads it. Once the
+seed's world is exported, `trk_watch.cpp` turns the bundle's `free[]` detect flags and keys into the room's own detect list
+(`parse_slot_data` with our row indexes for ids, so the same drop rules, then `add_extra_detect`) and sends it down a
+channel of its own (`HOS_OPT_AP_TRK_DOWN/UP/ACTIVE`, 609 to 611; the room's channel belongs to the service session). The
+host half (`host/archipelia/ap_trkwatch.c`, pumped by `ap_trklink.c` from the tick) reads each location twice a second
+with the room watch's own read (`ap_watch_location_now`: a flag set, a counter above zero, or an object key collected) and
+sends up `C` (set) and `U` (clear again, another save loaded) once a change reads the same twice; nothing of a room session
+(binding, delivery, room file) runs for it. The store gets the whole checked set by name (`set_checked_names`), and the
+sweep recomputes. A local seed writes no seed marker into the save, so the watch reads whatever save is in play: a save of
+another seed shows that save's flags.
 
 ## Availability
 
@@ -99,7 +112,7 @@ scroll; the mouse points rows and filters and clicks them; keys as the menu bind
 
 - Archipelago start inventory may be counted twice (the bundle's `start` and the precollected items the server sends).
 - The local seed's bundle is exported with the seed from `triforce_rando.json`, assumed to be the one it was generated with.
-- Local checks are not live yet (cut 2): a local seed lists every location, all unchecked.
+- Local checks read the save in play, whichever seed it was made with (a local seed has no seed marker to bind to).
 
 ## Files
 
@@ -120,6 +133,7 @@ gpu/vk/archipelia/tracker/
   trk_refresh.h / .cpp                  the worker: exports, recomputes access when held items or checks change
   trk_feed.h / .cpp                     what feeds the store (the service's events, the local seed)
   trk_panel.h / .cpp                    the game's pause panel page (HOS_OPT_AP_PANEL)
+  trk_watch.h / .cpp                    the local watch, renderer half: detect list down, checked set up
   trk_page.h, trk_page_state.h          the page's interface and its shared state
   trk_page.cpp                          its state and input
   trk_draw.cpp, trk_draw_tabs.cpp,      the page drawn with the game's UI pieces: live line, filter column, prompts;
@@ -130,7 +144,10 @@ gpu/vk/vk_ui.h                          kFaceX, kFaceY prompts (the game's X and
 gpu/vk/vk_api.h, host/oot_menu.c        HOS_OPT_AP_PANEL; hos_oot_panel_front
 host/nn_hid.c                           the Tracker's Back is the game's Back too
 gpu/vk/vk_menu.cpp, vk_menu.h,          kTrackerPage: opened from the panel, drawn, its input; menu_tracker_open
-gpu/vk/vk_replay.cpp                    HOS_OPT_AP_PANEL read
+gpu/vk/vk_replay.cpp                    HOS_OPT_AP_PANEL read; HOS_OPT_AP_TRK_* (with vk_api.h)
+host/archipelia/ap_trkwatch.h / .c      the local watch, host half (pure: no game, no OS)
+host/archipelia/ap_trklink.h / .c       its channel and reads on the game thread (ap_link.c's tick calls it)
+host/archipelia/ap_watch.h / .c         ap_watch_location_now, the room watch's read, shared
 ```
 
 ## First cut and later
@@ -145,6 +162,5 @@ Later:
   the game's (its Map page), so no art of ours, but placing pins on it needs the map's projection: cut 2.
 - **Item and location icons**: the game's `UI/Tex/Icon/*.bntx.zs` (ASTC) read at run time by a loader beside
   `vk_game_tex.h`; until then rows show names only.
-- **Local live checks**: the bundle's detect flags handed to the host watch without a room.
 - **Detail panel** (the sphere mockup's right panel: region, sphere, required items) once the rule's items are listed.
 - Hints marked on rows (`ApView::hints`).

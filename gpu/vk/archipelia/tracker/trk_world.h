@@ -35,6 +35,8 @@ struct Bundle {
     World world;
     std::vector<int> free;                   // the shuffled locations (the tracker's rows)
     std::map<int, int> fixed;                // location to the item it always holds
+    nlohmann::json detect;                   // the shuffled locations' game flags and keys, as OOTRR's slot_data has
+                                             // them: {name: [flags, keys]} (the local watch reads them: trk_watch.h)
     std::string settings, seed;
 };
 

@@ -6,6 +6,7 @@
 #include "trk_export.h"
 #include "trk_store.h"
 #include "trk_sweep.h"
+#include "trk_watch.h"
 
 namespace ap::trk {
 namespace {
@@ -29,6 +30,7 @@ void export_done(Seed& s) {
     const World& w = s.exp.bundle().world;
     for (int l : s.exp.bundle().free) shuffled.insert(w.loc_name[l]);
     store().keep_only(s.gen, shuffled);
+    watch_open(s.gen, s.exp.bundle());   // (the save in play says what is checked: trk_watch.h)
 }
 
 void recompute(Seed& s) {

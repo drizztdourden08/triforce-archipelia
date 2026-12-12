@@ -63,9 +63,14 @@ bool parse_bundle(const nlohmann::json& raw, Bundle& out, std::string& error) {
         out = Bundle{};
         parse_world(raw.at("world"), out.world);
         const int nl = (int)out.world.loc_name.size(), ni = (int)out.world.items.size();
+        out.detect = nlohmann::json::object();
         for (const auto& r : raw.at("free")) {
             const int l = r.at("loc").get<int>();
-            if (l >= 0 && l < nl) out.free.push_back(l);
+            if (l < 0 || l >= nl) continue;
+            out.free.push_back(l);
+            const auto f = r.find("flags"), k = r.find("keys");   // (archipelago/ootrr/__init__.py reads the same two)
+            out.detect[out.world.loc_name[l]] = {f != r.end() ? *f : nlohmann::json::array(),
+                                                 k != r.end() ? *k : nlohmann::json::array()};
         }
         for (const auto& f : raw.at("fixed")) {
             const int l = f.at(0).get<int>(), i = f.at(1).get<int>();

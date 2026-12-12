@@ -36,3 +36,5 @@ void ap_watch_forget(ApWatch *w);                             /* not linked: one
 void ap_watch_goal_acked(ApWatch *w, ApShared *sh);           /* `A 0`: the goal is no longer due */
 void ap_watch_resend(ApWatch *w, ApShared *sh, int64_t now);  /* `R`: every unsent `C`, `W` if the goal is due */
 void ap_watch_tick(ApWatch *w, ApShared *sh, const ApGameData *gd, int64_t now);
+/* 1 when one of the location's flags or keys reads set now (the Tracker's local watch reads the same way: ap_trkwatch.c) */
+int ap_watch_location_now(const ApWatchLoc *l, const ApGameData *gd);
