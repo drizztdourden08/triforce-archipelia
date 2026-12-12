@@ -160,7 +160,10 @@ void ap_session_line(ApSession *s, const ApGameData *gd, char *line, int64_t now
     case 'D': ap_deliver_add(&s->deliver, &s->sh, a, w.n > 1 && w.field[1][0] == '1'); break;
     case 'A': acknowledge(s, a); break;
     case 'R': send_state(s, linked_state(s, gd)); ap_watch_resend(&s->watch, &s->sh, now); break;
-    case 'K': ap_deathlink_kill(&s->dl, now); break;
+    case 'K':
+        ap_out_info(&s->sh.out, "DeathLink: %s died: Link dies when he is free", a[0] ? a : "another player");
+        ap_deathlink_kill(&s->dl, now);
+        break;
     case 'P': ap_deliver_pause(&s->deliver, &s->sh, a[0] == '1'); break;
     case 'Z': case 'G': ap_deliver_skip(&s->deliver, &s->sh, a, w.kind == 'Z'); break;
     case 'N': link_save(s, gd, a); break;

@@ -36,6 +36,9 @@ void ap_deathlink_tick(ApDeathlink *dl, ApShared *sh, const ApGameData *gd, int6
     if (dl->pending) apply_kill(dl, sh, gd, life, now);
     if (life == INT64_MIN) return;
     if (dl->suppress && (life == 0 || now > dl->suppress_until)) dl->suppress = 0;
-    else if (!dl->suppress && life == 0 && dl->life_prev > 0) ap_out_line(&sh->out, 'Y', 0, NULL);
+    else if (!dl->suppress && life == 0 && dl->life_prev > 0) {
+        ap_out_info(&sh->out, "DeathLink: Link's life fell from %lld to 0: his death goes out", (long long)dl->life_prev);
+        ap_out_line(&sh->out, 'Y', 0, NULL);
+    }
     dl->life_prev = life;
 }
