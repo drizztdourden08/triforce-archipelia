@@ -59,6 +59,9 @@ static void test_parse(void) {
     CHECK(!strcmp(v, "startwith"));
     CHECK(ap_seedopts_parse("{\"shuffle_smallkeys\":\"remove\"}", "shuffle_mapcompass", v, sizeof v) == 0);   /* the default */
     CHECK(ap_seedopts_parse("{\"shuffle_mapcompass\": 3}", "shuffle_mapcompass", v, sizeof v) == 0);
+    CHECK(ap_seedopts_parse_on("{\"list\":[\"faster_blocks\"],\"faster_blocks\": true}", "faster_blocks") == 1);
+    CHECK(ap_seedopts_parse_on("{\"faster_blocks\": false}", "faster_blocks") == 0);
+    CHECK(ap_seedopts_parse_on("{\"faster_chests\": true}", "faster_blocks") == 0);   /* the default */
 }
 
 static void test_value(void) {

@@ -17,5 +17,5 @@ int ap_osfs_slots_io(ApBindIo *io);
 int ap_osfs_had_save(void);   /* 1 when that folder held a save at the start */
 /* the folder of that save file's slots, "<its folder>/save/<uid>" (slot_00 to slot_11 in it), and its separator: 1 found */
 int ap_osfs_slots_dir(char *out, size_t cap, char *sep);
-/* <game>/archipelia/maps/<name> (folders made): the patched map files of ap_lizalfos_map.h: 1 found */
+/* <game>/archipelia/maps/<name> (folders made): the changed copies of game files of ap_filecopy.h: 1 found */
 int ap_osfs_maps_path(const char *name, char *out, size_t cap);

@@ -688,8 +688,8 @@ HLE(_ZN2nn2fs8OpenFileEPNS0_10FileHandleEPKci) {
     if (open_keep_core) away = hos_vcore_away();   /* ((Triforce, 11-21, IO-24) otherwise given up already, above) */
     { int hos_stand_in_damaged(const char *guest, char *path, size_t cap);   /* (oot_damaged_files.c: an incomplete dump) */
       if (!want_write) hos_stand_in_damaged(g, path, sizeof path); }
-    { int hos_archipelia_map_redirect(const char *guest, char *path, size_t cap);   /* (Archipelia: ap_lizalfos_map.c) */
-      if (!want_write) hos_archipelia_map_redirect(g, path, sizeof path); }
+    { int hos_archipelia_file_redirect(const char *guest, char *path, size_t cap);   /* (Archipelia: ap_filecopy.c) */
+      if (!want_write) hos_archipelia_file_redirect(g, path, sizeof path); }
     HANDLE h = CreateFileA(path, GENERIC_READ | (want_write ? GENERIC_WRITE : 0), FILE_SHARE_READ | FILE_SHARE_WRITE,
                            NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
     const DWORD open_err = h == INVALID_HANDLE_VALUE ? GetLastError() : 0;   /* (before the core is taken back) */

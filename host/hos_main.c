@@ -3127,7 +3127,7 @@ static int game_main(int argc, char **argv) {
     hos_archipelia_start(image);   /* Archipelia: host/archipelia/ap_link.c, the mod switch before the mods are indexed */
     void hos_mods_init(const char *image_path);
     hos_mods_init(image);   /* mods.c: <exe folder>\mods (RomFS files) */
-    { void hos_archipelia_maps(void); hos_archipelia_maps(); }   /* Archipelia: ap_link.c, the Lizalfos rooms' map file once the mods are indexed */
+    { void hos_archipelia_maps(void); hos_archipelia_maps(); }   /* Archipelia: ap_link.c, the game files we change, once the mods are indexed */
 
     Ctx *c = hos_boot_main_thread(hos_main_stack_size);
     uint64_t sp = c->x[31];

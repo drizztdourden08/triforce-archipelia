@@ -52,24 +52,27 @@ static uint8_t *unzstd(const uint8_t *src, size_t n, const ZSTD_DDict *ddict, si
     return out;
 }
 
-/* the map files' dictionary, made once and kept (the game's thread only) */
-static ZSTD_DDict *dictionary(void) {
-    static ZSTD_DDict *ddict;
-    static int tried;
-    if (tried || !hos_romfs_dir) return ddict;
-    tried = 1;
+/* the dictionary of the map files, or of the packs when rel is one: made once and kept (the game's thread only) */
+static ZSTD_DDict *dictionary(const char *rel) {
+    static const char *const names[2] = {"bcett.byml.zsdic", "pack.zsdic"};
+    static ZSTD_DDict *ddict[2];
+    static int tried[2];
+    const size_t len = strlen(rel);
+    const int k = len > 8 && !strcmp(rel + len - 8, ".pack.zs");
+    if (tried[k] || !hos_romfs_dir) return ddict[k];
+    tried[k] = 1;
     size_t n = 0, pack_n = 0, s = 0, e = 0;
     int from_mod;
     uint8_t *file = read_rom("Pack/ZsDic.pack.zs", &from_mod, &n), *pack = file ? unzstd(file, n, NULL, &pack_n) : NULL;
     free(file);
-    if (pack && heart_sarc_find(pack, pack_n, "bcett.byml.zsdic", &s, &e)) ddict = ZSTD_createDDict(pack + s, e - s);
+    if (pack && heart_sarc_find(pack, pack_n, names[k], &s, &e)) ddict[k] = ZSTD_createDDict(pack + s, e - s);
     free(pack);
-    return ddict;
+    return ddict[k];
 }
 
 int ap_chest_romfs_place(const char *folder, const char *map, uint64_t hash, ApChestPlace *out) {
     static const char *const kinds[2] = {"Dynamic", "Static"};
-    const ZSTD_DDict *ddict = dictionary();
+    const ZSTD_DDict *ddict = dictionary(".bcett.byml.zs");
     if (!ddict) return -1;
     memset(out, 0, sizeof *out);
     uint8_t *bytes[2] = {NULL, NULL};
@@ -98,14 +101,14 @@ int ap_chest_romfs_place(const char *folder, const char *map, uint64_t hash, ApC
     return found ? 1 : read ? 0 : -1;
 }
 
-uint8_t *ap_chest_romfs_unpack(const uint8_t *frame, size_t n, size_t *out_n) {
-    const ZSTD_DDict *ddict = dictionary();
+uint8_t *ap_chest_romfs_unpack(const char *rel, const uint8_t *frame, size_t n, size_t *out_n) {
+    const ZSTD_DDict *ddict = dictionary(rel);
     return ddict ? unzstd(frame, n, ddict, out_n) : NULL;
 }
 
 uint8_t *ap_chest_romfs_map(const char *rel, int *from_mod, size_t *n) {
     size_t packed_n = 0;
-    uint8_t *packed = read_rom(rel, from_mod, &packed_n), *bytes = packed ? ap_chest_romfs_unpack(packed, packed_n, n) : NULL;
+    uint8_t *packed = read_rom(rel, from_mod, &packed_n), *bytes = packed ? ap_chest_romfs_unpack(rel, packed, packed_n, n) : NULL;
     free(packed);
     return bytes;
 }

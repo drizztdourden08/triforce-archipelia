@@ -98,6 +98,10 @@ def main():
             + [str(ROOT / "host" / "archipelia" / n) for n in ("ap_zstd_raw.c", "ap_byml_refs.c", "ap_chest_byml.c", "ap_lizalfos_patch.c", "ap_lizalfos_flags.c")]
             + ["-o", str(lizalfos), "-lm"])
         run([str(lizalfos)], says="lizalfos ok", cwd=tmp)
+        push = Path(tmp) / "push_curve.exe"   # (a pushed statue's step in half the time: ap_push_curve.h)
+        run([a.cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-I" + str(ROOT / "host" / "archipelia"),
+             str(ROOT / "tests" / "archipelia" / "push_curve_test.c"), str(ROOT / "host" / "archipelia" / "ap_push_curve.c"), "-o", str(push)])
+        run([str(push)], says="push curve ok", cwd=tmp)
         order = Path(tmp) / "loadorder.exe"   # (the Load list's entries: ap_caption.h, ap_loadorder.h, header only)
         run([a.cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-I" + str(ROOT / "host" / "archipelia"),
              str(ROOT / "tests" / "archipelia" / "loadorder_test.c"), "-o", str(order)])

@@ -8,6 +8,7 @@
 #include "ap_gamedata.h"
 #include "ap_lizalfos_flags.h"
 #include "ap_lizalfos_map.h"
+#include "ap_statues.h"
 #include "ap_mapcompass.h"
 #include "ap_names.h"
 #include "ap_osfs.h"
@@ -172,7 +173,8 @@ void hos_archipelia_start(const char *image_path) {
     if (ap_modswitch_active(&fs, mods, mod_seed)) hos_log("archipelia: the seed %s's mod is on", mod_seed);
 }
 
-/* hos_main.c, once the mods are indexed: the Lizalfos rooms' map file (ap_lizalfos_map.h), with a seed's mod on */
+/* hos_main.c, once the mods are indexed, with a seed's mod on: the Lizalfos rooms' map file (ap_lizalfos_map.h) and the
+   statues' push speed (ap_statues.h) */
 void hos_archipelia_maps(void) {
-    if (mod_seed[0]) ap_lizalfos_map_start(mod_seed);
+    if (mod_seed[0]) ap_lizalfos_map_start(mod_seed), ap_statues_start(mod_seed);
 }

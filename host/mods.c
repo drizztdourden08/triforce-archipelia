@@ -374,7 +374,7 @@ uint64_t hos_mods_table_size(uint64_t size, uint64_t path) {
     size_t i = 0;
     for (; i + 4 < sizeof rel && p[i]; i++) rel[i] = p[i];
     rel[i] = 0;
-    { uint64_t hos_archipelia_map_size(uint64_t size, const char *rel); size = hos_archipelia_map_size(size, rel); }   /* (Archipelia: the Lizalfos rooms' map copy) */
+    { uint64_t hos_archipelia_file_size(uint64_t size, const char *rel); size = hos_archipelia_file_size(size, rel); }   /* (Archipelia: ap_filecopy.c) */
     snprintf(key, sizeof key, "%s.zs", rel);   /* (the table names the unpacked file; the RomFS has it packed) */
     lower_slash(key);
     Entry *e = find(key);

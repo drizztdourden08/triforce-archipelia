@@ -24,8 +24,8 @@ Credit: the idea and the four placement ids are from Kaepora (`Kaepora-HQ/kaepor
    shared with an actor that is not one of the four (`ap_byml_refs.c` counts the references). The result is packed as a zstd
    frame of raw blocks (`ap_zstd_raw.c`: no encoder, no dictionary id), read back with the host's own decoder and compared, and
    kept in `<game>/archipelia/maps/DodongoCavern_Static.<seed>.bcett.byml.zs`. Nothing is written into a seed's mod folder or
-   the RomFS, so a seed stays as built. The game's open of that one file is pointed at the copy (`hos_archipelia_map_redirect`,
-   one call in `nn_fs.c`), and the memory figure for it is raised to hold the copy (`mods.c`, one call).
+   the RomFS, so a seed stays as built. The game's open of that one file is pointed at the copy (`ap_filecopy.c`,
+   `hos_archipelia_file_redirect`, one call in `nn_fs.c`), and the memory figure for it is raised to hold the copy (`mods.c`, one call).
 2. **The saved values** (`ap_lizalfos_flags.c`, called from `ap_link.c`). With a seed on, part 1 done and a save in play, each
    of the two values that is false is set. Without part 1 they are left alone. A cleared room removes its pair by itself.
    Nothing happens in a game without a seed.
