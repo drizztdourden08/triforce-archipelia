@@ -23,7 +23,7 @@ FIXTURE = ROOT / "tests" / "archipelia" / "fixtures" / "settings-dump.json"
 
 SOURCES = [
     "rando/rando_schema.cpp", "rando/rando_menu.cpp", "rando/rando_values.cpp", "rando/rando_store.cpp", "rando/rando_codec.cpp",
-    "ap_settings.cpp", "ap_proc.cpp",
+    "ap_settings.cpp", "ap_proc.cpp", "ap_run.cpp",
 ]
 
 

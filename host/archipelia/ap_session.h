@@ -27,6 +27,7 @@ typedef struct ApSession {
     ApBindGate *bind;       /* this run's save file (ap_bindgate.h); NULL: no gate */
     ApBinding label;        /* the room as S names it: slot, game, room (kept with the binding) */
     int auto_tried;         /* a new game was linked as fresh in this play (linked_state), not tried again until the state moves on */
+    int fresh;              /* this save was linked as fresh in this play and its start-given checks (`F`) are not taken yet */
     int64_t next_state_ns;
 } ApSession;
 

@@ -2104,6 +2104,8 @@ static void oot_update_player_cheats(Ctx *c, uint64_t actor, uint64_t components
     oot_inventory_refresh(c, now);
     oot_link_tick(c, actor, now);   /* ((Triforce) the Game flags and Cutscenes pages) */
     oot_achievements_tick(c, now);   /* ((Triforce) host/achievements.c) */
+    void ap_link_note(uint64_t actor, int64_t now_ns);   /* Archipelia: host/archipelia/ap_link_life.c */
+    ap_link_note(actor, now);
     void hos_archipelia_tick(Ctx *c, int64_t now_ns);   /* Archipelia */
     hos_archipelia_tick(c, now);   /* Archipelia: host/archipelia/ap_link.c */
     void hos_archipelia_chest_tick(Ctx *c, uint64_t actor, int64_t now_ns);   /* Archipelia: host/archipelia/ap_chest_tool.c */

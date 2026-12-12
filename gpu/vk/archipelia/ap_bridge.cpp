@@ -67,6 +67,10 @@ void Bridge::send_watch() {
         if (checked_.count(d.id)) continue;
         send('L', {std::to_string(d.id), csv(d.flags), csv(d.keys)});
     }
+    std::string given;   // the checks the game gives at a New Game: only our client can tell the room (the host sends them once, for a fresh save)
+    for (int64_t id : sd_.start_checks)
+        if (!checked_.count(id)) given += (given.empty() ? "" : ",") + std::to_string(id);
+    if (!given.empty()) send('F', {given});
     send('E', {});
     active_ = true;
     send_new_records();
@@ -103,7 +107,10 @@ void Bridge::on_reconnect(const std::set<int64_t>& checked) {
     if (active_) { send_ids(checked_); send('R', {}); }
 }
 
-void Bridge::on_deathlink(const std::string& source) { if (active_) send('K', {source}); }
+void Bridge::on_deathlink(const std::string& source) {
+    if (active_) send('K', {source});
+    else sink_.console("DeathLink: " + source + " died, but no linked save plays: Link was not killed.");
+}
 void Bridge::link(bool keep) { send('N', {keep ? "keep" : "fresh"}); }
 void Bridge::pause(bool on) { send('P', {on ? "1" : "0"}); }
 void Bridge::skip(const std::string& key, bool on) { send(on ? 'Z' : 'G', {key}); }

@@ -119,6 +119,27 @@ static void test_locations(void) {
     ap_session_free(&ses);
 }
 
+/* I-98: a shop's purchase count is an Int flag (get_bool has none): bought once or more is a check */
+static void test_int_flag_location(void) {
+    begin(1);
+    char line[64];
+    snprintf(line, sizeof line, "S\t%s\t1", KEY);
+    send(line);
+    fake_int(&game, "Shop_SoldNum.Test", 0);
+    send("L\t200\tShop_SoldNum.Test\t");
+    send("E");
+    drain();
+    tick(500);
+    drain();
+    CHECK(!has("C\t"));
+    fake_int(&game, "Shop_SoldNum.Test", 1);
+    tick(500);
+    tick(500);
+    drain();
+    CHECK(has("C\t200"));
+    ap_session_free(&ses);
+}
+
 static void test_goal(void) {
     begin(1);
     char line[64];
@@ -258,6 +279,7 @@ static void test_deathlink(void) {
     tick(100);
     drain();
     CHECK(count("Y\n") == 1);
+    CHECK(has("his death goes out"));   /* (said in the log too) */
     tick(100);
     drain();
     CHECK(count("Y\n") == 0);   /* once per death */
@@ -271,7 +293,7 @@ static void test_deathlink(void) {
     game.event_playing = 0;
     tick(100);
     drain();
-    CHECK(game.life == 0 && has("k\t1"));
+    CHECK(game.life == 0 && game.kills == 1 && has("k\t1") && has("Link dies when he is free"));   /* through Link's live life, not only the Int */
     tick(100);
     drain();
     CHECK(!has("Y\n"));   /* the death a K made is not sent back */
@@ -434,16 +456,26 @@ static void test_new_game_auto_link(void) {
     drain();
     CHECK(fake_named_value(&game, "OOTRR.Seed.", KEY) == 1 && ses.state == 1);
     CHECK(!has("unlinked"));
+    send("F\t309,310");   /* I-97: the checks the game gave at this New Game go to the room, once */
+    drain();
+    CHECK(has("C\t309") && has("C\t310"));
+    send("F\t311");
+    drain();
+    CHECK(!has("C\t311"));
     ap_session_free(&ses);
     play_with_gate(1);    /* slot_01 read: a loaded save, recorded for this seed, not linked */
     drain();
     CHECK(fake_named_value(&game, "OOTRR.Seed.", KEY) == 0 && ses.state == 0);
+    send("F\t309");   /* a loaded save is not a New Game: nothing is given */
+    drain();
+    CHECK(!has("C\t309"));
     ap_session_free(&ses);
 }
 
 int main(void) {
     test_state();
     test_locations();
+    test_int_flag_location();
     test_goal();
     test_deliver();
     test_deliver_retry_and_aside();

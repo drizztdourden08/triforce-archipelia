@@ -28,6 +28,8 @@ void ap_watch_free(ApWatch *w);
 void ap_watch_begin(ApWatch *w, const char *seed_key);   /* a session: empty list, the goal flag's hash */
 /* an `L`: flags are names (or 0x<hash>), keys decimal u64, both comma lists; 1 added */
 int ap_watch_add(ApWatch *w, const ApShared *sh, int64_t id, const char *flags, const char *keys);
+/* an `F`: the checks the game gave at a New Game (csv of ids); each is kept as unsent and sent as a `C`, whatever the flags say */
+void ap_watch_give(ApWatch *w, ApShared *sh, const char *ids);
 void ap_watch_start(ApWatch *w, ApShared *sh, int64_t now);   /* `E`: watching starts; what is unsent goes up */
 void ap_watch_ack(ApWatch *w, int64_t id);                    /* the server has it: no more reads */
 void ap_watch_forget(ApWatch *w);                             /* not linked: one read is not enough again */

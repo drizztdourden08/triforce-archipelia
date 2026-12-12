@@ -70,6 +70,10 @@ void Core::tick() {
     if (client_) client_->poll();
     pump_lobby();
     pump_build();
+    std::string said;   // (every 20 ticks while idle: a seed mod without its settings file, ap_seed_settings.h)
+    if (!building_ && (seed_settings_.running() || ticks_ % 20 == 0) &&
+        seed_settings_.pump(paths_.ootrr_exe.string(), paths_.patches.string(), mods_, seed_key_.empty() ? active_seed_ : seed_key_, said))
+        console(said);
     if (closing_ > 0 && --closing_ == 0) { channel_set_active(false); channel_reset(); }
     if (ticks_ % 100 == 0 && !in_room_) refresh_lists();
     update_counts();
@@ -95,6 +99,7 @@ void Core::pump_build() {
     v_.build_log = build_.log().size() > 30000 ? build_.log().substr(build_.log().size() - 30000) : build_.log();
     building_ = false;
     if (!build_.ok()) { fail(build_.error()); return; }
+    seed_settings_.forget();   // (the build replaced the mod folder: its settings file is written again)
     write_text_atomic(paths_.resume, "1\n");
     set_stage(Stage::Restart, "The seed is built. Restart the game to load it.");
 }

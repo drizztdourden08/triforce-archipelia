@@ -1,6 +1,7 @@
 /* Archipelia: ApGameData on the real game: GameDataMgr's Bools and Ints (hos_main.c's helpers, oot_gamedata.h), the
    collected-object table, the event manager. Everything runs on the game thread (ap_link.c: every frame, the title included); nothing but ready() reads before a save is loaded. */
 #include "ap_gamedata.h"
+#include "ap_link_life.h"
 #include "oot_gamedata.h"
 
 #define COLLECTED_AT 0xc58ULL            /* the table's header in GameDataMgr */
@@ -66,6 +67,8 @@ static int oot_event_playing(void *self) {
     return events && recomp_load64(c, events + 104) ? 1 : 0;
 }
 
+static int oot_kill_link(void *self) { return ap_link_kill(game(self)); }
+
 void ap_gamedata_oot(Ctx *c, struct ApGameData *out) {
     out->self = c;
     out->ready = oot_ready;
@@ -75,4 +78,5 @@ void ap_gamedata_oot(Ctx *c, struct ApGameData *out) {
     out->set_int = oot_set_int;
     out->collected = oot_collected;
     out->event_playing = oot_event_playing;
+    out->kill_link = oot_kill_link;
 }

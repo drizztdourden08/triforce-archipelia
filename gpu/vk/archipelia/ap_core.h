@@ -9,6 +9,7 @@
 #include "ap_client.h"
 #include "ap_lobby_port.h"
 #include "ap_paths.h"
+#include "ap_seed_settings.h"
 #include "ap_service.h"
 
 namespace ap {
@@ -78,6 +79,7 @@ private:
     Bridge bridge_;
     std::unique_ptr<Client> client_;
     Build build_;
+    SeedSettings seed_settings_;                            // the seed's settings beside its mod (the host's map and compass rule)
     ApSettings st_;
     ApView v_;
     std::string picked_patch_, seed_key_;

@@ -30,6 +30,8 @@ host/archipelia/
   ap_modswitch.h/.c     P1  apply <game>/archipelia/next-mod.txt before mods are indexed; the seed mod that is on
   ap_bind.h             I-66 a save file's binding to a room, and the rule of which files a room may use (C and C++)
   ap_bindgate.h/.c      I-66 the gate of this run's save file: binds it on first use, refuses a foreign one
+  ap_seedopts.h/.c          a setting of the seed mod that is on, from its ootrr/settings.json
+  ap_mapcompass.h/.c        a `remove` maps and compasses seed holds none: the flags cleared once a save is loaded
 gpu/vk/archipelia/
   ap_channel.h/.cpp     P3  byte queues both ways, line assembly (thread-safe)
   ap_page.h             P3  the menu hand-off (section 2d)
@@ -49,10 +51,12 @@ gpu/vk/archipelia/
   ap_ootrr.h/.cpp       P2  finds the pinned ootrr (env, else the launcher install); ap_ootrr_pin.h is the pin
   ap_records.h/.cpp     P2  record_key (sha256, 12 hex) and received_entries, ported from OOTRR client.py
   ap_slotdata.h/.cpp    P2  slot_data parse (seed_key, detect, ids, spare, quiet, app) and validation
+  ap_detect_extra.h/.cpp I-99 supplementary detect table: flags for locations the world's `detect` lacks (GF Cow, DMC Deku Scrub, the ZR frogs); never overrides the world; the 6 Ice Trap chests have no flag and are left out; I-103 adds the per-cow `HavePlayedEvent.Dm_StaffCredit_00xx` item markers to the world's cow entries (`also`), since OOTRR sets `OOTRR.Check.*` only on the milk-into-bottle branch
   ap_bridge.h/.cpp      P2  APClient events <-> wire lines (S/L/E/D/A/R/K/P/Z/G/N/X out, H/C/W/T/B/M/Y/k/I in)
   ap_client.h/.cpp      P2  APClient wrapper: connect, items, checks, goal, DeathLink tags, hints, data package
   ap_datapackage.h/.cpp P2  data package cache (port of our ApDataPackageStore)
   ap_build.h/.cpp       P2  runs `ootrr ap-build`, captures output, writes next-mod.txt
+  ap_seed_settings.h/.cpp   an Archipelago seed's settings beside its mod (patch string decoded by `settings-dump --decode`)
   ap_errors.h/.cpp      P2  error texts (port of our ErrorTexts)
   net/ws_conn.h/.cpp    P2  our own WebSocket client's worker (system CA store, optional SHA-256 pin, TOFU callback)
   net/ws_target.h/.cpp  P2  ws:// and wss:// addresses taken apart (host, port, path, Host header)
@@ -81,6 +85,8 @@ tests/
   test_archipelia_host.py, test_archipelia_wire.py, test_archipelia_client.py, test_archipelia_lobby.py  (drivers)
   archipelia/fake_gamedata.h/.c   P1  ApGameData over an in-memory table, a fake clock
   archipelia/host_logic_test.c    P1  watch, deliver, deathlink, roomfile, session
+  archipelia/mapcompass_test.c        a `remove` seed's maps and compasses cleared, its setting read beside the mod
+  archipelia/seed_settings_test.cpp   the patch's settings string by seed_key, the decoded settings file
   archipelia/wire_test.c, wire_test.cpp   P1  the same vectors through C and C++
   archipelia/client_test.cpp      P2  records, slotdata, bridge (fake APClient events), options/YAML
   archipelia/lobby_test.cpp       P2  lobby session against lobby-protocol fixtures; lobby_files
@@ -300,6 +306,18 @@ Mod switch: `<game>/archipelia/next-mod.txt` holds one folder name (`~Archipelia
 folder `hos_mods_init` indexes, every other folder whose name starts with `~Randomizer` or `~Archipelia` is renamed
 with a leading `-`, the named one loses a leading `-` if it has one, and the file is deleted. Renames only, logged.
 
+Maps and compasses of a `remove` seed (owner, 2026-12-12): `shuffle_mapcompass = remove` means the player has no dungeon
+map or compass; only `startwith` gives them. The pinned OOTRR reads `remove` as "removed and their effects are always on"
+(its own settings text) and its generated `Sequence/SetPouchAndStatusForGameStart.module.ainb` sets
+`DungeonInfo.<dungeon>.IsGetMap` / `.IsGetCompass` of the ten dungeons and `IsGet.Item_Dungeon_Map` / `_Compass` for both
+values. We run its release binary and do not fork it, so the rule is ours: the host reads the seed's setting from
+`<mods>/<seed folder>/ootrr/settings.json` each time a save is loaded (`ap_seedopts`; the launcher writes it for local
+`~Randomizer` seeds, the client writes it for `~Archipelia` seeds from the patch, `ap_seed_settings`, the first time it sees
+the mod without one) and, for `remove`, clears those 22 flags four times a second while a save is loaded (`ap_mapcompass`,
+called from `ap_link.c` with a room joined or not). A new game and a save made before the fix end alike; no map or compass
+is in a `remove` seed's pool, so nothing found is taken. The in-game Randomizer page still shows OOTRR's own text for
+`remove` (it comes from `settings-dump`).
+
 ### 2b. Host<->renderer channel
 
 Ids (P3 adds to `gpu/vk/vk_api.h`): `HOS_OPT_AP_UP = 600` (host `option_set(600, byte)`, one byte 1..255 of a host
@@ -330,6 +348,7 @@ Lines, renderer to host (down). Lists inside a field are comma separated.
 |---|---|---|
 | `S` | seed_key, version[, slot, game, room] | start a session for this seed (host loads its room file, answers `H`); the labels, sent when the slot is known, are kept with the save file's binding |
 | `L` | location_id, flags, object_keys | one watched location (empty list fields allowed) |
+| `F` | ids (csv) | the checks the game gave at a New Game (the seed patch's settings via ap_start_checks, minus the room's checked); the host takes it once, only after a fresh link, as unsent `C`s |
 | `E` | - | end of the watch list; watching starts |
 | `D` | record_key, quiet 0/1 | a record to deliver, in received order |
 | `A` | ids | locations the server has (0 alone = goal acknowledged) |

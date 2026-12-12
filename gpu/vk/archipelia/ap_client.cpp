@@ -159,18 +159,24 @@ void Client::set_deathlink(bool on) {
     if (slot_connected()) impl_->ap->ConnectUpdate(false, 0, true, impl_->tags());
 }
 
-void Client::deathlink_bounce(const std::string& cause) {
-    if (!slot_connected() || !impl_->deathlink) return;
+bool Client::deathlink_bounce(const std::string& cause) {
+    if (!slot_connected() || !impl_->deathlink) return false;
     double now = (double)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count() / 1000.0;
     std::string me = alias();
     nlohmann::json data = {{"time", now}, {"source", me}, {"cause", cause.empty() ? me + " died" : cause}};
-    impl_->ap->Bounce(data, {}, {}, {"DeathLink"});
+    return impl_->ap->Bounce(data, {}, {}, {"DeathLink"});
 }
 
 std::string Client::item_name(int64_t item) const {
     if (!impl_->ap) return "item " + std::to_string(item);
     std::string n = impl_->ap->get_item_name(item, kGameName);
     return n.empty() || n.rfind("Unknown", 0) == 0 || n.rfind("Item Id", 0) == 0 ? "item " + std::to_string(item) : n;
+}
+
+std::string Client::location_name(int64_t id) const {
+    if (!impl_->ap) return {};
+    std::string n = impl_->ap->get_location_name(id, kGameName);
+    return n.rfind("Unknown", 0) == 0 || n.rfind("Location Id", 0) == 0 ? std::string() : n;
 }
 
 std::string Client::alias() const { return impl_->ap ? impl_->ap->get_player_alias(impl_->ap->get_player_number()) : impl_->slot; }

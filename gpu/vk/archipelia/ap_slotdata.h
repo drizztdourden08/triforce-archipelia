@@ -14,6 +14,7 @@ struct SlotData {
     std::string seed_key, app;
     std::vector<Detect> detect;                        // locations with something to watch, after the drop rules
     std::map<int64_t, std::vector<std::string>> spare; // item id -> spare record keys
+    std::vector<int64_t> start_checks;                 // location ids whose checks the game gives at a New Game (not slot_data: Core fills it from the seed's patch, ap_start_checks.h)
     std::set<std::string> quiet;                       // record keys delivered as a quiet group
     int unknown = 0; std::string unknown_example;      // locations the room lists that have no id
 };

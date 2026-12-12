@@ -2,11 +2,29 @@
 #include "ap_build.h"
 #include "ap_channel.h"   // P3
 #include "ap_core.h"
+#include "ap_detect_extra.h"
 #include "ap_errors.h"
 #include "ap_log.h"
+#include "ap_run.h"
+#include "ap_settings.h"
+#include "ap_start_checks.h"
 #include "tracker/trk_feed.h"
 
 namespace ap {
+namespace {
+// The checks this seed's settings make the game give at New Game, from its patch (the one picked, or <seed key>.apootrr); said on a console line when unreadable.
+std::vector<int64_t> start_checks(const Paths& paths, const std::string& picked, const std::string& seed_key, std::string& note) {
+    std::vector<int64_t> ids;
+    std::string text, settings, output;
+    const auto file = paths.patches / (picked.empty() ? seed_key + ".apootrr" : picked);
+    if (!read_text_file(file, text)) note = "The seed's patch " + file.string() + " could not be read";
+    else if (!patch_settings(text, settings, note)) {}
+    else if (paths.ootrr_exe.empty()) note = "The randomizer was not found";
+    else if (!decode_output(paths.ootrr_exe.string(), settings, output, note)) {}
+    else start_checks_of(text, output, ids, note);
+    return ids;
+}
+}  // namespace
 
 // ---- BridgeSink ----
 void Core::to_host(const std::string& line) { channel_send(line); }
@@ -27,7 +45,10 @@ void Core::location_checks(const std::vector<int64_t>& ids) {
     else pending_.insert(ids.begin(), ids.end());   // (a dropped link: sent when the slot connects again)
 }
 void Core::goal() { if (client_) client_->goal(); }
-void Core::deathlink_out() { if (client_) client_->deathlink_bounce(""); }
+void Core::deathlink_out() {
+    const bool sent = client_ && client_->deathlink_bounce("");
+    console(sent ? "DeathLink: the death was sent to the room." : "DeathLink: the death was not sent (not connected, or DeathLink is off).");
+}
 std::string Core::item_name(int64_t item) { return client_ ? client_->item_name(item) : "item " + std::to_string(item); }
 
 void Core::game_state(const std::string& state) {   // H
@@ -53,8 +74,16 @@ void Core::on_slot_connected(const nlohmann::json& slot_data, const std::set<int
     SlotData sd;
     std::string err;
     if (!parse_slot_data(slot_data, sd, err)) { fail(err); return; }
+    if (client_) {   // (locations the world gives no detect for: ap_detect_extra.cpp)
+        std::set<int64_t> all(checked);
+        all.insert(missing.begin(), missing.end());
+        add_extra_detect(sd, all, [this](int64_t id) { return client_->location_name(id); });
+    }
     if (sd.unknown > 0)
         console("This room lists " + std::to_string(sd.unknown) + " locations that have no id (for example " + sd.unknown_example + "), so their checks cannot be sent.");
+    std::string note;
+    sd.start_checks = start_checks(paths_, picked_patch_, sd.seed_key, note);
+    if (!note.empty()) console("The checks the game gives at a New Game cannot be told: " + note + ". Those of a new game are not sent.");
     v_.room = room_server_; v_.slot = client_ ? client_->alias() : room_slot_; v_.seed_key = sd.seed_key;
     if (in_room_ && bridge_.started() && sd.seed_key == seed_key_) {
         bridge_.on_reconnect(checked);
