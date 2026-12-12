@@ -11004,7 +11004,7 @@ void menu_tick() {
             static bool o_held;
             const int p = host && host->binding ? host->binding(HOS_BIND_PAD, HOS_SW_RS, 0) : -1;
             const bool key = mine && (GetAsyncKeyState('O') & 0x8000) != 0;
-            t.options = (hos_pad_bindable(p) && pad(p)) || (key && !o_held);
+            t.options = (hos_pad_bindable(p) && pad(p)) || (key && !o_held) || (tracker_mp & HOS_MODS_PRESS_RS) != 0;
             o_held = key;
             if (t.options && !key) pad_last = true;
         }

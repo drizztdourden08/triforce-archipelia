@@ -230,7 +230,8 @@ enum { HOS_MODS_PRESS_UP = 1, HOS_MODS_PRESS_DOWN = 2, HOS_MODS_PRESS_LEFT = 4, 
        HOS_MODS_REPORT = 4096,
        /* Archipelia: the Tracker takes these too (X the next grouping, Y the next filter, ZL and ZR the list's pages) */
        HOS_MODS_PRESS_X = 1 << 16, HOS_MODS_PRESS_Y = 1 << 17, HOS_MODS_PRESS_ZL = 1 << 18, HOS_MODS_PRESS_ZR = 1 << 19,
-       HOS_MODS_PRESS_MASK = 0xff | 0xf0000 };
+       HOS_MODS_PRESS_RS = 1 << 20,   // (and the right stick's press)
+       HOS_MODS_PRESS_MASK = 0xff | 0x1f0000 };
 /* ((Triforce) 11-17) Text typed into the menu (the Mods screen's search). HOS_OPT_TEXT_WANTED, option: 1 while the menu takes
    text. HOS_OPT_TEXT_CHAR, option_set (the window's thread, host/display.c): a code point typed, or 8 Backspace, 127
    Ctrl+Backspace (a pasted text comes as its characters) */

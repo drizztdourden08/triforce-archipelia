@@ -1798,7 +1798,7 @@ static void mods_input(uint64_t *buttons_io, int32_t stick[4]) {
         static const struct { int bit, press; } map[] = {{B_UP, HOS_MODS_PRESS_UP}, {B_DOWN, HOS_MODS_PRESS_DOWN},
             {B_LEFT, HOS_MODS_PRESS_LEFT}, {B_RIGHT, HOS_MODS_PRESS_RIGHT}, {B_A, HOS_MODS_PRESS_A}, {B_B, HOS_MODS_PRESS_B},
             {B_L, HOS_MODS_PRESS_L}, {B_R, HOS_MODS_PRESS_R}, {B_X, HOS_MODS_PRESS_X}, {B_Y, HOS_MODS_PRESS_Y},
-            {B_ZL, HOS_MODS_PRESS_ZL}, {B_ZR, HOS_MODS_PRESS_ZR}};
+            {B_ZL, HOS_MODS_PRESS_ZL}, {B_ZR, HOS_MODS_PRESS_ZR}, {B_RS, HOS_MODS_PRESS_RS}};
         const uint64_t fresh = buttons & ~prev;
         int bits = 0, held = raw_dir;
         for (int i = 0; i < (int)(sizeof map / sizeof *map); i++) {
