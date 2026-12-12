@@ -79,9 +79,10 @@ So the Tracker is a page of our menu layer, opened from the panel:
    The page's live line starts 268 units down and stays within 1260 of the middle, clear of the band's curls at the sides. L or R on the
    Tracker, or a click on one of the game's names, closes it and the panel steps to the page asked: L the Map, R Key Items, a
    click the page clicked, whichever page is under the Tracker (the page under it is the one it was opened from; opened by
-   a click it is any of the three). The renderer tells the host (`HOS_OPT_AP_GOTO` (617) read as an option: the page + 1, taken once,
-   `trk_panel.cpp` `panel_goto`), and host/oot_menu.c steps the panel there with its `tab_goal` (one L or R at a time, as for a
-   click on the panel's own tabs, three pages).
+   a click it is any of the three). The renderer says the page it waits for (`HOS_OPT_AP_GOTO` (617) read as an option: the page
+   + 1, 0 none; `trk_panel.cpp` `panel_goto`, `panel_leaving`) and keeps the Tracker up, empty, with that page's name already
+   chosen, so the pages between are not seen; `host/archipelia/ap_panelstep.c` gives the game the L or R at its own reads of the
+   pad (one a page, the next once the page has settled), whether or not the mouse is in the window. After 3 s it closes anyway.
    **While the Tracker is shut and the panel runs**, our header is drawn over the game's (`vk_menu.cpp` `draw_panel_header`,
    from `showing_now`/`draw_overlays` and `menu_record_image`, as `draw_game_tab` does for the options): the four names of
    `kTabNames` with the panel's running page chosen (`trk_draw_tabs.cpp` `draw_tabs(c, s, sel)`, called through

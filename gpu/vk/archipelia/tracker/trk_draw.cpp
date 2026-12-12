@@ -6,6 +6,7 @@
 #include "../ap_layout.h"
 #include "trk_page.h"
 #include "trk_page_state.h"
+#include "trk_panel.h"
 #include "trk_store.h"
 
 namespace ap::trk {
@@ -84,14 +85,18 @@ void draw_side(ui::Ctx& c, PState& s, float x0, float x1, float top, float botto
 
 void draw_prompts(ui::Ctx& c, const PState& s) {
     const ui::Prompt list[] = {{ui::kUpDown, "Choose"}, {ui::kConfirm, s.layout == Layout::List ? "Cards" : "List"},
-                               {ui::kFaceY, "Filter", "F"}, {ui::kFaceX, "Group", "G"}, {ui::kKey, "On screen", "O"}, {ui::kTabs, "Pages"}, {ui::kBack, "Back"}};
+                               {ui::kFaceY, "Filter", "F"}, {ui::kFaceX, "Group", "G"}, {ui::kKey, "On screen", c.pad ? "R3" : "O"}, {ui::kTabs, "Pages"}, {ui::kBack, "Back"}};
     ui::prompt_bar(c, list, (int)(sizeof list / sizeof *list));
 }
 }
 
-void header_draw(ui::Ctx& c) { draw_tabs(c, pstate()); }
+void header_draw(ui::Ctx& c) {
+    const int to = panel_leaving();   // (the page chosen next: its name lit at once, as the game's own tab change)
+    draw_tabs(c, pstate(), to == kPanelNone ? kGameTabs : to);
+}
 
 void page_draw(ui::Ctx& c) {
+    if (panel_leaving() != kPanelNone) return;
     PState& s = pstate();
     const float sc = c.s, top = ui::lu(c, kLiveTop), bottom = ui::prompt_bar_top(c) - 10 * sc;
     const Bounds bd = page_bounds(c);

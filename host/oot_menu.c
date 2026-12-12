@@ -762,10 +762,6 @@ static void mouse_tick_locked(Ctx *c, uint64_t screen) {
         static int64_t arrive_ns;
         const int cur = pause ? page_now : page;
         if (cur != last_cur) last_cur = cur, arrive_ns = now;
-        {   /* (Archipelia: the Tracker left toward a page, L or R or a click on one of the names: the renderer asks it, the panel steps there) */
-            const int ask = cur >= 0 && !pause ? rx_option(HOS_OPT_AP_GOTO, 0) : 0;
-            if (ask >= 1 && ask <= 3) tab_goal = ask - 1, tab_pages = 3, goal_ns = now, tab_from = -9;
-        }
         if (tab_goal >= 0 && (cur < 0 || now - goal_ns > 4000000000LL)) tab_goal = -1;
         if (tab_goal >= 0) {
             if (cur == tab_goal) tab_goal = -1;
@@ -1243,7 +1239,8 @@ void hos_oot_menu_tick(Ctx *c, uint64_t screen) {
     }
     {   /* (Archipelia: the panel's page that runs, named to the renderer for the Tracker beside it: HOS_OPT_AP_PANEL) */
         const int pp = panel_page(screen);
-        if (pp >= 0) rx_option_set(HOS_OPT_AP_PANEL, pp + 1), InterlockedExchange64(&panel_seen_ns, (LONG64)now);
+        void hos_archipelia_panel_page(int page, int64_t now);
+        if (pp >= 0) rx_option_set(HOS_OPT_AP_PANEL, pp + 1), hos_archipelia_panel_page(pp, now), InterlockedExchange64(&panel_seen_ns, (LONG64)now);
     }
     const Seen *front = NULL;
     for (int i = 0; i < (int)(sizeof seen / sizeof *seen); i++)
