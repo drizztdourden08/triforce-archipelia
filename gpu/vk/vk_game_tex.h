@@ -338,6 +338,10 @@ inline void make_file_skin(const Bntx& bntx, Skin& skin) {
     }
 }
 
+}   // Archipelia: out of the namespace for the include below
+#include "archipelia/tracker/trk_panel_skin.h"   // Archipelia: add_panel_skin (the pause panel's header and background)
+namespace mkwvk::game_tex {
+
 /// The skin from the archive's bytes (a BNTX): false when it is not the game's (a texture of the list missing). (Triforce)
 /// The optional ones are the standalone menu's background (SystemBG_00's shade and noise): one missing is left out, and the
 /// menu draws its plain dim there instead (vk_ui.h system_bg); the skin stays
@@ -391,6 +395,7 @@ inline bool make_skin(std::vector<unsigned char>&& bntx_bytes, Skin& skin) {
         out.name = n;
         if (e && bntx.decode(*e, out.img)) skin.images.push_back(std::move(out));
     }
+    ap::trk::add_panel_skin(bntx, skin);   // Archipelia: the pause panel's band, tab plates and background (trk_panel_skin.h)
     make_file_skin(bntx, skin);   // ((Triforce, 11-25) the file select's cards, their tag and their cursor)
     const Image *shape = skin.get("BtnThinBase_00"), *grain = skin.get("BtnThinBase_05");
     Skin::Entry row{"plate_row", make_plate(*shape, *grain, skin.get("BtnThinBase_04"), kPlateBlack, kPlateWhite, kPlateLine)};

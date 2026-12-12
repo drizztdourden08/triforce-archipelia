@@ -1,6 +1,7 @@
 // Archipelia: the Tracker page drawn (docs/archipelia/tracker.md, UI; the mockups are a layout reference only): the header with
 // the panel's pages, the live line and the counts under it, the filter and grouping column at the left, the list at the right,
 // the prompts at the foot. The look is the game's own: its header, plates, fonts, separators, cursor and guides
+#include <algorithm>
 #include <string>
 #include "../ap_layout.h"
 #include "trk_page.h"
@@ -9,6 +10,7 @@
 
 namespace ap::trk {
 namespace {
+constexpr float kLiveTop = 268, kLiveHalf = 1260;   // (units: the band's lower edge is 258 deep at 1280 from the middle, 200 at 800, 176 in the middle)
 std::string ago(int64_t ms) {
     const int64_t s = ms / 1000;
     if (s < 5) return "updated just now";
@@ -16,8 +18,12 @@ std::string ago(int64_t ms) {
     return "updated " + std::to_string(s / 60) + " min ago";
 }
 
-/// Live, when the last change was, and at the right Available N and Checked X / Total; the y under it
+/// Live, when the last change was, and at the right Available N and Checked X / Total; the y under it. The line is kept inside
+/// kLiveHalf of the middle, where the header band's lower edge is still near its middle depth (its curls at the sides run deeper,
+/// to about 360 units at the screen's edge): the separator under it, and the columns below it, are clear of them
 float draw_live(ui::Ctx& c, PState& s, float x0, float x1, float top) {
+    const float sep0 = x0, sep1 = x1;
+    x0 = std::max(x0, ui::at(c, -kLiveHalf, 0).x), x1 = std::min(x1, ui::at(c, kLiveHalf, 0).x);
     const float h = ui::lu(c, 90), my = top + h * 0.5f, px = ui::lu(c, 44 * ui::kType);
     const bool live = s.snap.source != Source::None;
     ui::diamond(c, ImVec2(x0 + ui::lu(c, 30), my), ui::lu(c, 14), live ? ui::alpha(ui::kGoldHi, 0.6f + 0.4f * c.pulse) : ui::kDim);
@@ -29,7 +35,7 @@ float draw_live(ui::Ctx& c, PState& s, float x0, float x1, float top) {
                               std::to_string(n.total);
     ui::text_mid_right(c, c.f.strong, px, x1, my, ui::kInk, right.c_str());
     draw_view_toggle(c, s, x1 - ui::size_of(c.f.strong, px, right.c_str()).x - ui::lu(c, 60), my);
-    ui::separator(c, x0, x1, top + h);
+    ui::separator(c, sep0, sep1, top + h);
     return top + h + ui::lu(c, 24);
 }
 
@@ -87,7 +93,7 @@ void header_draw(ui::Ctx& c) { draw_tabs(c, pstate()); }
 
 void page_draw(ui::Ctx& c) {
     PState& s = pstate();
-    const float sc = c.s, top = ui::banner_height(c) + 18 * sc, bottom = ui::prompt_bar_top(c) - 10 * sc;
+    const float sc = c.s, top = ui::lu(c, kLiveTop), bottom = ui::prompt_bar_top(c) - 10 * sc;
     const Bounds bd = page_bounds(c);
     const float body = draw_live(c, s, bd.side0, bd.bar1, top);
     draw_side(c, s, bd.side0, bd.side1, body, bottom);
