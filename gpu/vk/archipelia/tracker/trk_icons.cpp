@@ -64,8 +64,8 @@ void reader() {
     std::unique_lock<std::mutex> lk(mu);
     for (;;) {
         cv.wait(lk, [] { return !asked.empty(); });
-        const std::string name = asked.front();
-        asked.pop_front();
+        const std::string name = asked.back();   // (the newest first: the rows on screen now, not those scrolled past)
+        asked.pop_back();
         lk.unlock();
         game_tex::Image img;
         const bool ok = read_icon(name, img);
