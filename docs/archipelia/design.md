@@ -49,6 +49,7 @@ gpu/vk/archipelia/
   ap_ootrr.h/.cpp       P2  finds the pinned ootrr (env, else the launcher install); ap_ootrr_pin.h is the pin
   ap_records.h/.cpp     P2  record_key (sha256, 12 hex) and received_entries, ported from OOTRR client.py
   ap_slotdata.h/.cpp    P2  slot_data parse (seed_key, detect, ids, spare, quiet, app) and validation
+  ap_detect_extra.h/.cpp I-99 supplementary detect table: flags for locations the world's `detect` lacks (GF Cow, DMC Deku Scrub, the ZR frogs); never overrides the world; the 6 Ice Trap chests have no flag and are left out
   ap_bridge.h/.cpp      P2  APClient events <-> wire lines (S/L/E/D/A/R/K/P/Z/G/N/X out, H/C/W/T/B/M/Y/k/I in)
   ap_client.h/.cpp      P2  APClient wrapper: connect, items, checks, goal, DeathLink tags, hints, data package
   ap_datapackage.h/.cpp P2  data package cache (port of our ApDataPackageStore)

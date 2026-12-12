@@ -1,4 +1,8 @@
 ---------------------------------------------------------------------------------------------------
+Version: Unreleased
+  Features:
+    - Archipelia: Detect GF Cow, DMC Deku Scrub and the Zora River frogs from our own flag table when the world gives none (I-99).
+---------------------------------------------------------------------------------------------------
 Version: 0.6.1
 Date: 11. 12. 2026
   Bugfixes:
