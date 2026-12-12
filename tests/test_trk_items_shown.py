@@ -24,7 +24,9 @@ int main() {
     check(&as_shown(l, true, room) == &l, "shown: as it is");
     l.access = Access::Checked, l.checked = true;
     check(&as_shown(l, false, room) == &l, "a made check keeps its item");
-    l.access = Access::Locked, l.checked = false, l.item.clear();
+    l.access = Access::Available, l.checked = false, l.hinted = true;
+    check(&as_shown(l, false, room) == &l, "a hinted check shows its item while items are hidden");
+    l.access = Access::Locked, l.checked = false, l.hinted = false, l.item.clear();
     check(as_shown(l, false, room).item.empty(), "an item not known stays not known");
     if (!bad) std::puts("PASS");
     return bad != 0;

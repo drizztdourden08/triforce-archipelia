@@ -20,6 +20,8 @@ void Store::begin(Source source, std::vector<Loc> locs, bool carry) {
         if (it == before.end()) continue;
         l.checked = it->second->checked, l.access = it->second->access, l.sphere = it->second->sphere;
     }
+    if (!carry) hinted_.clear();
+    for (Loc& l : locs) l.hinted = l.ap_id && hinted_.count(l.ap_id);
     s_.source = source, s_.locs = std::move(locs), s_.status.clear(), standing_.clear();
     if (!carry) held_.clear();
     gen_++, dirty_ = true;
@@ -28,9 +30,17 @@ void Store::begin(Source source, std::vector<Loc> locs, bool carry) {
 
 void Store::end() {
     std::lock_guard<std::mutex> lk(mu_);
-    s_.source = Source::None, s_.locs.clear(), s_.status.clear(), standing_.clear();
+    s_.source = Source::None, s_.locs.clear(), s_.status.clear(), standing_.clear(), hinted_.clear();
     held_.clear();
     gen_++, dirty_ = false;
+    touched_locked();
+}
+
+void Store::set_hinted(const std::set<int64_t>& ids) {
+    std::lock_guard<std::mutex> lk(mu_);
+    if (ids == hinted_) return;
+    hinted_ = ids;
+    for (Loc& l : s_.locs) l.hinted = l.ap_id && hinted_.count(l.ap_id);
     touched_locked();
 }
 

@@ -54,7 +54,8 @@ void row(ui::Ctx& c, const Loc& l, float x0, float x1, float y, float h, bool se
     mark(c, l.access, ImVec2(x0 + pad + ui::lu(c, 16), my));
     float name_x = x0 + pad + ui::lu(c, 60);
     name_x += icon_at(c, location_icon(l.name), name_x, my, ui::lu(c, 64), l.access == Access::Checked);
-    ui::text_mid_fit(c, c.f.body, ui::lu(c, 46 * ui::kType), name_x, my, name_ink(l.access), l.name.c_str(), split - name_x - pad);
+    const float tag = l.hinted && !l.checked ? hint_mark(c, ImVec2(split - pad, my)) + pad : 0;   // (a hint names this check: its item shows)
+    ui::text_mid_fit(c, c.f.body, ui::lu(c, 46 * ui::kType), name_x, my, name_ink(l.access), l.name.c_str(), split - name_x - pad - tag);
     value(c, l, ImVec2(split, y + in), ImVec2(x1 - in, y + h - in), ui::lu(c, 56));
 }
 }

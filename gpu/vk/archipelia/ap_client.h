@@ -27,6 +27,8 @@ public:
     virtual void on_print(const std::string& line) = 0;
     virtual void on_deathlink(const std::string& source) = 0;
     virtual void on_hints(const std::vector<HintRow>& rows) = 0;
+    virtual void on_command_result(const std::string& line) = 0;   // the server's reply to a command we said (!hint_location)
+    virtual void on_hint_points(int points, int cost) = 0;         // the slot's hint points and one hint's cost, at connect and at each RoomUpdate
     virtual void on_socket_error(const std::string& text) = 0;
     virtual void on_disconnected() = 0;
 };
@@ -46,6 +48,7 @@ public:
     void say(const std::string& text);
     std::string item_name(int64_t item) const;   // our game's data package
     std::string location_name(int64_t id) const; // our game's data package, empty when unknown
+    int slot_number() const;                  // our slot's number in the room, 0 when not connected
     std::string alias() const;                // our slot's name as the room shows it
     std::set<std::string> same_game_players() const;   // the slot names of the room's players on our game
 

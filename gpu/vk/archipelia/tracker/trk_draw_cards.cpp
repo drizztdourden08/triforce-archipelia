@@ -55,6 +55,7 @@ void card(ui::Ctx& c, const Loc& l, ImVec2 a, ImVec2 b) {
     centred(c, c.f.strong, std::max(big * 0.75f, std::min(big, big * w / std::max(wide, 1.0f))), cx, a.y + units(c, 256), ink, item, w);
     two_lines(c, c.f.body, units(c, 31), cx, a.y + units(c, 294), units(c, 33), sub, l.name, w);
     if (!l.own && !l.player.empty()) centred(c, c.f.body, units(c, 29), cx, a.y + units(c, 362), sub, l.player, w);
+    if (l.hinted && !l.checked) hint_mark(c, ImVec2(b.x - units(c, 70), a.y + units(c, 30)));
     if (l.access != Access::Unknown) {   // (the status mark in the corner, on a dark disc: the orange plate hides a gold mark)
         const ImVec2 m(b.x - units(c, 30), a.y + units(c, 30));
         c.d->AddCircleFilled(m, units(c, 24), ui::alpha(ui::kValue, 0.85f));

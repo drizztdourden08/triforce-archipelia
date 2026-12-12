@@ -56,6 +56,7 @@ struct Client::Impl {
         socket_error("no answer from the server in " + std::to_string(kAnswerTime.count()) + " seconds (check the address and the port)");
     }
 
+    void hint_points_changed() { if (ap) ev.on_hint_points(ap->get_hint_points(), ap->get_hint_cost_points()); }
     void hints_changed(const nlohmann::json& v) { if (ap) ev.on_hints(parse_hints(v, names())); }
 
     void wire() {
@@ -73,6 +74,7 @@ struct Client::Impl {
             hints_key = "_read_hints_" + std::to_string(ap->get_team_number()) + "_" + std::to_string(ap->get_player_number());
             ap->SetNotify({hints_key});
             ap->Get({hints_key});
+            hint_points_changed();
             ev.on_slot_connected(slot_data.is_object() ? slot_data : nlohmann::json::object(), checked, missing);
         });
         c->set_slot_refused_handler([this](const std::list<std::string>& r) {
@@ -89,7 +91,12 @@ struct Client::Impl {
             ev.on_items(v, list.empty() ? 0 : list.front().index);
         });
         c->set_location_checked_handler([this](const std::list<int64_t>& l) { ev.on_checked({l.begin(), l.end()}); });
-        c->set_print_json_handler([this](const std::list<APClient::TextNode>& n) { ev.on_print(ap->render_json(n, APClient::RenderFormat::TEXT)); });
+        c->set_print_json_handler([this](const APClient::PrintJSONArgs& a) {
+            const std::string line = ap->render_json(a.data, APClient::RenderFormat::TEXT);
+            ev.on_print(line);
+            if (a.type == "CommandResult") ev.on_command_result(line);
+        });
+        c->set_room_update_handler([this] { hint_points_changed(); });
         c->set_bounced_handler([this](const nlohmann::json& d) {
             if (!d.contains("tags") || !d["tags"].is_array()) return;
             bool dl = false;
@@ -152,6 +159,7 @@ void Client::location_checks(const std::vector<int64_t>& ids) {
     if (slot_connected()) impl_->ap->LocationChecks(std::list<int64_t>(ids.begin(), ids.end()));
 }
 void Client::goal() { if (slot_connected()) impl_->ap->StatusUpdate(APClient::ClientStatus::GOAL); }
+int Client::slot_number() const { return slot_connected() ? impl_->ap->get_player_number() : 0; }
 void Client::say(const std::string& text) { if (slot_connected()) impl_->ap->Say(text); }
 
 void Client::set_deathlink(bool on) {

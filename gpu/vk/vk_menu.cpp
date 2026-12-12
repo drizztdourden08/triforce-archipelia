@@ -11029,6 +11029,14 @@ void menu_tick() {
             const bool host_ls = tracker_ls_held.load(std::memory_order_relaxed) && prof_now() - mods_held_ns.load(std::memory_order_relaxed) < 250000000LL;
             t.reveal = host_ls || (hos_pad_bindable(p) && (menu_pad_raw >> p & 1)) || (mine && (GetAsyncKeyState('I') & 0x8000));
         }
+        {   // Archipelia: Minus, or H: buy a hint for the check under the cursor (trk_page_buy.cpp asks first; a second press buys)
+            static bool h_held;
+            const int p = host && host->binding ? host->binding(HOS_BIND_PAD, HOS_SW_MINUS, 0) : -1;
+            const bool key = mine && (GetAsyncKeyState('H') & 0x8000) != 0;
+            t.buy = (hos_pad_bindable(p) && pad(p)) || (key && !h_held);
+            h_held = key;
+            if (t.buy && !key) pad_last = true;
+        }
         changed |= ap::trk::page_tick(t);
         // (Back closes it and the game's panel with it, host/nn_hid.c; L, R or a click on one of the game's pages: the panel again)
         // (L the Map, R Key Items, as the pages go round. A page that is not the one under the Tracker is stepped to by the host

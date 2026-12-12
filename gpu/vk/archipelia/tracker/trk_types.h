@@ -28,6 +28,7 @@ struct Loc {
     bool progression = false;
     int sphere = kNoSphere;
     bool checked = false;
+    bool hinted = false;        // a hint names this check (bought or given): its item shows for good (trk_hinted.h)
     Access access = Access::Unknown;
 };
 

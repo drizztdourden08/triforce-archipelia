@@ -4,12 +4,14 @@
 #include <mutex>
 #include "../ap_log.h"
 #include "../ap_paths.h"
+#include "trk_hinted.h"
 #include "trk_local.h"
 #include "trk_offline.h"
 #include "trk_patch.h"
 #include "trk_received.h"
 #include "trk_refresh.h"
 #include "trk_store.h"
+#include "trk_wallet.h"
 #include "trk_watch.h"
 #include "trk_world.h"
 
@@ -22,6 +24,8 @@ std::vector<std::string> g_received;    // the items received, in the server's o
 fs::path g_local;                       // the local seed listed now; empty when none is
 std::string g_offline;                  // the Archipelago seed listed with no room (settings and seed); empty when none is
 fs::path g_run;                         // the run folder of the room's seed: where its received items are kept (trk_received.h)
+std::set<int64_t> g_hinted;             // the checks of our world a hint names (kept in g_run with g_slot)
+std::string g_slot;                     // our slot in the seed listed, from its patch
 std::string g_said;                     // the last reason logged for an empty list (each opening with no seed asks again)
 
 std::map<std::string, int> held_of(const std::vector<std::string>& names) {
@@ -36,6 +40,13 @@ void open_seed(Source source, const SeedInfo& info, const Paths& paths, bool wat
     store().begin(source, info.locs, carry);
     watch_close();   // (after begin: a watch of the seed before cannot open late. A local seed's opens once exported)
     refresher().open(store().gen(), source, watch, info.settings, info.seed, paths.ootrr_exe, paths.root / "tracker");
+}
+
+/// the hints kept for this seed and slot: shown from the moment the seed is listed, with no room too
+void load_hinted(const SeedInfo& info) {
+    g_slot = info.slot;
+    g_hinted = hinted_load(g_run, g_slot);
+    store().set_hinted(g_hinted);
 }
 
 void fail(Source source, const std::string& error) {
@@ -58,6 +69,7 @@ void ap_connected(const Paths& paths, const std::string& patch_file, const std::
     for (Loc& l : info.locs) l.our_game = l.own || same_game.count(l.player) > 0;
     g_run = run_dir(paths, info.seed_key);
     open_seed(Source::Archipelago, info, paths, false, !listed.empty() && listed == info.settings + "\n" + info.seed);   // (the seed already listed: its access stays until the recompute)
+    load_hinted(info);
     store().set_checked_ids(checked);
 }
 
@@ -88,10 +100,23 @@ void ap_checked(const std::vector<int64_t>& ids) {
 
 void ap_closed() {
     std::lock_guard<std::mutex> lk(g_mu);
-    g_received.clear(), g_local.clear(), g_offline.clear(), g_run.clear();
+    g_received.clear(), g_local.clear(), g_offline.clear(), g_run.clear(), g_hinted.clear(), g_slot.clear();
     store().end();
+    wallet_set({});
     watch_close();
 }
+
+void ap_hinted(const std::vector<int64_t>& ids) {
+    std::lock_guard<std::mutex> lk(g_mu);
+    const size_t before = g_hinted.size();
+    g_hinted.insert(ids.begin(), ids.end());   // (a hint stays: the room never takes one back)
+    if (g_hinted.size() == before) return;
+    if (!g_run.empty() && !g_slot.empty()) hinted_save(g_run, g_slot, g_hinted);
+    store().set_hinted(g_hinted);
+}
+
+void ap_wallet(bool online, int points, int cost) { wallet_set({online, points, cost}); }
+void ap_reply(const std::string& line) { reply_push(line); }
 
 // The seed the game runs is an Archipelago one and no room is reachable: its locations from its patch, its checks from the save
 // in play (the local watch), its received items from the last run's file (trk_received.h), until the room connects
@@ -110,6 +135,7 @@ static void open_offline(const std::string& game_folder, const std::string& mods
     g_offline = id, g_run = run_dir(paths, info.seed_key);
     for (Loc& l : info.locs) l.our_game = l.own;   // (no room says the other players' games: their items show by name)
     open_seed(Source::Archipelago, info, paths, true);
+    load_hinted(info);
     g_received = received_load(g_run);
     store().set_held(held_of(g_received));
     store().set_standing("Not connected to the room: showing what this PC knows.");
