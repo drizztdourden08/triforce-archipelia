@@ -21,7 +21,8 @@ std::atomic<int> g_goto{kPanelNone};                 // (and the page it is left
 std::atomic<int64_t> g_seen{0};              // (the last frame a page ran)
 std::atomic<int64_t> g_fseen{0}, g_since{0};   // (the last frame the panel's frame screen ran, and the first of this run of frames)
 std::atomic<int64_t> g_paused{0};            // (paused_set)
-std::atomic<uint32_t> g_frame{0}, g_seen_frame{0}, g_fseen_frame{0}, g_paused_frame{0};   // (the game's frames shown, and the one each was last told before)
+std::atomic<int64_t> g_hud{0};               // (hud_up_set: 0 the HUD is down)
+std::atomic<uint32_t> g_frame{0}, g_seen_frame{0}, g_fseen_frame{0}, g_paused_frame{0}, g_hud_frame{0};   // (the game's frames shown, and the one each was last told before)
 std::atomic<int64_t> g_turned{0};            // (panel_turned)
 std::atomic<int64_t> g_back{0};              // (panel_back)
 std::atomic<bool> g_open{false};             // (the Tracker is open, as the menu's tick last saw it)
@@ -62,6 +63,13 @@ void paused_set() { g_paused_frame.store(g_frame.load(std::memory_order_relaxed)
 bool paused() {
     const int64_t t = g_paused.load(std::memory_order_relaxed);
     return t && gone(now_ms(), t, g_paused_frame) < kRuns;
+}
+
+void hud_up_set(bool up) { g_hud_frame.store(g_frame.load(std::memory_order_relaxed), std::memory_order_relaxed), g_hud.store(up ? now_ms() : 0, std::memory_order_relaxed); }
+
+bool hud_up() {
+    const int64_t t = g_hud.load(std::memory_order_relaxed);
+    return t && gone(now_ms(), t, g_hud_frame) < kRuns;
 }
 
 PanelFade fade_of(int64_t run_ms, int64_t gone_ms) {

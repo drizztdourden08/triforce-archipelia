@@ -14,6 +14,9 @@ bool panel_runs();
 /// HOS_OPT_AP_PAUSED: the host says each frame a pause screen runs (the + menu, the game's Options, the lists and dialogs under it)
 void paused_set();
 bool paused();                             // one ran within the last 150 ms of the game's frames: the on-screen tracker hides
+/// HOS_OPT_AP_HUD_UP: the host says each frame the game's HUD screen runs whether the game draws it
+void hud_up_set(bool up);
+bool hud_up();                             // it did within the last 150 ms of the game's frames: the on-screen tracker shows
 /// a frame of the game shown (the menu's tick). The panel counts as gone by time only once the game has shown a few frames without
 /// it: in a hitch no frame comes, the panel is still in the picture, and so is all that goes by it here
 void panel_frame();

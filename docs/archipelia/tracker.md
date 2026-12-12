@@ -262,7 +262,11 @@ B or R3 goes back; the mouse clicks the rows; a toggle takes effect at once): `o
 `overlay_dungeons`, `overlay_hearts_and_magic`, `overlay_rupees` (the last above the minimap, ending at the map's paper edge). Held items show the game's
 picture, the others its shape alone in one pale half-clear tone with a dark edge (`trk_shape.cpp`). Drawn only in play with a save loaded, and hidden from the first frame of any pause screen: the + menu, the game's Options
 screen, the Save and Load lists and dialogs under the + menu, the minus panel on every page and between pages (its frame
-screen runs), our own menu and the Tracker page; also in the title, a loading or with the HUD hidden. The host says a pause
+screen runs), our own menu and the Tracker page; also in the title, a loading or with the HUD hidden. It
+also goes and comes with the game's own HUD (cutscenes, the Master Sword's time travel, the game's HUD setting at off): after each update of `UIPlayerStatusScreen` the host says whether the
+game draws it (`HOS_OPT_AP_HUD_UP` (619), `host/archipelia/ap_hudshown.c`, by the rule of the screen's draw `8379bc90`: its visible
+flag +0x1a8 and its state +0x1a6, gone from the first frame of its Out), and `hud_up` holds that fresh for 150 ms of the game's frames;
+`HOS_AP_HUD_TRACE=1` (`ap_hudtrace.c`) logs the judged state and the raw fields at each change. The host says a pause
 screen runs each frame (`HOS_OPT_AP_PAUSED` (618), `host/oot_menu.c`): the + menu and the Options by their screen, a list or
 dialog by a screen with a focused button that began while the + menu ran or under a second after it (never the HUD);
 the renderer holds it fresh for 150 ms of the game's frames (`paused`), as the panel's `gone`, so a hitch neither shows nor hides it. The layout (`trk_ov_layout.cpp`, tested by `tests/test_trk_ov_layout.py`) follows the HUD
@@ -357,6 +361,8 @@ host/archipelia/ap_trkwatch.h / .c      the local watch, host half (pure: no gam
 host/archipelia/ap_trklink.h / .c       its channel and reads on the game thread (ap_link.c's tick calls it)
 host/archipelia/ap_watch.h / .c         ap_watch_location_now, the room watch's read, shared
 host/archipelia/ap_hudfeed.h / .c         the overlay's values from the save (ids 612 to 616); ap_link.c's tick calls it
+host/archipelia/ap_hudshown.h / .c        whether the game's HUD is up (id 619); hos_wide_ui.c's screen hook calls it
+host/archipelia/ap_hudtrace.h / .c        its trace (HOS_AP_HUD_TRACE=1)
 tests/test_trk_ov_layout.py             the overlay's layout math
 ```
 

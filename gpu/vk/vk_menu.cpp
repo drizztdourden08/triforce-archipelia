@@ -9215,6 +9215,7 @@ void menu_option_set(int id, int value) {
     if (id >= HOS_OPT_AP_LOAD_X && id <= HOS_OPT_AP_LOAD_COUNT) return ap::load_marks_set(id - HOS_OPT_AP_LOAD_X, value);   // Archipelia: the Load list's marks
     if (id == HOS_OPT_AP_GOTO) return ap::trk::panel_open_ask();   // Archipelia: the host's click on the Tracker's name in the panel's header
     if (id == HOS_OPT_AP_PAUSED) return ap::trk::paused_set();   // Archipelia: a pause screen runs (the on-screen tracker hides)
+    if (id == HOS_OPT_AP_HUD_UP) return ap::trk::hud_up_set(value != 0);   // Archipelia: the game's HUD, up or not (the on-screen tracker goes with it)
     if (id == HOS_OPT_AP_PANEL) return ap::trk::panel_set(value);   // Archipelia: the game's pause panel's page, for the Tracker
     if (id >= HOS_OPT_AP_HUD_STATE && id <= HOS_OPT_AP_HUD_MAPS) return ap::trk::ov::feed_set(id, value);   // Archipelia: the on-screen tracker's feed
     if (id == HOS_OPT_AP_TRK_UP) return ap::trk::watch_put_up(value);   // Archipelia: the Tracker's local watch, a byte up
