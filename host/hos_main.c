@@ -2105,7 +2105,11 @@ static void oot_update_player_cheats(Ctx *c, uint64_t actor, uint64_t components
     oot_link_tick(c, actor, now);   /* ((Triforce) the Game flags and Cutscenes pages) */
     oot_achievements_tick(c, now);   /* ((Triforce) host/achievements.c) */
     void ap_link_note(uint64_t actor, int64_t now_ns);   /* Archipelia: host/archipelia/ap_link_life.c */
-    ap_link_note(actor, now);
+    {   /* Link's Player actor, the one his life record hangs from: his movement component's owner (hos_oot_lift_player checked it),
+           not the update's actor */
+        const uint64_t movement = recomp_load64(c, components + 800);
+        ap_link_note(movement ? movement - 0x1d50 : 0, now);
+    }
     void hos_archipelia_tick(Ctx *c, int64_t now_ns);   /* Archipelia */
     hos_archipelia_tick(c, now);   /* Archipelia: host/archipelia/ap_link.c */
     void hos_archipelia_chest_tick(Ctx *c, uint64_t actor, int64_t now_ns);   /* Archipelia: host/archipelia/ap_chest_tool.c */
