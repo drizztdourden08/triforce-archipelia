@@ -1,16 +1,8 @@
 // Archipelia: the Tracker's live store (see trk_store.h)
 #include "trk_store.h"
-#include <chrono>
 #include <unordered_map>
 
 namespace ap::trk {
-namespace {
-int64_t now_ms() {
-    using namespace std::chrono;
-    return duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count();
-}
-}
-
 void Store::touched_locked() {
     s_.counts = count(s_.locs);
     s_.version++;

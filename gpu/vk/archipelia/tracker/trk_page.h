@@ -8,10 +8,11 @@ struct PageInput {
     Input in;                    // as the Archipelia page's: press (vk_menu.cpp's keys), the pointer, the wheel, the stick
     bool filter = false;         // Y (or F): the next filter
     bool group = false;          // X (or G): the next grouping
+    bool click = false;          // the mouse's left button pressed this tick (at in.mx, in.my)
 };
 void page_open();                         // the panel's Tracker chosen: the cursor at the top
 bool page_tick(const PageInput& in);      // true when something changed (redraw)
 bool page_leave();                        // the last tick asked to go back to the game's panel (a click on one of its tabs)
-bool page_live();                         // the store changed since the page last drew: the menu redraws
-void page_draw(ui::Ctx& c);
+void header_draw(ui::Ctx& c);             // the header (the menu draws it on its header layer)
+void page_draw(ui::Ctx& c);               // the rest
 }

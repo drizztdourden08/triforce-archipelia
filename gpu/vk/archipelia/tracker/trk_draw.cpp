@@ -1,7 +1,6 @@
 // Archipelia: the Tracker page drawn (docs/archipelia/tracker.md, UI; the mockups are a layout reference only): the header with
 // the panel's pages, the live line and the counts under it, the filter and grouping column at the left, the list at the right,
 // the prompts at the foot. The look is the game's own: its header, plates, fonts, separators, cursor and guides
-#include <chrono>
 #include <string>
 #include "../ap_layout.h"
 #include "trk_page.h"
@@ -10,11 +9,6 @@
 
 namespace ap::trk {
 namespace {
-int64_t now_ms() {
-    using namespace std::chrono;
-    return duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count();
-}
-
 std::string ago(int64_t ms) {
     const int64_t s = ms / 1000;
     if (s < 5) return "updated just now";
@@ -85,9 +79,10 @@ void draw_prompts(ui::Ctx& c) {
 }
 }
 
+void header_draw(ui::Ctx& c) { draw_tabs(c, pstate()); }
+
 void page_draw(ui::Ctx& c) {
     PState& s = pstate();
-    draw_tabs(c, s);
     const float sc = c.s, top = ui::banner_height(c) + 18 * sc, bottom = ui::prompt_bar_top(c) - 10 * sc;
     const Bounds bd = page_bounds(c);
     const float body = draw_live(c, s, bd.side0, bd.bar1, top);

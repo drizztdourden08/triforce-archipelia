@@ -338,6 +338,13 @@ int hos_oot_pause_front(void) {
     const LONG64 t = InterlockedCompareExchange64(&pause_seen_ns, 0, 0);
     return t && (LONG64)hos_now_ns() - t < 200000000LL;
 }
+/* (Archipelia: a page of the pause panel (Key Items, Threads of Time, Map) ran within 200 ms: the Tracker's Back leaves it too,
+   nn_hid.c; gpu/vk/archipelia/tracker/trk_panel.h) */
+static volatile LONG64 panel_seen_ns;
+int hos_oot_panel_front(void) {
+    const LONG64 t = InterlockedCompareExchange64(&panel_seen_ns, 0, 0);
+    return t && (LONG64)hos_now_ns() - t < 200000000LL;
+}
 /* (Triforce) the renderer is told of the Options screen (its tabs over the header): HOS_OPTIONS_TABS=0 keeps it untold */
 static int options_tabs_on(void) {
     static int tabs = -1;
@@ -1229,6 +1236,10 @@ void hos_oot_menu_tick(Ctx *c, uint64_t screen) {
         map_page = frame && !other;
         if (trace && map_page != was) hos_log("menu: the panel's Map page %s", map_page ? "shown" : "gone");
     }
+    {   /* (Archipelia: the panel's page that runs, named to the renderer for the Tracker beside it: HOS_OPT_AP_PANEL) */
+        const int pp = panel_page(screen);
+        if (pp >= 0) rx_option_set(HOS_OPT_AP_PANEL, pp + 1), InterlockedExchange64(&panel_seen_ns, (LONG64)now);
+    }
     const Seen *front = NULL;
     for (int i = 0; i < (int)(sizeof seen / sizeof *seen); i++)
         if (seen[i].screen && (seen[i].focus || now - seen[i].lost_ns < 500000000 || panel_page_vt(seen[i].vt) >= 0 || seen[i].options) &&
@@ -1281,6 +1292,8 @@ void hos_oot_menu_tick(Ctx *c, uint64_t screen) {
 #include "../gpu/vk/vk_api.h"   /* (HOS_OPT_GAME_OPTIONS) */
 static int64_t options_seen_ns;   /* (the screens' updates run on several of the game's threads: read and written whole) */
 static int64_t pause_seen_ns;     /* ((Triforce, 11-30) the pause menu's last update, hos_oot_pause_front: the same) */
+static int64_t panel_seen_ns;     /* (Archipelia: the pause panel's Key Items or Threads of Time, hos_oot_panel_front. Its Map
+                                     page is the Windows half's map_page, not followed here) */
 void hos_input_clear_toggles(void);   /* ((Triforce) 11-24: host/nn_hid.c, hold-to-toggle's latches) */
 /* (the pause page's focus hook runs here too, without the mouse's menu navigation: a latched button is let go for it) */
 void hos_oot_menu_focus(Ctx *c, uint64_t screen, uint64_t pane, uint64_t lr) {
@@ -1313,6 +1326,8 @@ void hos_oot_menu_tick(Ctx *c, uint64_t screen) {
     const int64_t now = hos_now_ns();
     if (vt == PAUSE_SCREEN_VTABLE) __atomic_store_n(&pause_ran_ns, now, __ATOMIC_RELAXED), __atomic_store_n(&pause_seen_ns, now, __ATOMIC_RELAXED);
     oot_menu_screen_tick(vt);   /* ((Triforce) the screen's class, each frame it runs: oot_title_movie.h) */
+    if (vt == 0x84c07798ULL || vt == 0x84c04a18ULL)   /* (Archipelia: the panel's page, for the Tracker: HOS_OPT_AP_PANEL) */
+        rx_option_set(HOS_OPT_AP_PANEL, vt == 0x84c07798ULL ? 1 : 2), __atomic_store_n(&panel_seen_ns, now, __ATOMIC_RELAXED);
     if (vt != OPTIONS_SCREEN_VTABLE) return;
     static int tabs = -1;
     if (tabs < 0) {
@@ -1331,6 +1346,10 @@ int hos_oot_options_front(void) {
 }
 int hos_oot_pause_front(void) {   /* ((Triforce, 11-30) the Windows half's, nn_hid.c compare_to_play) */
     const int64_t t = __atomic_load_n(&pause_seen_ns, __ATOMIC_RELAXED);
+    return t && hos_now_ns() - t < 200000000LL;
+}
+int hos_oot_panel_front(void) {   /* (Archipelia: the Windows half's) */
+    const int64_t t = __atomic_load_n(&panel_seen_ns, __ATOMIC_RELAXED);
     return t && hos_now_ns() - t < 200000000LL;
 }
 /* ((Triforce, 11-18) the Mods entry under the game's lists is the Windows half's (mods_list_tick): here no list's last button

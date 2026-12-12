@@ -1,10 +1,17 @@
 // Archipelia: the Tracker tab's data (docs/archipelia/tracker.md): a location, its state, and what the page lists
 #pragma once
+#include <chrono>
 #include <cstdint>
 #include <string>
 #include <vector>
 
 namespace ap::trk {
+/// the steady clock in milliseconds: Snapshot::updated_ms and the live line's "updated Ns ago"
+inline int64_t now_ms() {
+    using namespace std::chrono;
+    return duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count();
+}
+
 enum class Access { Unknown, Locked, Available, Checked };
 enum class Filter { Available, Locked, Checked, All };
 enum class Group { Region, Sphere, Map };

@@ -60,9 +60,8 @@ void set_group(PState& s, int g) {   // (Region and Sphere: the Map view is a la
     sound(0);
 }
 
-bool pointer(PState& s, const Input& in) {
+bool pointer(PState& s, const Input& in, bool click) {
     const float x = (float)in.mx, y = (float)in.my;
-    const bool click = in.press[7];
     int hf = -1, hg = -1, ht = -1;
     for (int i = 0; i < 4; i++) if (inside(s.filter_rects[i], x, y)) hf = i;
     for (int i = 0; i < 3; i++) if (inside(s.group_rects[i], x, y)) hg = i;
@@ -91,8 +90,6 @@ void page_open() {
     rebuild(s);
 }
 
-bool page_live() { return store().version() != pstate().snap.version; }
-
 bool page_leave() { return pstate().leave; }
 
 bool page_tick(const PageInput& p) {
@@ -109,8 +106,13 @@ bool page_tick(const PageInput& p) {
     if (in.sect_next) changed |= step(s, 1, std::max(1, s.shown - 2));
     if (in.press[15]) changed |= step(s, -1, (int)s.lines.size());   // (Home and End: the list's ends)
     if (in.press[16]) changed |= step(s, 1, (int)s.lines.size());
-    if (in.stick) changed |= step(s, in.stick, 1);
-    if (in.mouse) changed |= pointer(s, in);
+    if (in.stick) {   // (the right stick, held: scrolls the list a line a tick, the cursor where it is)
+        const int last = std::max(0, (int)s.lines.size() - s.shown), to = std::clamp(s.first + in.stick, 0, last);
+        if (to != s.first) s.first = to, s.follow = false, changed = true;
+    }
+    if (in.mouse) changed |= pointer(s, in, p.click);
+    static int64_t shown_s = -1;   // (the live line's "updated Ns ago": drawn again as its second turns)
+    if (const int64_t now_s = now_ms() / 1000; now_s != shown_s) shown_s = now_s, changed = true;
     return changed;
 }
 }

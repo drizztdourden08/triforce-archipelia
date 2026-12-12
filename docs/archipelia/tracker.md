@@ -19,9 +19,9 @@ made on the Randomizer tab) and for Archipelago or Archipelia multiworld rooms.
 
 | What | Why the game has nothing to reuse |
 | --- | --- |
-| The Live dot in the header (a filled circle, the game's ink or gold) | The game has no "live" state indicator |
-| A progress ring around a sphere's count (sphere view) | No ring or gauge in the game's menus fits a count of N |
-| A lock mark and a check mark on a row (until the game's own marks are found in its archives) | Kept as plain glyphs drawn with ImGui lines; replaced by the game's icons in cut 2 if its layouts carry them |
+| The Live mark in the header: the UI layer's diamond (`ui::diamond`, as the menu's own markers), breathing with the cursor's pulse | The game has no "live" state indicator |
+| A row's access mark: a gold diamond (Available), a dim one (Locked), a check drawn with two lines (Checked) | Kept as plain marks until the game's own are found in its archives; replaced by its icons in cut 2 if its layouts carry them |
+| (later, sphere view) a progress ring around a sphere's count | No ring or gauge in the game's menus fits a count of N; not drawn in the first cut (the heading shows "checked / total") |
 
 Everything else (plates, the tab plate behind the chosen tab, separators, the cursor, the guides band and its button
 icons, the fonts, the item icons) is the game's.
@@ -40,14 +40,19 @@ way (host/oot_menu.c `panel_page`: 0 Key Items, 1 Threads of Time, 2 Map, from t
 
 So the Tracker is a page of our menu layer, opened from the panel:
 
-1. host/oot_menu.c tells the renderer each frame which panel page shows: `HOS_OPT_GAME_PANEL` = page + 1 (0 none).
+1. host/oot_menu.c tells the renderer each frame which panel page runs: `HOS_OPT_AP_PANEL` (608) = page + 1
+   (`tracker/trk_panel.h` keeps it, fresh for 250 ms). The Linux half names Key Items and Threads of Time only (its Map
+   page is the Windows half's `map_page`).
 2. vk_menu.cpp: while the panel shows, R on the Map page (L on Key Items) opens the Tracker page (`kTrackerPage`), drawn
-   over the panel with the panel's tab names across the top and Tracker chosen. L on the Tracker (R wraps to Key Items)
-   closes it and hands the panel back on the page next to it.
-3. While it shows the game gets no input (the menu's rule); B closes it and the panel is where it was.
+   over the panel with the panel's page names across the top and Tracker chosen (`trk_draw_tabs.cpp`). L or R on the
+   Tracker, or a click on one of the game's pages, closes it: the panel is on the page it was.
+3. While it shows the game gets no input (the menu's rule). B closes it and, as from our options' tabs, nn_hid.c taps the
+   game's B so the pause menu closes too (`HOS_OPT_AP_PANEL` read as an option: 1 while the menu is on the Tracker). The
+   panel gone, the Tracker goes with it.
 
-To verify in a hidden traced run (`HOS_MENU_TRACE=1`): whether the game wraps R on its Map page to Key Items. If it does,
-the R that opens the Tracker must be kept from the game (nn_hid.c, as the Options' Back tap is handled).
+To verify in a hidden traced run (`HOS_MENU_TRACE=1`): whether the game also takes the R that opens the Tracker from its
+Map page (wrapping to Key Items) or the L from Key Items. If it does, that press must be kept from the game in nn_hid.c
+(as the Options' Back tap is handled), and L or R on the Tracker should step the panel to the page next to it.
 
 ## Data sources
 
@@ -90,34 +95,50 @@ plate; "-" when the item is not known), the guides band at the bottom (Y Filter,
 Input: L and R tabs, Y next filter, X next grouping, B back; Up and Down move the cursor, the right stick and the wheel
 scroll; the mouse points rows and filters and clicks them; keys as the menu binds the Switch's buttons.
 
+## Known limits of the first cut
+
+- Archipelago start inventory may be counted twice (the bundle's `start` and the precollected items the server sends).
+- The local seed's bundle is exported with the seed from `triforce_rando.json`, assumed to be the one it was generated with.
+- Local checks are not live yet (cut 2): a local seed lists every location, all unchecked.
+
 ## Files
 
 ```
-docs/archipelia/tracker.md            this plan
+docs/archipelia/tracker.md              this plan
 gpu/vk/archipelia/tracker/
-  trk_types.h                         Access, Filter, Group, Loc, Section, Snapshot
-  trk_store.h / .cpp                  the live store: locations, checked, held items, access; a version per change
-  trk_area.h / .cpp                   a location name to its hint area (OOTR's name prefixes)
-  trk_world.h / .cpp                  the bundle's world parsed (port of logic.py World)
-  trk_eval.h / .cpp                   compiled rules evaluated (ev, value)
-  trk_search.h / .cpp                 the reach search (Search, explore) and sweep/spheres
-  trk_patch.h / .cpp                  an .apootrr patch to locations (Archipelago, Archipelia)
-  trk_spoiler.h / .cpp                a local seed's spoiler.txt and triforce_rando.json
-  trk_export.h / .cpp                 runs `ootrr ap-export` once per settings and caches the bundle
-  trk_refresh.h / .cpp                recomputes access when held items or checks change (worker side)
-  trk_view.h / .cpp                   filter and grouping to sections (pure)
-  trk_page.h / .cpp                   the page's state and input
-  trk_draw.cpp, trk_draw_rows.cpp     the page's drawing with the game's UI pieces
-gpu/vk/archipelia/ap_core_events.cpp  feeds the store (slot connected, items, checks)
-host/oot_menu.c, gpu/vk/vk_api.h      HOS_OPT_GAME_PANEL
-gpu/vk/vk_menu.cpp                    kTrackerPage: opened from the panel, drawn, its input
+  trk_types.h                           Access, Filter, Group, Loc, Section, Snapshot, now_ms
+  trk_store.h / .cpp                    the live store: locations, checked, held items, access; a version per change
+  trk_view.h / .cpp                     filter and grouping to sections (pure)
+  trk_area.h / .cpp                     a location name to its hint area (OOTR's name prefixes)
+  trk_world.h / .cpp                    the bundle parsed (port of logic.py World and Bundle)
+  trk_rule.h / .cpp, trk_value.cpp      compiled rules evaluated (ev, value), Python-semantics values
+  trk_search.h / .cpp                   the reach search (Search, explore)
+  trk_sweep.h / .cpp                    held items, access and spheres
+  trk_patch.h / .cpp                    an .apootrr patch to locations (Archipelago, Archipelia)
+  trk_local.h / .cpp                    a local seed: triforce_rando.json and spoiler.txt
+  trk_export.h / .cpp                   runs `ootrr ap-export` once per settings and caches the bundle
+  trk_refresh.h / .cpp                  the worker: exports, recomputes access when held items or checks change
+  trk_feed.h / .cpp                     what feeds the store (the service's events, the local seed)
+  trk_panel.h / .cpp                    the game's pause panel page (HOS_OPT_AP_PANEL)
+  trk_page.h, trk_page_state.h          the page's interface and its shared state
+  trk_page.cpp                          its state and input
+  trk_draw.cpp, trk_draw_tabs.cpp,      the page drawn with the game's UI pieces: live line, filter column, prompts;
+  trk_draw_rows.cpp                     the header's page strip; the sections and rows with the scrollbar
+gpu/vk/archipelia/ap_core*.cpp          feed the store (slot connected, items, checks, room closed)
+gpu/vk/archipelia/lobby/lobby_zip.*     ReadZipEntry (the patch's patch.json)
+gpu/vk/vk_ui.h                          kFaceX, kFaceY prompts (the game's X and Y icons)
+gpu/vk/vk_api.h, host/oot_menu.c        HOS_OPT_AP_PANEL; hos_oot_panel_front
+host/nn_hid.c                           the Tracker's Back is the game's Back too
+gpu/vk/vk_menu.cpp, vk_menu.h,          kTrackerPage: opened from the panel, drawn, its input; menu_tracker_open
+gpu/vk/vk_replay.cpp                    HOS_OPT_AP_PANEL read
 ```
 
 ## First cut and later
 
 First cut (this branch): the plan; the data model and live store; region and sphere grouping; the four filters; live
 refresh (the header's updated time, counts); the AP feed (patch, checked, received); the logic port and the sweep; the
-page drawn with the game's plates, tab plate, separators, cursor, fonts and guides; the panel hook.
+page drawn with the game's plates, tab plate, separators, cursor, fonts and guides; the panel hook. Group by Map is listed,
+dim ("soon"), and X cycles Region and Sphere only.
 
 Later:
 - **Map view**: the game's own Map page art with pins per area. OOTRR has location pins (`data/pins`); the map texture is

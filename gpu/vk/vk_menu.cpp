@@ -60,6 +60,9 @@
 #include "archipelia/ap_grey.h"        // Archipelia: a refused card in grey shades
 #include "archipelia/ap_load_marks.h"  // Archipelia: the game's Load list's entries greyed and marked
 #include "archipelia/rando/rando_global.h"   // Archipelia: the Randomizer tab's service and opening
+#include "archipelia/tracker/trk_feed.h"    // Archipelia: the Tracker's rows (its local seed as it opens)
+#include "archipelia/tracker/trk_page.h"    // Archipelia: the Tracker's page
+#include "archipelia/tracker/trk_panel.h"   // Archipelia: the game's pause panel, HOS_OPT_AP_PANEL
 #include "archipelia/rando/rando_page.h"     // Archipelia: the Randomizer tab's page
 #include "vk_draw.h"   // (pipeline_cache_save: Restart now keeps what was built)
 #include "oot_cheat_items.h"
@@ -2588,6 +2591,7 @@ constexpr int kArchipeliaTab = 97;         // (the tabs' hit for it, and draw_ta
 constexpr int kArchipeliaPage = 12;        // (page: 10 achievements, 11 files; see kModsPage)
 constexpr int kRandoTab = 96;              // Archipelia: the Randomizer tab, just before Archipelia (gpu/vk/archipelia/rando/rando_page.h)
 constexpr int kRandoPage = 13;             // Archipelia: its page
+constexpr int kTrackerPage = 14;           // Archipelia: the Tracker, over the game's pause panel (docs/archipelia/tracker.md); no tab of ours
 int mods_choice = 0;                       // (the card chosen)
 float mods_scroll_px = 0, mods_want_px = 0;
 int mods_wheel = 0, mods_page_rows = 1;
@@ -6934,6 +6938,14 @@ void draw_randomizer(ui::Ctx& c) {
     ap::rando::page_draw(c);
 }
 
+/// Archipelia: the Tracker (kTrackerPage): its header, the game's panel's pages and ours, then the page (tracker/trk_draw.cpp)
+void draw_tracker(ui::Ctx& c) {
+    header_layer(c, true);
+    ap::trk::header_draw(c);
+    header_layer(c, false);
+    ap::trk::page_draw(c);
+}
+
 /// (Triforce) The Achievements page (kAchPage): a card for each the host named, its icon, its name and whether it is earned,
 /// in pages; the chosen one's line about it in the caption. Nothing is set here: they are earned in the game
 void draw_achievements(ui::Ctx& c) {
@@ -7516,7 +7528,7 @@ void draw_menu(ui::Ctx& c, bool perf_under) {
         if (page == kFilesPage) files_columns(k, &cx0, &cx1);   // ((Triforce, 11-25) the game's Load list: one column, in the middle)
         // (over the game's own Options screen its column is under ours: only our opaque middle, over its list, so its soft
         // edges stay as the game draws them, once)
-        if (page == kRandoPage || page == kArchipeliaPage) ap::backdrop_draw(k);   // Archipelia: our pages' backdrop (ap_backdrop.h): over the game's own screen it covers all the game draws under them
+        if (page == kRandoPage || page == kArchipeliaPage || page == kTrackerPage) ap::backdrop_draw(k);   // Archipelia: our pages' backdrop (ap_backdrop.h): over the game's own screen it covers all the game draws under them
         else ui::column_bg(k, cx0, cx1, k.over_game);
     }
     if (row) {   // (the entries: drawn above; Quit's dialog over them, and its Out; its dim the window's)
@@ -7531,6 +7543,7 @@ void draw_menu(ui::Ctx& c, bool perf_under) {
     else if (page == kModsPage) draw_mods(k);
     else if (page == kArchipeliaPage) draw_archipelia(k);   // Archipelia
     else if (page == kRandoPage) draw_randomizer(k);   // Archipelia
+    else if (page == kTrackerPage) draw_tracker(k);    // Archipelia
     else if (page == kAchPage) draw_achievements(k);   // ((Triforce) the System tab's Achievements)
     else if (page == kFilesPage) draw_files(k);        // ((Triforce) the title's file select, and the System tab's Save files)
     else if (tuning) draw_tune_bar(k);
@@ -8548,6 +8561,7 @@ void menu_set_gpu_count(int count) {
 
 bool menu_is_open() { return open_now.load(std::memory_order_relaxed); }
 bool menu_ap_open() { return open_now.load(std::memory_order_relaxed) && page == kArchipeliaPage; }   // Archipelia: the test hook's read
+bool menu_tracker_open() { return open_now.load(std::memory_order_relaxed) && page == kTrackerPage; }   // Archipelia: host/nn_hid.c's Back
 bool menu_backdrop_blurred() { return files_blur.load(std::memory_order_relaxed); }
 int menu_grass_distance() { return __atomic_load_n(&opts.grass_distance, __ATOMIC_RELAXED); }   // (the menu's thread writes it)
 // (the tools off on the Debug tab: flight, the free camera and heart protection put away; -1, heart protection never set, is the
@@ -8722,6 +8736,11 @@ void ap_open_page() {
 static void ap_rando_open_page() {   // Archipelia: the Randomizer tab chosen
     ap::page_set_host(&ap_menu_host());
     ap::rando::tab_open(ap_menu_host().game_folder, ap_menu_host().mods_folder);
+}
+static void ap_tracker_open_page() {   // Archipelia: the Tracker opened from the game's pause panel
+    ap::page_set_host(&ap_menu_host());
+    ap::trk::local_open(ap_menu_host().game_folder, ap_menu_host().mods_folder);   // (no room: the seed switched on)
+    ap::trk::page_open();
 }
 /// Archipelia: at game start the service runs when a restart after "Build the seed" left its marker, so it reconnects
 /// without the menu being opened on the tab
@@ -9127,6 +9146,7 @@ void menu_option_set(int id, int value) {
         return;
     }
     if (id >= HOS_OPT_AP_LOAD_X && id <= HOS_OPT_AP_LOAD_COUNT) return ap::load_marks_set(id - HOS_OPT_AP_LOAD_X, value);   // Archipelia: the Load list's marks
+    if (id == HOS_OPT_AP_PANEL) return ap::trk::panel_set(value);   // Archipelia: the game's pause panel's page, for the Tracker
     if (id == HOS_OPT_AP_UP) {   // Archipelia: a byte of a line from the host (gpu/vk/archipelia/ap_channel.h)
         ap::channel_put_up(value);
         return;
@@ -10295,6 +10315,25 @@ void menu_tick() {
         }
         tab_left = tab_right = false;   // (taken: the first tick of ours does not step on)
     }
+    // Archipelia: the Tracker (docs/archipelia/tracker.md, Placement): in the game's pause panel R on its Map, or L on its Key
+    // Items, opens it over the panel, as the next of the panel's pages (the L and R the game has, pad and keys, as above). The
+    // panel gone (the pause menu closed under it), it goes too
+    if (!open_now.load() && !in_game_options && listening == 0 && host && host->binding && ap::trk::panel_page() >= 0) {
+        bool lr[2] = {}, by_pad = false;
+        for (int side = 0; side < 2; side++) {
+            const int p = host->binding(HOS_BIND_PAD, side ? HOS_SW_R : HOS_SW_L, 0);
+            if (hos_pad_bindable(p) && (pad_press >> p & 1)) lr[side] = by_pad = true;
+            lr[side] |= game_lr[side];
+        }
+        if (ap::trk::panel_opens(lr[0], lr[1])) {
+            open_now = true, page = kTrackerPage, cur_tab = TAB_SYSTEM, pad_last = auto_pad = by_pad;
+            ui::want_glyphs();
+            opts.pad_layout = detect_pad_layout();
+            ap_tracker_open_page();
+            tab_left = tab_right = false, menu_refresh = true;
+        }
+    }
+    if (open_now.load() && page == kTrackerPage && ap::trk::panel_page() < 0) open_now = false, page = 0, menu_refresh = true;
     bool changed = menu_refresh;
     menu_refresh = false;
     // (hookshot) the mouse, while the menu is open: the cursor in the window image's pixels (mx, my), tested against the
@@ -10861,6 +10900,31 @@ void menu_tick() {
             changed |= ap::rando::page_tick(in);
             if (press[5] && !editing && !ap::rando::page_back_taken()) open_now = false, page = 0, changed = true;   // (Back closes the menu as a tab does, unless the page used it: as the Archipelia page)
         }
+        tick_sound_done = true;   // (the page sounds its own steps)
+    } else if (open_now.load() && page == kTrackerPage) {   // Archipelia: the Tracker (tracker/trk_page.cpp does the page's own input)
+        ap::trk::PageInput t{ap::Input{press, false, false, mouse, moved, mx, my}};
+        t.click = mouse && (ptr.pressed & HOS_MOUSE_LEFT);
+        if (mouse && (ptr.pressed & HOS_MOUSE_RIGHT)) press[5] = true;
+        // (the triggers are the list's pages, PageUp and PageDown's, not steps to the game's pages; the shoulders and keys are)
+        const bool trig_l = pad(HOS_PAD_LTRIGGER), trig_r = pad(HOS_PAD_RTRIGGER);
+        if (trig_l && !press[10] && !pad(HOS_PAD_LSHOULDER)) tab_left = false;
+        if (trig_r && !press[11] && !press[12] && !pad(HOS_PAD_RSHOULDER)) tab_right = false;
+        t.in.sect_prev = press[13] || trig_l, t.in.sect_next = press[14] || trig_r;
+        t.in.wheel = mouse ? ptr.wheel : 0;
+        t.in.stick = (int)(menu_pad_raw >> HOS_PAD_RS_DOWN & 1) - (int)(menu_pad_raw >> HOS_PAD_RS_UP & 1);
+        // (Y the next filter, X the next grouping: the gamepad inputs the Switch's Y and X are bound to; F and G on the keyboard)
+        static bool fg_held[2];
+        for (int i = 0; i < 2; i++) {
+            const int p = host && host->binding ? host->binding(HOS_BIND_PAD, i ? HOS_SW_X : HOS_SW_Y, 0) : -1;
+            const bool key = mine && (GetAsyncKeyState(i ? 'G' : 'F') & 0x8000) != 0;
+            const bool go = (hos_pad_bindable(p) && pad(p)) || (key && !fg_held[i]);
+            fg_held[i] = key;
+            (i ? t.group : t.filter) = go;
+            if (go) pad_last = !key;
+        }
+        changed |= ap::trk::page_tick(t);
+        // (Back closes it and the game's panel with it, host/nn_hid.c; L, R or a click on one of the game's pages: the panel again)
+        if (press[5] || tab_left || tab_right || ap::trk::page_leave()) open_now = false, page = 0, changed = true;
         tick_sound_done = true;   // (the page sounds its own steps)
     } else if (open_now.load() && page == kModsPage) {   // (Triforce) the Mods page
         // ((Triforce, 11-20) it takes input once its In has played, as the game's screens and Quit's dialog: what comes

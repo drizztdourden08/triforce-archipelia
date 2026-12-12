@@ -1594,7 +1594,8 @@ static void read_input(uint64_t *buttons, int32_t stick[4]) {
            menus one Back leaves the screen from any tab. The press itself never reaches the game (below), so B is
            tapped for it. A tab left with L or R is the game's own tab: no tap */
         int hos_oot_options_front(void);
-        static int was_open;
+        int hos_oot_panel_front(void);   /* (Archipelia: and the Tracker over the pause panel, host/oot_menu.c) */
+        static int was_open, was_tracker;
         const int open = rx_option(1, 0);
         /* (and the keys bound to B, as the game's own tab has them: our tabs take a modifier there (Shift, B's default) as it is
            let go (gpu/vk/vk_menu.cpp menu_tick, so that Shift+Tab still steps back a tab), so it is up by the time they close:
@@ -1605,13 +1606,13 @@ static void read_input(uint64_t *buttons, int32_t stick[4]) {
             const int vk = hos_binding(HOS_BIND_KEY, HOS_SW_B, k);
             if (vk >= 8 && (GetAsyncKeyState(vk) & 0x8000)) b_key_ns = now;
         }
-        if (was_open && !open && hos_oot_options_front()) {
+        if (was_open && !open && (hos_oot_options_front() || (was_tracker && hos_oot_panel_front()))) {
             const int b = hos_binding(HOS_BIND_PAD, HOS_SW_B, 0);
             if ((b >= 0 && b < HOS_PAD_N && ((uint32_t)pad_raw_now >> b & 1)) || (GetAsyncKeyState(VK_ESCAPE) & 0x8000) ||
                 (GetAsyncKeyState(VK_RBUTTON) & 0x8000) || (b_key_ns && now - b_key_ns < 300000000LL))
                 hos_hid_tap("0:B/80");
         }
-        was_open = open;
+        was_open = open, was_tracker = open && rx_option(HOS_OPT_AP_PANEL, 0);
     }
     compare_to_play(hos_now_ns());   /* ((Triforce, 11-30) the ReShade comparison asked from the pause menu's Options) */
     uint64_t down = 0;   /* (the pads' buttons and the bound keys down at this read) */

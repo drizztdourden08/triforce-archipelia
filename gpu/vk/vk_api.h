@@ -298,6 +298,10 @@ enum { HOS_OPT_AP_OPEN = 603 }; // Archipelia
    and bit 17; HOS_OPT_AP_LOAD_MARK its place, 1 this seed's or 2 refused << 4, its alpha 0..255 << 8; then
    HOS_OPT_AP_LOAD_COUNT, the number of entries: the frame's marks are whole */
 enum { HOS_OPT_AP_LOAD_X = 604, HOS_OPT_AP_LOAD_Y, HOS_OPT_AP_LOAD_MARK, HOS_OPT_AP_LOAD_COUNT }; // Archipelia
+/* Archipelia: HOS_OPT_AP_PANEL, option_set each frame a page of the game's pause panel runs (host/oot_menu.c): 1 Key Items,
+   2 Threads of Time, 3 Map. The menu opens the Tracker beside them (gpu/vk/archipelia/tracker/trk_panel.h). option: 1 while
+   the menu is open on the Tracker (host/nn_hid.c: its Back is the game's Back too) */
+enum { HOS_OPT_AP_PANEL = 608 }; // Archipelia
 /* ((Triforce) 11-24: the Graphics and Display tabs' feature rows, 240 to 279 theirs. HOS_OPT_SHADOW_RES, option: the
    Graphics tab's Shadow resolution row, the size the sun's shadow cascades are drawn at: 0 the game's own (1600), 1 2200,
    2 3072 (host/oot_shadow.c, read each frame; host/oot_shadow_fit.c keeps the nearest cascade steady at 3072) */

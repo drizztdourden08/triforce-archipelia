@@ -17,8 +17,8 @@ void draw_tabs(ui::Ctx& c, PState& s) {
         if (i == sel) {   // (the game's chosen-category plate, as draw_tabs': tab_select, else MenuHeaderSelect_00 in its brown)
             const ImVec2 m = ui::at(c, 0, 966), a(x - std::min(ui::lu(c, 270), step * 0.5f + ui::lu(c, 40)), m.y - ui::lu(c, 130));
             const ImVec2 b(2 * x - a.x, m.y + ui::lu(c, 130));
-            if (const ui::Art* t = ui::skin("tab_select")) ui::image(c, t, a, b);
-            else if (const ui::Art* g = ui::skin("MenuHeaderSelect_00")) ui::image(c, g, a, b, ui::rgba(190, 125, 62));
+            if (const auto* t = ui::skin("tab_select")) ui::image(c, t, a, b);
+            else if (const auto* g = ui::skin("MenuHeaderSelect_00")) ui::image(c, g, a, b, ui::rgba(190, 125, 62));
             else c.d->AddRectFilled(ImVec2(x - step * 0.5f, 0), ImVec2(x + step * 0.5f, hh), ui::kTabInset);
         } else if (i == s.hover_tab) {
             c.d->AddRectFilled(ImVec2(x - step * 0.5f + 4 * c.s, ty - ui::lu(c, 60)), ImVec2(x + step * 0.5f - 4 * c.s, ty + ui::lu(c, 60)),
