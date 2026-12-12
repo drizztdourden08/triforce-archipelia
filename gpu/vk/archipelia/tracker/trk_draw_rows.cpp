@@ -1,8 +1,11 @@
 // Archipelia: the Tracker's list: a heading for each section (its name, its checked of total), then its rows: the location
-// with its mark at the left, at the right the item there and whose it is ("-" when not known). The game's plates and fonts
+// with its mark at the left, at the right the item there and whose it is ("-" when not known). The game's plates, fonts
+// and icons (trk_icons.h: the item's, and the location's kind where the game has one)
 #include <algorithm>
 #include <string>
 #include "../ap_scrollbar.h"
+#include "trk_icon_names.h"
+#include "trk_icons.h"
 #include "trk_page_state.h"
 
 namespace ap::trk {
@@ -25,6 +28,14 @@ void heading(ui::Ctx& c, const Section& sec, float x0, float x1, float y, float 
     ui::text_mid_right(c, c.f.number ? c.f.number : c.f.body, ui::lu(c, 44), x1 - ui::lu(c, 30), y + h * 0.62f, ui::kSoft, n.c_str());
 }
 
+/// the game's icon `name` in a square of side `side` from x, centred on my; its width and a gap, 0 when none is drawn
+float icon_at(ui::Ctx& c, const char* name, float x, float my, float side, bool dim) {
+    const ui::Art* t = icon(name);
+    if (!t) return 0;
+    ui::image(c, t, ImVec2(x, my - side * 0.5f), ImVec2(x + side, my + side * 0.5f), ui::alpha(IM_COL32_WHITE, dim ? 0.45f : 1.0f));
+    return side + ui::lu(c, 14);
+}
+
 void row(ui::Ctx& c, const Loc& l, float x0, float x1, float y, float h, bool sel) {
     const ImVec2 a(x0, y), b(x1, y + h);
     ui::plate(c, a, b, sel);
@@ -33,19 +44,23 @@ void row(ui::Ctx& c, const Loc& l, float x0, float x1, float y, float h, bool se
     const ImU32 ink = done ? ui::kDim : l.access == Access::Locked ? ui::kSoft : ui::kInk;
     const float my = y + h * 0.5f, split = x0 + (x1 - x0) * 0.55f, pad = ui::lu(c, 30);
     mark(c, l.access, ImVec2(x0 + pad + ui::lu(c, 16), my));
-    const float name_x = x0 + pad + ui::lu(c, 60);
+    const float side = h - ui::lu(c, 28);
+    float name_x = x0 + pad + ui::lu(c, 60);
+    name_x += icon_at(c, location_icon(l.name), name_x, my, side, done);
     ui::text_mid_fit(c, c.f.body, ui::lu(c, 46 * ui::kType), name_x, my, ink, l.name.c_str(), split - name_x - pad);
     const ImVec2 va(split, y + ui::lu(c, 10)), vb(x1 - ui::lu(c, 10), y + h - ui::lu(c, 10));
     ui::value_plate(c, va, vb, l.progression && !done);
     const std::string item = l.item.empty() ? "-" : l.item;
     const std::string who = l.own || l.player.empty() ? std::string() : l.player;
-    const float iw = vb.x - va.x - 2 * pad;
+    // (an icon for our own items only: another player's item is of their game, whatever its name)
+    const float ix = va.x + pad + (l.own ? icon_at(c, item_icon(l.item), va.x + pad, my, side - ui::lu(c, 8), done) : 0);
+    const float iw = vb.x - ix - pad;
     if (who.empty()) {
-        ui::text_mid_fit(c, c.f.body, ui::lu(c, 42 * ui::kType), va.x + pad, my, done ? ui::kDim : ui::kValue, item.c_str(), iw);
+        ui::text_mid_fit(c, c.f.body, ui::lu(c, 42 * ui::kType), ix, my, done ? ui::kDim : ui::kValue, item.c_str(), iw);
         return;
     }
     const float ww = std::min(iw * 0.45f, ui::size_of(c.f.body, ui::lu(c, 36), who.c_str()).x);
-    ui::text_mid_fit(c, c.f.body, ui::lu(c, 42 * ui::kType), va.x + pad, my, done ? ui::kDim : ui::kValue, item.c_str(), iw - ww - pad);
+    ui::text_mid_fit(c, c.f.body, ui::lu(c, 42 * ui::kType), ix, my, done ? ui::kDim : ui::kValue, item.c_str(), iw - ww - pad);
     ui::text_mid_fit(c, c.f.body, ui::lu(c, 36), vb.x - pad - ww, my, ui::kSoft, who.c_str(), ww);
 }
 }

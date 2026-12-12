@@ -1,0 +1,103 @@
+// Archipelia: the game's own icons on the Tracker's rows (see trk_icons.h)
+#include "trk_icons.h"
+#include <algorithm>
+#include <condition_variable>
+#include <deque>
+#include <map>
+#include <mutex>
+#include <thread>
+#include "imgui_internal.h"   // (RegisterUserTexture)
+#include "../../vk_game_tex.h"
+
+namespace ap::trk {
+namespace game_tex = ::mkwvk::game_tex;
+namespace {
+constexpr uint32_t kMaxSide = 128;   // (a row draws an icon about 60 px high: a 128 px copy is plenty, a sixteenth of 512's memory)
+const char* const kFolder = "UI/Tex/Icon";
+
+enum class State { Asked, Read, Made, None };
+struct Slot {
+    State state = State::Asked;
+    game_tex::Image img;     // (Read: the pixels, until made)
+    mkwvk::ui::Art art;      // (Made)
+};
+std::mutex mu;
+std::condition_variable cv;
+std::map<std::string, Slot> slots;   // (a map: a slot's address stays while others are added)
+std::deque<std::string> asked;
+bool running = false;
+
+/// a box filter down to kMaxSide on the longer side (the icons are square powers of two; others keep their shape)
+game_tex::Image shrink(game_tex::Image in) {
+    uint32_t f = 1;
+    while (std::max(in.w, in.h) / f > kMaxSide && in.w / (f * 2) && in.h / (f * 2)) f *= 2;
+    if (f == 1) return in;
+    game_tex::Image out;
+    out.w = in.w / f, out.h = in.h / f, out.mask = in.mask, out.srgb = in.srgb;
+    out.rgba.resize((size_t)out.w * out.h * 4);
+    for (uint32_t y = 0; y < out.h; y++)
+        for (uint32_t x = 0; x < out.w; x++)
+            for (int ch = 0; ch < 4; ch++) {
+                uint32_t sum = 0;
+                for (uint32_t dy = 0; dy < f; dy++)
+                    for (uint32_t dx = 0; dx < f; dx++) sum += in.rgba[((size_t)(y * f + dy) * in.w + x * f + dx) * 4 + ch];
+                out.rgba[((size_t)y * out.w + x) * 4 + ch] = (unsigned char)(sum / (f * f));
+            }
+    return out;
+}
+
+/// the file's first texture (an icon file holds the one picture), or false
+bool read_icon(const std::string& name, game_tex::Image& out) {
+    const std::string file = name + ".bntx.zs";
+    bool ok = false;
+    mkwvk::ui::game_files(kFolder, file.c_str(), [&](const std::string& found, const std::vector<unsigned char>& bytes) {
+        if (ok || found != file) return;   // (the ending matched a longer name)
+        game_tex::Bntx bntx;
+        ok = bntx.parse(std::vector<unsigned char>(bytes)) && !bntx.entries.empty() && bntx.decode(bntx.entries[0], out);
+    });
+    if (ok) out = shrink(std::move(out));
+    return ok;
+}
+
+void reader() {
+    std::unique_lock<std::mutex> lk(mu);
+    for (;;) {
+        cv.wait(lk, [] { return !asked.empty(); });
+        const std::string name = asked.front();
+        asked.pop_front();
+        lk.unlock();
+        game_tex::Image img;
+        const bool ok = read_icon(name, img);
+        lk.lock();
+        Slot& s = slots[name];
+        s.state = ok ? State::Read : State::None, s.img = std::move(img);
+    }
+}
+
+void make(Slot& s) {   // (the menu's thread, in its frame: as ap_grey.cpp makes its copies)
+    ImTextureData* t = IM_NEW(ImTextureData)();
+    t->Create(ImTextureFormat_RGBA32, (int)s.img.w, (int)s.img.h);
+    memcpy(t->GetPixels(), s.img.rgba.data(), s.img.rgba.size());
+    t->UseColors = true;
+    ImGui::RegisterUserTexture(t);
+    s.art = mkwvk::ui::Art{t, (float)s.img.w, (float)s.img.h, s.img.mask};
+    s.img = game_tex::Image{}, s.state = State::Made;
+}
+}
+
+const mkwvk::ui::Art* icon(const char* name) {
+    if (!name) return nullptr;
+    std::lock_guard<std::mutex> lk(mu);
+    const auto it = slots.find(name);
+    if (it == slots.end()) {
+        slots[name];
+        asked.push_back(name);
+        if (!running) running = true, std::thread(reader).detach();
+        cv.notify_one();
+        return nullptr;
+    }
+    Slot& s = it->second;
+    if (s.state == State::Read) make(s);
+    return s.state == State::Made ? &s.art : nullptr;
+}
+}

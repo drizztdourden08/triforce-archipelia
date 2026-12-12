@@ -26,6 +26,25 @@ made on the Randomizer tab) and for Archipelago or Archipelia multiworld rooms.
 Everything else (plates, the tab plate behind the chosen tab, separators, the cursor, the guides band and its button
 icons, the fonts, the item icons) is the game's.
 
+### Icons
+
+The rows show the game's own icons, read from the owner's romfs at run time (`trk_icons.cpp`): `UI/Tex/Icon/<name>.bntx.zs`
+(zstd with the game's dictionary, a BNTX holding the one picture), unpacked through `ui::game_files`, decoded by
+`vk_game_tex.h` as the menu's skin, kept at 128 px at most, in memory only, each read once on a thread of its own the first
+time a row asks for it and made an ImGui texture on the menu's thread the frame after.
+
+- **Items**: `trk_icon_names.cpp` names the icon of each OOTRR item, from OOTRR's `data/items.json` (its actor names are the
+  game's icon names: `Item_Hookshot`, `Weapon_Shield_Mirror`, `Armor_Child_Mask_Keaton`...). A progressive item shows its
+  first step; counted items (`Bombs (10)`, `Rupees (20)`) their family's; a shop's `Buy X` the thing sold; dungeon items the
+  game's generic key, boss key, map and compass. Drawn at the left of the item's value plate, for our own items only (another
+  player's item belongs to their game, whatever its name).
+- **Location kinds**: a Gold Skulltula location shows the game's token icon (`Item_Token_Gold`), a Deku Scrub the scrub's
+  seed (`Item_ScrubBusinessSeed`), before the location's name. The folder has nothing for chests, pots, cows or songs.
+- **None of ours**: an item or a kind the folder has no picture for (songs, medallions, spiritual stones, hearts, ice traps,
+  silver rupees, other games' items) shows its name only. No new art is drawn for them; the game's other UI archives may
+  hold some (its pause menu's own), to be looked for when those archives are listed.
+- A picture in another format than BC4 or ASTC 4x4 (`vk_game_tex.h` decodes those two) is left out the same way.
+
 ## Where it lives: our overlay over the game's panel, not a page of the game's panel
 
 The game's panel (Minus opens it; Key Items, Threads of Time, Map; L and R between them) is the game's own recompiled
@@ -139,6 +158,8 @@ gpu/vk/archipelia/tracker/
   trk_feed.h / .cpp                     what feeds the store (the service's events, the local seed)
   trk_panel.h / .cpp                    the game's pause panel page (HOS_OPT_AP_PANEL)
   trk_watch.h / .cpp                    the local watch, renderer half: detect list down, checked set up
+  trk_icon_names.h / .cpp               an item or a location kind to the game's icon name
+  trk_icons.h / .cpp                    the game's icons read from the owner's romfs at run time
   trk_page.h, trk_page_state.h          the page's interface and its shared state
   trk_page.cpp                          its state and input
   trk_draw.cpp, trk_draw_tabs.cpp,      the page drawn with the game's UI pieces: live line, filter column, prompts;
