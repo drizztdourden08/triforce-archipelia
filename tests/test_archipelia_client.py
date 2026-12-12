@@ -29,7 +29,7 @@ AP = ROOT / "gpu" / "vk" / "archipelia"
 STATIC = ["-static"] if os.name == "nt" else []
 
 SOURCES = ["ap_records.cpp", "ap_slotdata.cpp", "ap_bridge.cpp", "ap_settings.cpp", "ap_errors.cpp", "ap_hints.cpp",
-           "ap_build.cpp", "ap_proc.cpp", "net/sha256.cpp", "net/base64.cpp"]
+           "ap_build.cpp", "ap_proc.cpp", "ap_run.cpp", "ap_start_checks.cpp", "net/sha256.cpp", "net/base64.cpp"]
 
 
 def check(cond, what):
