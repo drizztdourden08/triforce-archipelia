@@ -22,6 +22,8 @@ Box minimap_box(bool custom, int x, int y, int scale, float ex, float half_x) {
     return Box{mx - hw * k, my - hh * k, mx + hw * k, my + hh * k};
 }
 
+float paper_right(const Box& m) { return m.x1 - (m.x1 - m.x0) * (51.0f / 660.0f); }
+
 namespace {
 float width_of(const Block& b, float cell, float gap, float s) { return (b.cols * cell + (b.cols - 1) * gap) * s; }
 float height_of(const Block& b, float cell, float gap, float s) { return (b.rows * cell + (b.rows - 1) * gap) * s; }

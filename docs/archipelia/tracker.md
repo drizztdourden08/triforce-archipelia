@@ -252,7 +252,7 @@ A small tracker drawn over the game, bottom left of the HUD (owner, 2026-12-12).
 `triforce_options.ini` and set in the "On screen" list under the legend (R3, which the host passes as `HOS_MODS_PRESS_RS`, or O moves the cursor in; D-pad moves, A toggles,
 B or R3 goes back; the mouse clicks the rows; a toggle takes effect at once): `overlay_check_counts`, `overlay_items`,
 `overlay_equipment`, `overlay_upgrades`, `overlay_songs`, `overlay_stones_and_medallions`, `overlay_masks_and_trade_items`,
-`overlay_dungeons`, `overlay_hearts_and_magic`, `overlay_rupees` (the last above the minimap). Held items show the game's
+`overlay_dungeons`, `overlay_hearts_and_magic`, `overlay_rupees` (the last above the minimap, ending at the map's paper edge). Held items show the game's
 picture, the others its shape alone in one pale half-clear tone with a dark edge (`trk_shape.cpp`). Drawn only in play with a save loaded, and hidden from the first frame of any pause screen: the + menu, the game's Options
 screen, the Save and Load lists and dialogs under the + menu, the minus panel on every page and between pages (its frame
 screen runs), our own menu and the Tracker page; also in the title, a loading or with the HUD hidden. The host says a pause

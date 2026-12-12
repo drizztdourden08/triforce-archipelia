@@ -40,6 +40,9 @@ int main() {
     // the minimap: the game's frame, then Custom's (clamped on the canvas, scaled about its middle)
     Box d = minimap_box(false, 0, 0, 100);
     CHECK(near(d.x0, 1200) && near(d.x1, 1860) && near(d.y0, -1040) && near(d.y1, -360));
+    CHECK(near(paper_right(d), 1809));   // (the paper's edge, where the rupees end)
+    Box small = minimap_box(true, 0, 0, 80);
+    CHECK(near(paper_right(small), 1530 + 279 * 0.8f));
     Box same = minimap_box(true, 0, 0, 100);
     CHECK(near(same.x0, d.x0) && near(same.y1, d.y1));
     Box moved = minimap_box(true, -10, 5, 100);   // 10% left, 5% up

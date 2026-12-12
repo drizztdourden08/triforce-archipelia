@@ -91,6 +91,6 @@ void draw(ui::Ctx& c, const Hud& hud) {
             }
         }
     }
-    if (on(kRupees) && held.feed.rupees >= 0) draw_rupees(pen, held.feed.rupees, across(mini.x1), down(mini.y1 + 62.0f));
+    if (on(kRupees) && held.feed.rupees >= 0) draw_rupees(pen, held.feed.rupees, across(paper_right(mini)), down(mini.y1 + 62.0f));
 }
 }
