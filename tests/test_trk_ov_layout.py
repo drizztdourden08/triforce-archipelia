@@ -1,7 +1,8 @@
 """The on-screen tracker's layout math (gpu/vk/archipelia/tracker/trk_ov_layout.cpp, no ImGui, no game): where the HUD's left and
 right are on the game's grid (Middle, Screen edges, the 12:5 stop, three screens), the minimap's frame (the game's own and
 Custom's, as host/hos_wide_ui.c hud_transform places it), and how blocks of cells stack upward from the bottom left, wrap into
-columns and scale down evenly to fit.
+columns and scale down evenly to fit; and what the cells show (trk_ov_cells.cpp: a progressive cell's tier, a weapon's ammunition,
+the green tunic always held, the pieces of heart written even at 0), built from a copy that stubs the menu's inventory counts.
 
     python -I -B tests/test_trk_ov_layout.py [--cxx clang++]
 """
@@ -74,6 +75,73 @@ int main() {
 }
 """
 
+CELLS = r"""
+#include <cstdio>
+#include <cstring>
+#include <map>
+#include <string>
+#include "trk_ov_cells.h"
+#include "trk_ov_settings.h"
+using namespace ap::trk::ov;
+static int fails = 0;
+#define CHECK(x) do { if (!(x)) { std::printf("FAIL:%d %s\n", __LINE__, #x); fails++; } } while (0)
+std::map<std::string, int> g_counts;   // the stub's inventory: what the menu's counts would say
+namespace mkwvk { int menu_item_held(const char* n) { auto it = g_counts.find(n); return it == g_counts.end() ? 0 : it->second; } }
+
+static const Cell* find(int cat, const char* pouch) {
+    const Group g = group_of(cat);
+    for (int i = 0; i < g.n; i++) if (!std::strcmp(g.cells[i].steps[0].pouch, pouch)) return &g.cells[i];
+    return nullptr;
+}
+
+int main() {
+    Held none;
+    // the groups' widths: items 6, equipment 6, upgrades 8 in one line, songs 6 in two, stones and medallions 9 in one
+    CHECK(group_of(kItems).cols == 6 && group_of(kEquipment).cols == 6 && group_of(kSongs).cols == 6);
+    CHECK(group_of(kUpgrades).cols == 8 && group_of(kUpgrades).n == 8 && group_of(kQuest).cols == 9 && group_of(kQuest).n == 9);
+    CHECK(group_of(kSongs).n == 12 && group_of(kItems).n == 22);
+    // the separate ammunition cells are gone
+    CHECK(!find(kItems, "Item_DekuSeed") && !find(kItems, "Item_Arrow_Normal"));
+    // a progressive cell: the best step held, and its number 1 to n
+    const Cell* wallet = find(kUpgrades, "Item_Wallet_Medium");
+    CHECK(wallet && !look_of(*wallet, none).held && look_of(*wallet, none).tier == -1);
+    g_counts["Item_Wallet_Medium"] = 1;
+    CHECK(look_of(*wallet, none).held && look_of(*wallet, none).tier == 1);
+    g_counts["Item_Wallet_Large"] = 1;
+    CHECK(look_of(*wallet, none).tier == 2 && look_of(*wallet, none).icon == "Item_Wallet_Large");
+    const Cell* nut = find(kUpgrades, "Item_NutBag_Small");
+    g_counts["Item_NutBag_Medium"] = 1;
+    CHECK(nut && look_of(*nut, none).tier == 2 && find(kUpgrades, "Item_StickBag_Small"));
+    CHECK(look_of(*find(kItems, "Item_Bomb"), none).tier == -1);   // (one step: no tier)
+    // a weapon shows its ammunition, only when held
+    const Cell* bow = find(kItems, "Weapon_Range_Bow");
+    g_counts["Item_Arrow_Normal"] = 25;
+    CHECK(bow && !look_of(*bow, none).held && look_of(*bow, none).amount == -1);
+    g_counts["Weapon_Range_Bow"] = 1;
+    CHECK(look_of(*bow, none).held && look_of(*bow, none).amount == 25 && look_of(*bow, none).tier == -1);
+    g_counts["Weapon_Range_SlingShot"] = 1;
+    CHECK(look_of(*find(kItems, "Weapon_Range_SlingShot"), none).amount == 0);   // (no seeds: 0 is written)
+    // the green tunic is always held
+    const Cell* tunic = find(kEquipment, "$always");
+    CHECK(tunic && look_of(*tunic, none).held && look_of(*tunic, none).icon == "Armor_Adult_Normal");
+    // a song is tinted once held, a silhouette (no tint) before
+    const Cell* minuet = find(kSongs, "Item_Melody_ForestMinuet");
+    CHECK(minuet && !look_of(*minuet, none).held && look_of(*minuet, none).tint == 0);
+    g_counts["Item_Melody_ForestMinuet"] = 1;
+    CHECK(look_of(*minuet, none).held && look_of(*minuet, none).tint != 0);
+    // the pieces of heart: the glass always held, the quarters and the number written (0 too); unknown: no number
+    const Cell* pieces = find(kHearts, "$pieces");
+    CHECK(pieces && look_of(*pieces, none).held && look_of(*pieces, none).icon == "menu:CollectHeartBase_00");
+    CHECK(look_of(*pieces, none).amount == -1 && look_of(*pieces, none).quarters == 0);
+    Held zero; zero.feed.pieces = 0;
+    CHECK(look_of(*pieces, zero).amount == 0 && look_of(*pieces, zero).quarters == 0);
+    Held two; two.feed.pieces = 2;
+    CHECK(look_of(*pieces, two).amount == 2 && look_of(*pieces, two).quarters == 2);
+    if (!fails) std::puts("the on-screen tracker's cells");
+    return fails ? 1 : 0;
+}
+"""
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -87,6 +155,16 @@ def main():
         r = subprocess.run([str(exe)], capture_output=True, text=True)
         if r.returncode:
             raise SystemExit("FAIL: the layout:\n" + r.stdout)
+        print(r.stdout.strip())
+        cells_src, cells_copy, cells_exe = Path(tmp) / "cells.cpp", Path(tmp) / "trk_ov_cells_copy.cpp", Path(tmp) / "cells.exe"
+        cells_src.write_text(CELLS, encoding="utf-8")
+        text = (TRK / "trk_ov_cells.cpp").read_text(encoding="utf-8")
+        cells_copy.write_text(text.replace('#include "../../vk_menu.h"', "namespace mkwvk { int menu_item_held(const char*); }"), encoding="utf-8")
+        subprocess.run([args.cxx, "-std=c++20", "-O1", "-Wall", "-Wextra", "-Werror", "-I" + str(TRK), str(cells_src), str(cells_copy),
+                        str(TRK / "trk_icon_names.cpp"), "-o", str(cells_exe)], check=True)
+        r = subprocess.run([str(cells_exe)], capture_output=True, text=True)
+        if r.returncode:
+            raise SystemExit("FAIL: the cells:\n" + r.stdout)
         print(r.stdout.strip())
     print("PASS: the on-screen tracker's layout math")
 

@@ -16,8 +16,16 @@ void draw_cell(const Pen& p, ImVec2 a, const Look& look) {
     if (!art) return;
     const ImVec2 b(a.x + p.cell, a.y + p.cell);
     if (!look.held) return draw_silhouette(*p.c, art, a, b);
-    draw_icon(*p.c, art, a, b, false);
-    if (look.amount >= 0) edged_at(p, p.digits, p.cell * 0.46f, b.x, b.y - p.cell * 0.2f, true, ui::kInk, std::to_string(look.amount).c_str());
+    if (look.tint) draw_icon_tinted(*p.c, art, a, b, IM_COL32((look.tint >> 16) & 255, (look.tint >> 8) & 255, look.tint & 255, 255));
+    else draw_icon(*p.c, art, a, b, false);
+    for (int q = 0; q < look.quarters; q++) {   // (a heart's quarters held, on the glass, the same canvas)
+        const std::string name = "menu:CollectHeartPiece_0" + std::to_string(q);
+        if (const ui::Art* part = icon(name.c_str(), 128)) draw_icon(*p.c, part, a, b, false);
+    }
+    // (an amount in white; a tier, the step of a progressive item, in gold at the same place: told apart by colour)
+    const int number = look.amount >= 0 ? look.amount : look.tier;
+    if (number >= 0)
+        edged_at(p, p.digits, p.cell * 0.46f, b.x, b.y - p.cell * 0.2f, true, look.amount >= 0 ? ui::kInk : ui::kGoldHi, std::to_string(number).c_str());
 }
 
 void draw_group(const Pen& p, const Group& g, const Held& held, ImVec2 origin) {

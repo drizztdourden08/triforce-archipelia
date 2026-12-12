@@ -132,9 +132,13 @@ bool icon_gone(const char* name, int max_side) {
     return it != slots.end() && it->second.state == State::None;
 }
 
-void draw_icon(mkwvk::ui::Ctx& c, const mkwvk::ui::Art* t, ImVec2 a, ImVec2 b, bool dim) {
+void draw_icon_tinted(mkwvk::ui::Ctx& c, const mkwvk::ui::Art* t, ImVec2 a, ImVec2 b, ImU32 col) {
     const float k = std::min((b.x - a.x) / t->w, (b.y - a.y) / t->h), w = t->w * k * 0.5f, h = t->h * k * 0.5f;
     const ImVec2 m((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f);
-    mkwvk::ui::image(c, t, ImVec2(m.x - w, m.y - h), ImVec2(m.x + w, m.y + h), mkwvk::ui::alpha(IM_COL32_WHITE, dim ? 0.45f : 1.0f));
+    mkwvk::ui::image(c, t, ImVec2(m.x - w, m.y - h), ImVec2(m.x + w, m.y + h), col);
+}
+
+void draw_icon(mkwvk::ui::Ctx& c, const mkwvk::ui::Art* t, ImVec2 a, ImVec2 b, bool dim) {
+    draw_icon_tinted(c, t, a, b, mkwvk::ui::alpha(IM_COL32_WHITE, dim ? 0.45f : 1.0f));
 }
 }

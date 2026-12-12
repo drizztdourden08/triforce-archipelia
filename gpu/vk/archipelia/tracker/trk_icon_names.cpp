@@ -69,7 +69,7 @@ const char* family(const std::string& base) {
         {"Deku Nut", "Item_DekuNut"}, {"Deku Stick", "Item_DekuStick"}, {"Deku Sticks", "Item_DekuStick"},
         {"Deku Seeds", "Item_DekuSeed"}, {"Arrows", "Item_Arrow_Normal"}, {"Boss Key", "Item_Dungeon_BossKey"},
         {"Compass", "Item_Dungeon_Compass"}, {"Map", "Item_Dungeon_Map"}, {"Small Key", "Item_Dungeon_SmallKey"},
-        {"Small Key Ring", "Item_Dungeon_SmallKey"}, {"Piece of Heart", "menu:CollectHeartPiece_00"},
+        {"Small Key Ring", "Item_Dungeon_SmallKey"}, {"Piece of Heart", "menu:MapIconCollectHeartPiece_00"},
     };
     const auto it = m.find(base);
     return it == m.end() ? nullptr : it->second;

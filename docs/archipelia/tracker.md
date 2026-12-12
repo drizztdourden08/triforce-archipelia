@@ -246,6 +246,15 @@ loading or with the HUD hidden). The layout (`trk_ov_layout.cpp`, tested by `tes
 position (Middle or Screen edges) and the minimap's place (also Custom, which keeps the shift Screen edges gives it), stacks the blocks upward from the bottom, wraps them
 into columns and scales them evenly down if they do not fit; it sits above the room's plate when that shows.
 
+What the cells show (`trk_ov_cells.cpp`, tested by `tests/test_trk_ov_layout.py`): items in 6 columns (the pouches, the ranged
+weapons, the tools, the rest; a weapon shows its own ammunition once held: seeds on the slingshot, arrows on the bow, as the
+game's Items page does), equipment in 6 (swords and shields; the green tunic, always held, and the others), upgrades in one
+line of 8 (strength, scale, wallet, then the bomb, arrow, seed, stick and nut bags), songs in two lines of 6, the stones and
+medallions in one line of 9. A cell of more than one step (upgrades, ocarina, hookshot, giant's knife, magic) writes the step
+held, 1 to n, in gold where an amount (white) would go. A song held is drawn in the colour the game's songbook gives it (lifted
+a little to read on the picture), not held as its shape. The pieces of heart are the game's own glass heart with the quarters
+held over it (`CollectHeartPiece_00` to `_03`, in order), and the number 0 to 3 (none while not known).
+
 Where the values come from: the host (`ap_hudfeed.c`) sends, every 250 ms and only while a setting is on (ids 612 to 616:
 want, state with bit 0 save loaded and bit 1 HUD hidden, rupees, pieces of heart, maps and compasses of ten
 dungeons) from the save's own values (CurrentRupee, the pouch's Obj_Heart_Piece, DungeonInfo.*.IsGetMap and IsGetCompass).
