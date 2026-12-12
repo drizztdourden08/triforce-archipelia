@@ -346,7 +346,7 @@ def check_sources():
     # ((11-22) the options under the TV: drawn into ImGui's background list and the layer; the rest over the window after)
     layer = block(menu, "VkImageView menu_tv_layer(VkCommandBuffer cmd) {")
     in_order(layer, ["if (!on || !n64_screen_place(&x, &y, &pw, &ph, &w, &h)) return VK_NULL_HANDLE;",
-                     "if (s.start || !(s.open || s.game_tab || s.mods_row) || bugshot_state() == 1 || dev.hdr || !ui::begin(w, h))",
+                     "if (s.start || !(s.open || s.game_tab || s.panel_tab || s.mods_row) || bugshot_state() == 1 || dev.hdr || !ui::begin(w, h))",
                      "draw_overlays(w, h, s, ImGui::GetBackgroundDrawList());", "ui::record_layer(cmd, x, y, pw, ph);",
                      "tv_drawn = true, tv_layer = layer != VK_NULL_HANDLE"],
              "menu_tv_layer: the options are not drawn under the TV only while they show, into the background list and the layer")

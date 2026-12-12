@@ -421,7 +421,7 @@ def main():
 
     # the menu: the host's report of the directions held (each read), repeated as a pad's held direction
     opt = block(menu, "void menu_option_set(int id, int value) {")
-    check("mods_press.fetch_or(value & 0xff, std::memory_order_relaxed);" in opt and
+    check("mods_press.fetch_or(value & HOS_MODS_PRESS_MASK, std::memory_order_relaxed);" in opt and
           "mods_held_dirs.store(value >> HOS_MODS_HELD_SHIFT & HOS_MODS_PRESS_DIRS, std::memory_order_relaxed);" in opt,
           "the menu does not keep the directions the host tells as held")
     tick = block(menu, "void menu_tick() {")

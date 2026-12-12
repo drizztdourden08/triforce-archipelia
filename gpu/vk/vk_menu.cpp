@@ -10234,18 +10234,19 @@ void menu_tick() {
             pad_last = true;
         }
     }
-    for (int i : {1, 2, 3, 4, 7}) press[i] |= (game_keys_new >> i & 1) != 0;   // ((Triforce, 11-19) the game's keys on Mods, above)
-    if (entered_by_down) press[2] = false;   // ((Triforce, 11-19) the Down that brought the cursor onto Mods: the game list's move, made)
-    bool tab_left = press[10] || pad(HOS_PAD_LSHOULDER) || pad(HOS_PAD_LTRIGGER);
-    bool tab_right = press[11] || press[12] || pad(HOS_PAD_RSHOULDER) || pad(HOS_PAD_RTRIGGER);
     if (open_now.load() && page == kTrackerPage && tracker_mp) {   // Archipelia: the game's buttons as the host gave them (a test's too)
         press[1] |= (tracker_mp & HOS_MODS_PRESS_UP) != 0, press[2] |= (tracker_mp & HOS_MODS_PRESS_DOWN) != 0;
         press[3] |= (tracker_mp & HOS_MODS_PRESS_LEFT) != 0, press[4] |= (tracker_mp & HOS_MODS_PRESS_RIGHT) != 0;
         press[7] |= (tracker_mp & HOS_MODS_PRESS_A) != 0, press[5] |= (tracker_mp & HOS_MODS_PRESS_B) != 0;
-        tab_left |= (tracker_mp & HOS_MODS_PRESS_L) != 0, tab_right |= (tracker_mp & HOS_MODS_PRESS_R) != 0;
         press[13] |= (tracker_mp & HOS_MODS_PRESS_ZL) != 0, press[14] |= (tracker_mp & HOS_MODS_PRESS_ZR) != 0;
         pad_last = true;
     }
+    for (int i : {1, 2, 3, 4, 7}) press[i] |= (game_keys_new >> i & 1) != 0;   // ((Triforce, 11-19) the game's keys on Mods, above)
+    if (entered_by_down) press[2] = false;   // ((Triforce, 11-19) the Down that brought the cursor onto Mods: the game list's move, made)
+    bool tab_left = press[10] || pad(HOS_PAD_LSHOULDER) || pad(HOS_PAD_LTRIGGER);
+    bool tab_right = press[11] || press[12] || pad(HOS_PAD_RSHOULDER) || pad(HOS_PAD_RTRIGGER);
+    if (open_now.load() && page == kTrackerPage)   // Archipelia: and L and R, the host's
+        tab_left |= (tracker_mp & HOS_MODS_PRESS_L) != 0, tab_right |= (tracker_mp & HOS_MODS_PRESS_R) != 0;
     if (press[12] && (GetAsyncKeyState(VK_SHIFT) & 0x8000)) tab_left = true, tab_right = false;
     // ((Triforce) the keys the player bound to the Switch's L, R and B (triforce_options.ini key_l, key_r, key_b: Q, R and Shift
     // by default), which the tab strip's ends and the guides name (ui_ctx): our tabs and Back answer to them as the game's own
