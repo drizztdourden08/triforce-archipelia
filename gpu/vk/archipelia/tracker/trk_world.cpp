@@ -20,6 +20,8 @@ void parse_world(const nlohmann::json& w, World& o) {
     for (const auto& r : w.at("regions")) {
         o.region_time.push_back(r.value("time", 0));
         o.region_name.push_back(r.at("name").get<std::string>());
+        const auto d = r.find("dungeon");
+        o.region_dungeon.push_back(d != r.end() && d->is_string() ? d->get<std::string>() : std::string());
         o.region_exits.push_back(ints(r.at("exits")));
         o.region_locs.push_back(ints(r.at("locs")));
     }

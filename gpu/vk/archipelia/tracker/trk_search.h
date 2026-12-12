@@ -16,6 +16,9 @@ public:
     bool won() const;
     bool loc_access(int loc);                       // the location's region reached and its rule holding, at either age
     bool visited(int loc) const { return visited_[loc]; }
+    bool reached(int age, int region) const { return reached_[age][region]; }
+    bool loc_rule_holds(int loc, int age) { return test(w_.loc_rule[loc], age, w_.loc_region[loc]); }   // wherever its region is
+    void enter(int age, int region);                // a region reached whatever the exits' rules say, after settle()
     bool reach_tod(int region, int age, int flag) override;
     const std::vector<int>& counts() const { return cnt_; }
 

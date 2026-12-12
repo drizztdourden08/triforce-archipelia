@@ -194,7 +194,9 @@ OOTRR): reach regions per age from the root, open exits and locations whose comp
 of day per region. A location is
 
 - **Checked**: in the checked set;
-- **Available**: not checked, and `loc_access` holds after a sweep with the items held now;
+- **Available**: not checked, and `loc_access` holds after a sweep with the items held now. A made check in a region the sweep
+  does not reach shows that the player got there anyway (a trick the logic does not count), so the region is entered too, at the one
+  age that can have made the check, and what is there or beyond is judged from it (`trk_proven.cpp`);
 - **Locked**: not checked and not reachable now;
 - **Unknown**: the bundle is not there yet (OOTRR missing, the export failed): shown under All only, the header says why.
 
@@ -344,6 +346,7 @@ gpu/vk/archipelia/tracker/
   trk_rule.h / .cpp, trk_value.cpp      compiled rules evaluated (ev, value), Python-semantics values
   trk_search.h / .cpp                   the reach search (Search, explore)
   trk_sweep.h / .cpp                    held items, access and spheres
+  trk_proven.h / .cpp                   the places a made check shows the player entered
   trk_patch.h / .cpp                    an .apootrr patch to locations (Archipelago, Archipelia)
   trk_local.h / .cpp                    a local seed: triforce_rando.json and spoiler.txt
   trk_export.h / .cpp                   runs `ootrr ap-export` once per settings and caches the bundle

@@ -13,7 +13,8 @@ namespace ap::trk {
 /// by the server; the room's own start_inventory is a separate list (the apworld refuses OOTRR's start items there and
 /// pushes it as precollected), which the server sends as received items (location -2) and so arrives in work.held only
 std::map<std::string, int> held_items(const Store::Work& work);
-/// Per location of work.locs: Checked, Available (not checked, reachable with the items held now), Locked, or Unknown when
+/// Per location of work.locs: Checked, Available (not checked, reachable with the items held now, or from a place a
+/// made check shows the player entered: trk_proven.h), Locked, or Unknown when
 /// the world has no such location
 std::vector<Access> compute_access(const Bundle& b, const Store::Work& work);
 /// Per location: the round of a sweep from the start, collecting the own items found, in which it is first reached

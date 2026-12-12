@@ -104,6 +104,12 @@ void Search::settle(const std::map<int, int>& place) {
     }
 }
 
+void Search::enter(int age, int region) {
+    static const std::map<int, int> nothing;
+    reach(age, region);
+    settle(place_ ? *place_ : nothing);
+}
+
 bool Search::won() const { return ev(w_.goal, RuleCtx{&cnt_, kNoAge, 0, w_.root, nullptr}); }
 
 bool Search::loc_access(int l) {

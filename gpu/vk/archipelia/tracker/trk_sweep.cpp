@@ -1,5 +1,6 @@
 // Archipelia: the Tracker's access and spheres (see trk_sweep.h; logic.py Bundle.sweep, and the playthrough's spheres)
 #include "trk_sweep.h"
+#include "trk_proven.h"
 #include "trk_search.h"
 
 namespace ap::trk {
@@ -49,6 +50,10 @@ std::vector<Access> compute_access(const Bundle& b, const Store::Work& work) {
     const World& w = b.world;
     const std::vector<int> ix = world_index(w, work.locs);
     Search now = explore(w, b.fixed, extra_of(w, held_items(work)));
+    std::vector<int> made;
+    for (size_t i = 0; i < work.locs.size(); i++)
+        if (work.locs[i].checked && ix[i] >= 0) made.push_back(ix[i]);
+    reach_proven(w, now, made);
     std::vector<Access> access(work.locs.size(), Access::Unknown);
     for (size_t i = 0; i < work.locs.size(); i++) {
         if (work.locs[i].checked) access[i] = Access::Checked;

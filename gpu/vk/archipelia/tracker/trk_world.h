@@ -14,7 +14,7 @@ struct World {
     std::vector<bool> adv, event;            // an item that opens something; an event (not a real item)
     std::map<std::string, int> item_ix;      // the first index of a name
     std::vector<int> region_time;            // time-of-day flags a region has by itself
-    std::vector<std::string> region_name;
+    std::vector<std::string> region_name, region_dungeon;   // region_dungeon: empty outside a dungeon
     std::vector<std::vector<int>> region_exits, region_locs;
     std::vector<int> exit_from, exit_to;
     std::vector<nlohmann::json> exit_rule;
