@@ -154,5 +154,6 @@ void hos_archipelia_start(const char *image_path) {
     snprintf(mods_dir, sizeof mods_dir, "%s", mods);
     const int renames = ap_modswitch_apply(&fs, game, mods);
     if (renames >= 0) hos_log("archipelia: mod switch done, %d folder(s) renamed", renames);
+    ap_modswitch_unfinished(&fs, mods);
     if (ap_modswitch_active(&fs, mods, mod_seed)) hos_log("archipelia: the seed %s's mod is on", mod_seed);
 }

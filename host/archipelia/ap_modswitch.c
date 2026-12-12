@@ -32,6 +32,31 @@ static int move(const ApFs *fs, const char *mods, const char *from, const char *
     return ok;
 }
 
+static int has_name(const Names *list, const char *name) {
+    for (int i = 0; i < list->n; i++) if (!strcmp(list->name[i], name)) return 1;
+    return 0;
+}
+
+int ap_modswitch_unfinished(const ApFs *fs, const char *mods_dir) {
+    Names names = {(char(*)[NAME_MAX_LEN])malloc((size_t)NAMES_MAX * NAME_MAX_LEN), 0};
+    if (!names.name) return 0;
+    int renames = 0;
+    if (fs->list(fs->user, mods_dir, collect, &names)) {
+        for (int i = 0; i < names.n; i++) {
+            char off[32];   /* (more "-" while an earlier one has the name) */
+            if (strncmp(names.name[i], "Archipelia ", 11) || !ap_key_ok(names.name[i] + 11)) continue;
+            for (int dashes = 1; dashes <= 7; dashes++) {
+                snprintf(off, sizeof off, "%.*s%.23s", dashes, "-------", names.name[i]);
+                if (has_name(&names, off)) continue;
+                renames += move(fs, mods_dir, names.name[i], off);
+                break;
+            }
+        }
+    }
+    free(names.name);
+    return renames;
+}
+
 int ap_modswitch_apply(const ApFs *fs, const char *game_dir, const char *mods_dir) {
     char file[1100], want[NAME_MAX_LEN + 8], off[NAME_MAX_LEN + 16];
     snprintf(file, sizeof file, "%s/archipelia/next-mod.txt", game_dir);

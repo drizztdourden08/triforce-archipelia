@@ -421,6 +421,15 @@ static void test_modswitch(void) {
     CHECK(has_rename("~Archipelia ffffffffffff>-~Archipelia ffffffffffff"));
     CHECK(has_rename("-~Archipelia 0123456789ab>~Archipelia 0123456789ab"));
     CHECK(removed == 1);
+
+    // a build that was cut off is turned off at any start; a name already taken gets one more "-"; other mods stay
+    snprintf(names[0], 64, "Archipelia 44340d6d4647"), snprintf(names[1], 64, "~Archipelia 0123456789ab");
+    snprintf(names[2], 64, "Archipelia ffffffffffff"), snprintf(names[3], 64, "-Archipelia ffffffffffff");
+    snprintf(names[4], 64, "Archipelia textures");
+    n_names = 5, n_renames = 0;
+    CHECK(ap_modswitch_unfinished(&fs, "game/mods") == 2);
+    CHECK(has_rename("Archipelia 44340d6d4647>-Archipelia 44340d6d4647"));
+    CHECK(has_rename("Archipelia ffffffffffff>--Archipelia ffffffffffff"));
 }
 
 /* I-79: a new game of this play is linked as fresh with no N; a loaded save waiting to be linked still asks (H unlinked) */

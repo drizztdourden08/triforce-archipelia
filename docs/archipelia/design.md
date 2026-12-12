@@ -306,6 +306,10 @@ Mod switch: `<game>/archipelia/next-mod.txt` holds one folder name (`~Archipelia
 folder `hos_mods_init` indexes, every other folder whose name starts with `~Randomizer` or `~Archipelia` is renamed
 with a leading `-`, the named one loses a leading `-` if it has one, and the file is deleted. Renames only, logged.
 
+A seed's build that was cut off keeps the name it is built under, `Archipelia <seed_key>` (no `~`). At every start such a
+folder gets a leading `-` (`ap_modswitch_unfinished`). Left on, its files that the room's seed has no version of were loaded:
+on 2026-12-12 Jabu-Jabu's mouth led to the Bottom of the Well, as an older seed had it.
+
 Maps and compasses of a `remove` seed (owner, 2026-12-12): `shuffle_mapcompass = remove` means the player has no dungeon
 map or compass; only `startwith` gives them. The pinned OOTRR reads `remove` as "removed and their effects are always on"
 (its own settings text) and its generated `Sequence/SetPouchAndStatusForGameStart.module.ainb` sets
