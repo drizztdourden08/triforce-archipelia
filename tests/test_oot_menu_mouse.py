@@ -641,7 +641,8 @@ static int64_t now_ns = 1000000000;
 int64_t hos_now_ns(void) { return now_ns; }
 void hos_log(const char *fmt, ...) { (void)fmt; }
 static int told, told_id, told_value;
-void rx_option_set(int id, int value) { told++, told_id = id, told_value = value; }
+static int paused_told;   /* (Archipelia: HOS_OPT_AP_PAUSED, told each frame of the screen beside it: counted apart) */
+void rx_option_set(int id, int value) { if (id == HOS_OPT_AP_PAUSED) { paused_told++; return; } told++, told_id = id, told_value = value; }
 void hos_hid_tap(const char *press) { (void)press; }   /* ((Triforce, 11-22) benchmark mode's presses, both halves': off here) */
 void hos_input_clear_toggles(void) {}   /* ((Triforce) 11-24: host/nn_hid.c's, which the other half's focus hook calls) */
 int hos_oot_autoload_wants(void) { return 0; }   /* ((Triforce) the Skip title screen row: Off here) */
@@ -669,6 +670,7 @@ int main(void) {
     CHECK(told == 0 && !hos_oot_options_front());
     hos_oot_menu_tick(&ctx, options);
     CHECK(told == 1 && told_id == HOS_OPT_GAME_OPTIONS && told_value == 1);
+    CHECK(paused_told > 0);
     CHECK(hos_oot_options_front());
     now_ns += 100000000;   /* (0.1 s on, no frame of it between: still in front) */
     CHECK(hos_oot_options_front());
