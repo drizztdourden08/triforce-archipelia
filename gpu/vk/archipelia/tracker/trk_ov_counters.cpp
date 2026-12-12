@@ -31,7 +31,7 @@ void draw_counters(const Pen& p, const Held& held, float right, float y) {
     if (!(up |= counters_ready())) return;
     const float px = p.cell * 0.9f, side = p.cell * 0.85f;
     std::vector<Row> rows;
-    float widest = 0;
+    float widest = ui::size_of(p.digits, px, on(kRupees) ? "9999" : "99").x;   // (the room kept: the pictures stay put as a number grows)
     for (const Counter& k : kCounters) {
         if (!on(k.cat)) continue;
         const int number = k.pouch ? ::mkwvk::menu_item_held(k.pouch) : held.feed.rupees;
