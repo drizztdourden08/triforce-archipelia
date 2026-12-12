@@ -67,7 +67,7 @@ enum { HOS_OPT_MODS_LIST = 150, HOS_OPT_MODS_X0, HOS_OPT_MODS_X1, HOS_OPT_MODS_Y
        HOS_OPT_MODS_SELECTED, HOS_OPT_MODS_PRESS };
 enum { HOS_MODS_LIST_SHOWN = 1, HOS_MODS_LIST_LAST_FOCUSED = 2, HOS_MODS_LIST_TITLE = 4 };
 enum { HOS_OPT_MODS_ALPHA = 162 };
-enum { HOS_OPT_AP_PANEL = 608, HOS_OPT_AP_GOTO = 617 };   /* Archipelia */
+enum { HOS_OPT_AP_PANEL = 608, HOS_OPT_AP_GOTO = 617, HOS_OPT_AP_PAUSED = 618 };   /* Archipelia */
 """
 
 # (included first in both files: the key state the menu reads is the fixture's)

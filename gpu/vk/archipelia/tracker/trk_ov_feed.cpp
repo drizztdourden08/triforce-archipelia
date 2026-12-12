@@ -2,6 +2,7 @@
 #include <atomic>
 #include <cstdint>
 #include "../../vk_api.h"
+#include "../../vk_menu.h"
 #include "trk_ov.h"
 #include "trk_ov_feed.h"
 #include "trk_ov_settings.h"
@@ -42,9 +43,9 @@ bool seed_ask() {
     return asked = true;
 }
 
-bool showing() {   // (nothing on: one check. Else a save in play, the HUD up, and the game's pause panel not)
+bool showing() {   // (nothing on: one check. Else a save in play, the HUD up, and no pause menu, panel, list or menu of ours over the game)
     if (!any_on()) return false;
     const Feed f = feed();
-    return f.play && !f.hidden && panel_page() == kPanelNone;
+    return f.play && !f.hidden && panel_page() == kPanelNone && !panel_runs() && !paused() && !::mkwvk::menu_is_open();
 }
 }
