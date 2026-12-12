@@ -76,7 +76,14 @@ int count_of(const Step& step, const Held& held) {
     const std::string name = step.pouch;
     if (name == "$hearts") return held.feed.quarters > 0 ? held.feed.quarters / 4 : 0;
     if (name[0] == '@') {
-        const auto it = held.store.find(name.substr(1));
+        const std::string logic = name.substr(1);
+        if (logic == "Bottle") {   // (every bottle: the empty one, the filled ones and Ruto's Letter)
+            int n = 0;
+            for (const auto& [item, have] : held.store)
+                if (item == "Bottle" || item == "Rutos Letter" || item.rfind("Bottle with ", 0) == 0) n += have;
+            return n;
+        }
+        const auto it = held.store.find(logic);
         return it == held.store.end() ? 0 : it->second;
     }
     return std::max(0, ::mkwvk::menu_item_held(step.pouch));

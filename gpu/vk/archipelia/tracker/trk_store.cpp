@@ -73,7 +73,16 @@ void Store::set_checked_names(uint64_t gen, const std::set<std::string>& names) 
 
 std::map<std::string, int> Store::held() const {
     const std::lock_guard lock(mu_);
-    return held_;
+    if (s_.source != Source::Local) return held_;
+    std::map<std::string, int> own;   // (a local seed: the items of its own checks made, as trk_sweep.cpp's held_items)
+    for (const Loc& l : s_.locs)
+        if (l.checked && l.own && !l.item.empty()) own[l.item]++;
+    return own;
+}
+
+Counts Store::counts() const {
+    const std::lock_guard lock(mu_);
+    return s_.counts;
 }
 
 void Store::set_held(const std::map<std::string, int>& held) {

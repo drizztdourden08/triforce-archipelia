@@ -49,6 +49,10 @@ int main() {
     CHECK(near(big.x1 - big.x0, 792) && big.x1 <= 1920 * 0.99f + 0.5f);   // (a larger frame is held in the canvas too)
     Box bad = minimap_box(true, 40, 0, 100);      // out of the game's range: its own place
     CHECK(near(bad.x0, 1200));
+    Box wide = minimap_box(false, 0, 0, 100, 480, 2400);   // Screen edges on a wider picture: shifted right by ex
+    CHECK(near(wide.x0, 1200 + 480) && near(wide.x1, 1860 + 480));
+    Box wide_moved = minimap_box(true, -10, 0, 100, 480, 2400);   // Custom moves by a tenth of the wider half (2 * 2400 * 0.1)
+    CHECK(near(wide_moved.x0, 1200 + 480 - 480));
 
     // the blocks: stacked from the bottom, a full column starts the next to its right
     const std::vector<Block> three = {{6, 2}, {6, 2}, {6, 2}};

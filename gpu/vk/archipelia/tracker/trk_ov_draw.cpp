@@ -36,7 +36,7 @@ void refresh(Cache& k, bool want_counts) {
     if (now - k.held_at > std::chrono::milliseconds(500)) k.held = store().held(), k.held_at = now;
     if (!want_counts) return;
     k.source = store().source();
-    if (const uint64_t v = store().version(); v != k.version) k.version = v, k.counts = store().snapshot().counts;
+    if (const uint64_t v = store().version(); v != k.version) k.version = v, k.counts = store().counts();
 }
 
 struct Item { int cat; Block block; };
@@ -48,9 +48,12 @@ void draw(ui::Ctx& c, const Hud& hud) {
     const float kx = g.w / 3840.0f, ky = g.h / 2160.0f, k = std::min(kx, ky);
     const Span span = hud_span(hud.screen_edges, g.pic_x, g.pic_w, g.pic_h, g.x, g.w);
     const auto left = [&](float u) { return span.x0 + (u + 1920.0f) * kx; };
-    const auto right = [&](float u) { return span.x1 - (1920.0f - u) * kx; };
+    const float mid = (span.x0 + span.x1) * 0.5f, half = std::max(1920.0f, (span.x1 - span.x0) * 0.5f / kx);
+    const auto across = [&](float u) { return mid + u * kx; };   // (a box of the canvas from its middle: the minimap's)
+    const bool wider = hud.grid.pic_h > 0 && hud.grid.pic_w / hud.grid.pic_h >= 16.0f / 9.0f - 0.001f;   // (the game leaves a narrower picture's HUD as it is, Custom too)
+    const float ex = hud.screen_edges && wider ? half - 1920.0f : 0.0f;
     const auto down = [&](float u) { return g.y + (1080.0f - u) * ky; };
-    const Box mini = minimap_box(hud.custom, hud.minimap_x, hud.minimap_y, hud.minimap_scale);
+    const Box mini = minimap_box(hud.custom && wider, hud.minimap_x, hud.minimap_y, hud.minimap_scale, ex, half);
     Cache& cache_now = cache();
     refresh(cache_now, on(kCounts));
     Held held;
@@ -72,7 +75,7 @@ void draw(ui::Ctx& c, const Hud& hud) {
         const float x0 = left(kLeft), top = down(kTop);
         float bottom = down(kBottom);
         if (hud.plate) bottom = std::min(bottom, c.h - 64.0f * c.s);   // (the room's plate: ap_badge's 34 tall, 18 from the corner, at the window's)
-        const float area_w = right(mini.x0 - kClear) - x0, area_h = bottom - top;
+        const float area_w = across(mini.x0 - kClear) - x0, area_h = bottom - top;
         if (area_w > 0 && area_h > 0) {
             std::vector<Block> blocks;
             for (const Item& i : items) blocks.push_back(i.block);
@@ -88,6 +91,6 @@ void draw(ui::Ctx& c, const Hud& hud) {
             }
         }
     }
-    if (on(kRupees) && held.feed.rupees >= 0) draw_rupees(pen, held.feed.rupees, right(mini.x1), down(mini.y1 + 62.0f));
+    if (on(kRupees) && held.feed.rupees >= 0) draw_rupees(pen, held.feed.rupees, across(mini.x1), down(mini.y1 + 62.0f));
 }
 }

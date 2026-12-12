@@ -12,7 +12,9 @@ Span hud_span(bool edges, float pic_x, float pic_w, float pic_h, float grid_x, f
 /// A box of the 3840 x 2160 canvas (units from the middle, y up)
 struct Box { float x0 = 0, y0 = 0, x1 = 0, y1 = 0; };
 /// The minimap's frame: the game's own, or where Custom puts it (host/hos_wide_ui.c hud_transform: x, y and scale in hundredths)
-Box minimap_box(bool custom, int x, int y, int scale);
+/// ex: how far Screen edges moves it right from the game's 1920 half (half_x - 1920 on a wider picture, else 0); half_x: the canvas's
+/// half width in units (1920, more on a wider picture with Screen edges); the box is in units from the canvas's middle
+Box minimap_box(bool custom, int x, int y, int scale, float ex = 0.0f, float half_x = 1920.0f);
 
 /// A block's size in cells
 struct Block { int cols = 1, rows = 1; };
