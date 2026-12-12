@@ -2,6 +2,7 @@
 // the mods folder and its patch, the received items kept on disk (missing and damaged files read as none), the store's list kept
 // across the room connecting, the panel's header fade. Prints "tracker offline ok".
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -106,13 +107,35 @@ int main() {
     CHECK(st.snapshot().locs[0].access == ap::trk::Access::Unknown && st.take_work().held.empty());
 
     // the panel's header: none while it does not run; fades in after its first frames
-    CHECK(ap::trk::panel_page() == ap::trk::kPanelNone && ap::trk::panel_fade() == 0.0f);
+    CHECK(ap::trk::panel_page() == ap::trk::kPanelNone && ap::trk::panel_fade().names == 0.0f);
     ap::trk::panel_set(3);
-    CHECK(ap::trk::panel_page() == ap::trk::kPanelMap && ap::trk::panel_fade() == 0.0f);
+    CHECK(ap::trk::panel_page() == ap::trk::kPanelMap && ap::trk::panel_fade().names == 0.0f);
     std::this_thread::sleep_for(std::chrono::milliseconds(400));
-    CHECK(ap::trk::panel_page() == ap::trk::kPanelMap && ap::trk::panel_fade() == 1.0f);   // (a hitch: no frame of the game came, the panel stays)
+    CHECK(ap::trk::panel_page() == ap::trk::kPanelMap && ap::trk::panel_fade().names == 1.0f && ap::trk::panel_fade().band == 1.0f);   // (a hitch: no frame of the game came, the panel stays)
     ap::trk::panel_set(3);
-    CHECK(ap::trk::panel_fade() == 1.0f);   // (and does not come in anew after it)
+    CHECK(ap::trk::panel_fade().names == 1.0f);   // (and does not come in anew after it)
+    // a page gap with the frame running: the page stays as it was, nothing fades
+    for (int i = 0; i < 5; i++) {   // (200 ms: the page, told 250 ms ago at most, still stands)
+        ap::trk::panel_frame(), ap::trk::panel_set(4);
+        std::this_thread::sleep_for(std::chrono::milliseconds(40));
+    }
+    CHECK(ap::trk::panel_page() == ap::trk::kPanelMap && ap::trk::panel_fade().names == 1.0f && ap::trk::panel_fade().band == 1.0f);
+    ap::trk::panel_set(2);   // (the page named: the frame's run goes on, no new run)
+    CHECK(ap::trk::panel_page() == ap::trk::kPanelThreads && ap::trk::panel_fade().names == 1.0f);
+    ap::trk::panel_set(3);
+    // the pieces of the fade: the band opaque by 35 ms, the names from 30 to 230 ms, both out from 60 ms after the last frame
+    CHECK(ap::trk::fade_of(0, 0).band == 0.0f && ap::trk::fade_of(0, 0).names == 0.0f);
+    CHECK(ap::trk::fade_of(35, 0).band == 1.0f && ap::trk::fade_of(35, 0).names > 0.0f && ap::trk::fade_of(35, 0).names < 0.05f);
+    CHECK(std::fabs(ap::trk::fade_of(100, 0).names - 0.35f) < 0.001f && ap::trk::fade_of(100, 0).band == 1.0f);
+    CHECK(ap::trk::fade_of(230, 0).names == 1.0f && ap::trk::fade_of(230, 60).names == 1.0f);
+    CHECK(ap::trk::fade_of(1000, 135).band == 0.5f && ap::trk::fade_of(1000, 210).names == 0.0f);
+    // paused: told each frame a pause screen runs, gone once the game has shown frames without it for 150 ms
+    CHECK(!ap::trk::paused());
+    ap::trk::paused_set();
+    CHECK(ap::trk::paused());
+    for (int i = 0; i < 5; i++) ap::trk::panel_frame();
+    std::this_thread::sleep_for(std::chrono::milliseconds(200));
+    CHECK(!ap::trk::paused());
     for (int i = 0; i < 5; i++) ap::trk::panel_frame();
     std::this_thread::sleep_for(std::chrono::milliseconds(300));
     CHECK(ap::trk::panel_page() == ap::trk::kPanelNone && ap::trk::panel_fade() == 0.0f);   // (the game went on without it)

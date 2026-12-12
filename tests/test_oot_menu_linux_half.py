@@ -68,7 +68,7 @@ extern uint8_t *fake_heap;
 void hos_log(const char *fmt, ...);
 int64_t hos_now_ns(void);
 """
-VK_API_H = "#pragma once\nenum { HOS_OPT_GAME_OPTIONS = 48, HOS_OPT_AP_PANEL = 608 };\n"
+VK_API_H = "#pragma once\nenum { HOS_OPT_GAME_OPTIONS = 48, HOS_OPT_AP_PANEL = 608, HOS_OPT_AP_PAUSED = 618 };\n"
 BENCH_H = r"""
 #pragma once
 #include <stdint.h>

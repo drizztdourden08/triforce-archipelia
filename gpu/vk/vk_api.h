@@ -309,7 +309,10 @@ enum { HOS_OPT_AP_LOAD_X = 604, HOS_OPT_AP_LOAD_Y, HOS_OPT_AP_LOAD_MARK, HOS_OPT
    presses included): HOS_OPT_MODS_PRESS, and the game is given none while it is open or for the L or R that opens it */
 /* Archipelia: HOS_OPT_AP_PANEL's value with bit 30 set is not a page but a chunk of a name the game's panel header shows
    (host/archipelia/ap_panel_names.c, gpu/vk/archipelia/tracker/trk_panel_names.h): tab (0 to 2) << 28, chunk number (0 to 15)
-   << 24, three bytes of its UTF-8 text, low first; the chunk holding the NUL ends the name, an empty one clears it */
+   << 24, three bytes of its UTF-8 text, low first; the chunk holding the NUL ends the name, an empty one clears it.
+   Otherwise option_set's bits 0-1 are the page + 1 as above (0: no page named, the one before stands) and bit 2 is set each frame the
+   panel's frame screen runs (value 4 alone: between two pages, or on each page beside its own): the panel's fades follow the frame
+   screen, the page follows the pages */
 enum { HOS_OPT_AP_PANEL = 608 }; // Archipelia
 /* Archipelia: the Tracker's local watch (host/archipelia/ap_trkwatch.h, gpu/vk/archipelia/tracker/trk_watch.h), a channel
    of its own beside the room's: HOS_OPT_AP_TRK_DOWN, option: the next byte of a renderer line, 0 none. HOS_OPT_AP_TRK_UP,
@@ -325,6 +328,10 @@ enum { HOS_OPT_AP_HUD_WANT = 612, HOS_OPT_AP_HUD_STATE = 613, HOS_OPT_AP_HUD_RUP
    option, read by the host: the panel page + 1 (1 Key Items, 2 Threads of Time, 3 Map) the Tracker is being left toward (L, R or a
    click on one of the names), with the page + 1 that runs now << 2; 0 none: the host steps the panel there (host/archipelia/ap_panelstep.c), the Tracker up till it shows */
 enum { HOS_OPT_AP_GOTO = 617 }; // Archipelia
+/* Archipelia: HOS_OPT_AP_PAUSED, option_set (any value) by the host (host/oot_menu.c) each frame a pause screen runs: the + menu, the
+   game's Options screen, and the lists and dialogs under the + menu. The on-screen tracker is hidden while it is fresh (about 150 ms
+   of the game's frames, gpu/vk/archipelia/tracker/trk_panel.h paused) */
+enum { HOS_OPT_AP_PAUSED = 618 }; // Archipelia
 /* ((Triforce) 11-24: the Graphics and Display tabs' feature rows, 240 to 279 theirs. HOS_OPT_SHADOW_RES, option: the
    Graphics tab's Shadow resolution row, the size the sun's shadow cascades are drawn at: 0 the game's own (1600), 1 2200,
    2 3072 (host/oot_shadow.c, read each frame; host/oot_shadow_fit.c keeps the nearest cascade steady at 3072) */

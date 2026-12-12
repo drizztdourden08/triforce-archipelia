@@ -1141,7 +1141,7 @@ static int mods_entry_hit(float x, float y) {
    list loses it for 6 to 24 frames as it moves), the one that came last (a dialog over the menu that opened it). Whether a screen has a focused button is looked at 10 times a second (each look reads its list).
    (Triforce) The game's Options screen has the mouse with no focused button found as well: our tabs over its header take
    the mouse (gpu/vk/vk_menu.cpp), and a screen the mouse is not freed for leaves it the camera's, captured and hidden */
-typedef struct { uint64_t screen, vt; int64_t first_ns, seen_ns, lost_ns; int focus, running, options; unsigned n; } Seen;
+typedef struct { uint64_t screen, vt; int64_t first_ns, seen_ns, lost_ns; int focus, running, options, from_pause; unsigned n; } Seen;
 static Seen seen[24];
 static SRWLOCK seen_lock = SRWLOCK_INIT;   /* (the screens' updates run on several of the game's threads at once) */
 
@@ -1182,7 +1182,8 @@ void hos_oot_menu_tick(Ctx *c, uint64_t screen) {
     const int64_t now = hos_now_ns();
     AcquireSRWLockExclusive(&seen_lock);
     Seen *me = screen_seen(screen, now);
-    if (!me->running) {
+    const int begun = !me->running;
+    if (begun) {
         me->running = 1;
         if (trace) hos_log("menu: screen %#llx (vtable %#llx) runs", (unsigned long long)screen, (unsigned long long)peek64(screen));
     }
@@ -1195,6 +1196,9 @@ void hos_oot_menu_tick(Ctx *c, uint64_t screen) {
     static int64_t pause_ran_ns;   /* (under seen_lock) */
     static int options_from_pause;
     if (peek64(screen) == PAUSE_SCREEN_VTABLE) pause_ran_ns = now, InterlockedExchange64(&pause_seen_ns, (LONG64)now);
+    /* (Archipelia: a run of a screen began while the pause menu ran, or under a second after, is a pause screen's: the Save and Load
+       lists and dialogs under it, once it has a focused button below. Never the HUD, which runs all the time) */
+    if (begun) me->from_pause = peek64(screen) != HUD_SCREEN_VTABLE && pause_ran_ns && now - pause_ran_ns < 1000000000LL;
     if (me->options) {
         const LONG64 was = InterlockedCompareExchange64(&options_seen_ns, 0, 0);
         if (!was || now - was >= 200000000LL) options_from_pause = pause_ran_ns && now - pause_ran_ns < OPTIONS_FROM_PAUSE_NS;
@@ -1230,9 +1234,24 @@ void hos_oot_menu_tick(Ctx *c, uint64_t screen) {
         map_page = frame && !other;
         if (trace && map_page != was) hos_log("menu: the panel's Map page %s", map_page ? "shown" : "gone");
     }
-    {   /* (Archipelia: the panel's page that runs, named to the renderer for the Tracker beside it: HOS_OPT_AP_PANEL) */
-        const int pp = panel_page(screen);
-        if (pp >= 0) rx_option_set(HOS_OPT_AP_PANEL, pp + 1);
+    {   /* (Archipelia: the panel's page that runs, named to the renderer for the Tracker beside it: HOS_OPT_AP_PANEL. The panel's
+           frame screen runs on every page and between them: bit 2 each frame, with the page named only once Key Items' and
+           Threads' screens have not run for 3 updates of the frame (counted in its updates, not time: the Map, sooner than map_page) */
+        static unsigned frame_updates, other_at;   /* (under seen_lock) */
+        int pause_runs = 0;
+        for (int i = 0; i < (int)(sizeof seen / sizeof *seen); i++)
+            if (seen[i].screen && seen[i].running && (seen[i].vt == PAUSE_SCREEN_VTABLE || seen[i].screen == pause_screen_now())) pause_runs = 1;
+        if (peek64(screen) == PANEL_FRAME_VTABLE) {
+            if (begun) other_at = frame_updates;
+            frame_updates++;
+            if (!pause_runs) rx_option_set(HOS_OPT_AP_PANEL, 4 | (frame_updates - other_at >= 3 ? 3 : 0));
+        } else {
+            const int pp = panel_page(screen);
+            if (pp >= 0) other_at = frame_updates, rx_option_set(HOS_OPT_AP_PANEL, pp + 1);
+        }
+        /* (HOS_OPT_AP_PAUSED: a pause screen runs: the + menu, the Options, a list or dialog under the + menu with a focused button) */
+        if (peek64(screen) == PAUSE_SCREEN_VTABLE || screen == pause_screen_now() || me->options || (me->from_pause && (me->focus || now - me->lost_ns < 500000000)))
+            rx_option_set(HOS_OPT_AP_PAUSED, 1);
     }
     const Seen *front = NULL;
     for (int i = 0; i < (int)(sizeof seen / sizeof *seen); i++)
@@ -1320,6 +1339,9 @@ void hos_oot_menu_tick(Ctx *c, uint64_t screen) {
     oot_menu_screen_tick(vt);   /* ((Triforce) the screen's class, each frame it runs: oot_title_movie.h) */
     if (vt == 0x84c07798ULL || vt == 0x84c04a18ULL)   /* (Archipelia: the panel's page, for the Tracker: HOS_OPT_AP_PANEL) */
         rx_option_set(HOS_OPT_AP_PANEL, vt == 0x84c07798ULL ? 1 : 2);
+    else if (vt == PANEL_FRAME_VTABLE && !(pause_ran_ns && now - pause_ran_ns < 200000000LL))   /* (its frame runs, between the pages too: bit 2) */
+        rx_option_set(HOS_OPT_AP_PANEL, 4);
+    if (vt == PAUSE_SCREEN_VTABLE || vt == OPTIONS_SCREEN_VTABLE) rx_option_set(HOS_OPT_AP_PAUSED, 1);   /* (Archipelia: a pause screen runs) */
     if (vt != OPTIONS_SCREEN_VTABLE) return;
     static int tabs = -1;
     if (tabs < 0) {

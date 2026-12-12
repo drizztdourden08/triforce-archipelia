@@ -7993,7 +7993,7 @@ void draw_game_tab(ui::Ctx& c) {
 
 /// Archipelia: the Tracker's header over the game's pause panel's, while the panel shows one of its pages and the Tracker is shut:
 /// the four names with the running page chosen, so the Tracker is seen as the next page (tracker/trk_panel.h). On the game's grid
-/// over its header wherever the picture is, and as draw_game_tab, in with the panel's first frames and out once it no longer runs
+/// over its header wherever the picture is; in with the panel's first frames as the game's header does, out once it no longer runs
 void draw_panel_header(ui::Ctx& c) {
     const game_grid::Column col = pages_column(c.w, c.h, true);
     ui::Ctx k = column_ctx(c, col);
@@ -8003,11 +8003,7 @@ void draw_panel_header(ui::Ctx& c) {
     push_window_clip(c.d, col.map, c.w, c.h);
     ap::trk::panel_header_draw(k);
     c.d->PopClipRect();
-    put_on_grid(c.d, vtx0, cmd0, col.map, window_clip);
-    static const bool still = getenv("RX_VK_UI_STILL") != nullptr;
-    const float f = still ? 1.0f : ap::trk::panel_fade();
-    if (f < 1)
-        for (int i = vtx0; i < c.d->VtxBuffer.Size; i++) c.d->VtxBuffer[i].col = ui::alpha(c.d->VtxBuffer[i].col, f);
+    put_on_grid(c.d, vtx0, cmd0, col.map, window_clip);   // (the fade is the header's own: its band, then its names: trk_panel.h PanelFade)
 }
 
 /// (Triforce) A line at the foot of the screen for a moment, as a guide of the game's: the Debug tab unlocked or locked
@@ -9209,6 +9205,7 @@ void menu_option_set(int id, int value) {
     }
     if (id >= HOS_OPT_AP_LOAD_X && id <= HOS_OPT_AP_LOAD_COUNT) return ap::load_marks_set(id - HOS_OPT_AP_LOAD_X, value);   // Archipelia: the Load list's marks
     if (id == HOS_OPT_AP_GOTO) return ap::trk::panel_open_ask();   // Archipelia: the host's click on the Tracker's name in the panel's header
+    if (id == HOS_OPT_AP_PAUSED) return ap::trk::paused_set();   // Archipelia: a pause screen runs (the on-screen tracker hides)
     if (id == HOS_OPT_AP_PANEL) return ap::trk::panel_set(value);   // Archipelia: the game's pause panel's page, for the Tracker
     if (id >= HOS_OPT_AP_HUD_STATE && id <= HOS_OPT_AP_HUD_MAPS) return ap::trk::ov::feed_set(id, value);   // Archipelia: the on-screen tracker's feed
     if (id == HOS_OPT_AP_TRK_UP) return ap::trk::watch_put_up(value);   // Archipelia: the Tracker's local watch, a byte up
@@ -10403,7 +10400,9 @@ void menu_tick() {
             lr[side] |= game_lr[side];
             if (tracker_mp & (side ? HOS_MODS_PRESS_R : HOS_MODS_PRESS_L)) lr[side] = by_pad = true;   // (the host's, a test's too)
         }
-        if (ap::trk::panel_open_take() || ap::trk::panel_opens(lr[0], lr[1])) {   // (or the host's click on the Tracker's name: open it from the page that runs)
+        const bool asked = ap::trk::panel_open_take();   // (the host's click on the Tracker's name: open it from the page that runs)
+        if (asked || ap::trk::panel_opens(lr[0], lr[1])) {
+            mods_sound(!asked && lr[0] && !lr[1] ? HOS_MENU_SOUND_TAB_LEFT : HOS_MENU_SOUND_TAB_RIGHT), tick_sound_done = true;   // (the game's page turn: sound_of adds none)
             tracker_leaves = false;
             open_now = true, page = kTrackerPage, cur_tab = TAB_SYSTEM, pad_last = auto_pad = by_pad;
             ui::want_glyphs();
@@ -10412,7 +10411,8 @@ void menu_tick() {
             tab_left = tab_right = false, menu_refresh = true;
         }
     }
-    if (open_now.load() && page == kTrackerPage && (ap::trk::panel_page() < 0 || (tracker_leaves && ap::trk::panel_leaving() == ap::trk::kPanelNone))) open_now = false, page = 0, menu_refresh = true;
+    if (open_now.load() && page == kTrackerPage && (ap::trk::panel_page() < 0 || (tracker_leaves && ap::trk::panel_leaving() == ap::trk::kPanelNone)))
+        open_now = false, page = 0, menu_refresh = true, tick_sound_done = true;   // (left: the game's turns sounded, sound_of adds no close)
     ap::trk::panel_note(menu_tracker_open());
     if (ap::trk::ov::seed_ask()) ap_tracker_seed();
     bool changed = menu_refresh;
@@ -11023,7 +11023,10 @@ void menu_tick() {
             if (!turns) ap::trk::panel_back();
             const int to = ap::trk::page_leave() ? ap::trk::page_leave_to() : tab_left ? ap::trk::kPanelMap : tab_right ? ap::trk::kPanelKeyItems : ap::trk::panel_page();
             if (to != ap::trk::panel_page()) ap::trk::panel_goto(to), tracker_leaves = true;
-            else open_now = false, page = 0;
+            else {
+                open_now = false, page = 0;
+                if (turns) mods_sound(tab_right ? HOS_MENU_SOUND_TAB_RIGHT : HOS_MENU_SOUND_TAB_LEFT);   // (the page under it: no host steps, so the turn's sound is ours; a click on a name is toward the left; Back is the game's own)
+            }
             changed = true;
         }
         ap::trk::panel_note(menu_tracker_open());

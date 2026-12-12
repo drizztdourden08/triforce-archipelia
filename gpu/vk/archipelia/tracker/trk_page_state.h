@@ -54,7 +54,7 @@ bool options_pointer(PState& s, float x, float y, bool click);            // the
 float draw_options(ui::Ctx& c, PState& s, float x0, float x1, float top, float k);   // the heading and the rows; the y under them
 constexpr int kGameTabs = 3;          // the panel's own pages before ours: Key Items, Threads of Time, Map
 constexpr const char* kTabNames[kGameTabs + 1] = {"Key Items", "Threads of Time", "Map", "Tracker"};
-void draw_tabs(ui::Ctx& c, PState& s, int sel = kGameTabs);             // trk_draw_tabs.cpp: sel the chosen page (the panel's own while the Tracker is shut)
+void draw_tabs(ui::Ctx& c, PState& s, int sel = kGameTabs, float band_a = 1, float names_a = 1);   // trk_draw_tabs.cpp: sel the chosen page (the panel's own while the Tracker is shut); band_a the band's and plates' alpha, names_a the names' and L and R's (trk_panel.h PanelFade)
 void draw_rows(ui::Ctx& c, PState& s, float x0, float x1, float bar0, float bar1, float top, float bottom);   // trk_draw_rows.cpp
 /// what the list or the grid scrolls in: lines, or the cards' rows
 inline int scroll_total(const PState& s) { return s.layout == Layout::Cards ? s.units : (int)s.lines.size(); }

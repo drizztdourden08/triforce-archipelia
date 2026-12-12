@@ -69,8 +69,12 @@ and text; a miss sends no name. The names reach the renderer as chunks of HOS_OP
 So the Tracker is a page of our menu layer, opened from the panel:
 
 1. host/oot_menu.c tells the renderer each frame which panel page runs: `HOS_OPT_AP_PANEL` (608) = page + 1
-   (`tracker/trk_panel.h` keeps it, fresh for 250 ms). The Map page is told by `map_page` (the panel's frame running
-   alone). **Linux opens the Tracker from Map with R as Windows does**: the game's builds on both run the file's first half
+   (`tracker/trk_panel.h` keeps it, fresh for 250 ms). The Map page is told once the Key Items and Threads screens have
+   not run for 3 updates of the panel's frame screen (counted in updates, not time; `map_page`, the mouse's, still waits 200 ms).
+   The panel's frame screen (`PANEL_FRAME_VTABLE`) runs every frame on every page and between pages, so the host also says
+   each frame it runs (not while the + menu runs): bit 2 of `HOS_OPT_AP_PANEL`'s value, 4 alone or with the page in bits 0-1
+   (page + 1; 0 keeps the page as it was; bit 30 stays the name chunks). The fades follow the frame screen, the page follows
+   the pages, so a page change (Threads of Time to Map) neither fades our header nor shows the game's names through. **Linux opens the Tracker from Map with R as Windows does**: the game's builds on both run the file's first half
    (`#if !defined(HOS_OOT_MENU_NO_MOUSE)`, Linux through `host/posix/windows.h`; tests/test_oot_menu_linux_half.py: "the
    game's builds, Linux's too, have the first half"), and nothing on the way (vk_menu.cpp, nn_hid.c) is per system. The
    file's second half, which names Key Items and Threads of Time only, is the tests' build (`-DHOS_OOT_MENU_NO_MOUSE`).
@@ -89,13 +93,21 @@ So the Tracker is a page of our menu layer, opened from the panel:
    + 1, 0 none; `trk_panel.cpp` `panel_goto`, `panel_leaving`) and keeps the Tracker up, empty, with that page's name already
    chosen, so the pages between are not seen (read by the host, bits 0-1 are the page waited for + 1, bits 2-3 the page running + 1); `host/archipelia/ap_panelstep.c` gives the game the L or R at its own reads of the
    pad (one a page, the next once the page has settled), whether or not the mouse is in the window. After 3 s it closes anyway.
+   **Sounds**: the game's page-turn sounds (`HOS_MENU_SOUND_TAB_LEFT` and `TAB_RIGHT`, through `mods_sound`, so a Menu sounds row of
+   0 is silent) are asked for where the game does not sound them itself: opening the Tracker (R on Map right, L on Key Items
+   left, a click on its name right) and leaving it toward the page already under it (L left, R right, a click left, as the
+   Tracker is after the three). When the host steps the game's pages the game sounds each of its own turns, and Back is the
+   game's own close: none of ours. The open and close of the menu add no sound of their own (`tick_sound_done`).
    **While the Tracker is shut and the panel runs**, our header is drawn over the game's (`vk_menu.cpp` `draw_panel_header`,
    from `showing_now`/`draw_overlays` and `menu_record_image`, as `draw_game_tab` does for the options): the four names of
    `kTabNames` with the panel's running page chosen (`trk_draw_tabs.cpp` `draw_tabs(c, s, sel)`, called through
    `panel_header_draw`, `trk_panel_draw.cpp`), so "Tracker" is seen as the page after Map. It is drawn on the game's grid
-   (`pages_column`, `put_on_grid`), exactly over the game's header in every picture shape, faded in 120 ms after the panel's
-   first frame and out 60 ms after its last (`panel_fade`), and only while the panel ran within the last 250 ms. These times
-   count once the game has shown a few frames without the panel (`panel_frame`): in a hitch nothing changes. Clicks on it are
+   (`pages_column`, `put_on_grid`), exactly over the game's header in every picture shape, with the game's own fade in two
+   parts (`panel_fade`, `fade_of`): our band comes up with the game's, opaque 35 ms after the panel's first frame, and our
+   names, L and R come in on it from 30 ms to 230 ms as the game's three do; the chosen plate goes with the band's alpha
+   (and its own 150 ms fade on a page change). Out 60 ms after the frame screen's last frame, 150 ms long, both together; only
+   while the panel ran within the last 250 ms. These times count once the game has shown a few frames without the panel
+   (`panel_frame`): in a hitch nothing changes. Clicks on it are
    the host's (host/oot_menu.c, the panel's tab bar, in layout units: Key Items -920 to -460, Threads of Time -460 to 0, Map 0 to
    460, Tracker 460 to 920, L -1100 to -920, R 920 to 1100, y 880 to 1080): a name steps the panel there (`tab_goal`); the
    Tracker's name is told to the menu (`HOS_OPT_AP_GOTO` set to 1, `panel_open_ask`), which opens the Tracker at once from the page
@@ -241,8 +253,12 @@ A small tracker drawn over the game, bottom left of the HUD (owner, 2026-12-12).
 B or R3 goes back; the mouse clicks the rows; a toggle takes effect at once): `overlay_check_counts`, `overlay_items`,
 `overlay_equipment`, `overlay_upgrades`, `overlay_songs`, `overlay_stones_and_medallions`, `overlay_masks_and_trade_items`,
 `overlay_dungeons`, `overlay_hearts_and_magic`, `overlay_rupees` (the last above the minimap). Held items show the game's
-picture, the others its shape alone in one pale half-clear tone with a dark edge (`trk_shape.cpp`). Drawn only in play with a save loaded (not in menus, the pause panel, the title, a
-loading or with the HUD hidden). The layout (`trk_ov_layout.cpp`, tested by `tests/test_trk_ov_layout.py`) follows the HUD
+picture, the others its shape alone in one pale half-clear tone with a dark edge (`trk_shape.cpp`). Drawn only in play with a save loaded, and hidden from the first frame of any pause screen: the + menu, the game's Options
+screen, the Save and Load lists and dialogs under the + menu, the minus panel on every page and between pages (its frame
+screen runs), our own menu and the Tracker page; also in the title, a loading or with the HUD hidden. The host says a pause
+screen runs each frame (`HOS_OPT_AP_PAUSED` (618), `host/oot_menu.c`): the + menu and the Options by their screen, a list or
+dialog by a screen with a focused button that began while the + menu ran or under a second after it (never the HUD);
+the renderer holds it fresh for 150 ms of the game's frames (`paused`), as the panel's `gone`, so a hitch neither shows nor hides it. The layout (`trk_ov_layout.cpp`, tested by `tests/test_trk_ov_layout.py`) follows the HUD
 position (Middle or Screen edges) and the minimap's place (also Custom, which keeps the shift Screen edges gives it), stacks the blocks upward from the bottom, wraps them
 into columns and scales them evenly down if they do not fit; it sits above the room's plate when that shows.
 

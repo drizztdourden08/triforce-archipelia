@@ -15,6 +15,12 @@ constexpr float kStepU = 460, kNameY = 996, kPlateY = 958, kPlateW = 540, kPlate
 // units below its band's edge, and this covers it whole; our plates reach as far below ours)
 constexpr float kBandTop = 1080, kBandH = 690, kHitBottom = 880;
 
+/// what was drawn from vertex `from` on, at strength f (the panel's fade: trk_panel.h PanelFade)
+void fade_from(ui::Ctx& c, int from, float f) {
+    if (f < 1)
+        for (int i = from; i < c.d->VtxBuffer.Size; i++) c.d->VtxBuffer[i].col = ui::alpha(c.d->VtxBuffer[i].col, f);
+}
+
 std::string tab_name(int i) { return i < kGameTabs ? panel_name(i) : std::string(kTabNames[i]); }
 
 /// The chosen plate's strength, 0 to 1: the game's tab change keeps the band and the names still, drops the old plate at once and
@@ -58,21 +64,27 @@ void draw_ends(ui::Ctx& c, float ty) {
 }
 }
 
-void draw_tabs(ui::Ctx& c, PState& s, int sel) {
+void draw_tabs(ui::Ctx& c, PState& s, int sel, float band_a, float names_a) {
     constexpr int tabs = kGameTabs + 1;   // (four: the + menu's header has four tabs, so its spacing and its plates serve)
+    const int band0 = c.d->VtxBuffer.Size;
     if (const auto* band = ui::skin("panel_band")) ui::image(c, band, ui::at(c, -1920, kBandTop), ui::at(c, 1920, kBandTop - kBandH));
     else ui::banner(c, ui::banner_height(c));
+    fade_from(c, band0, band_a);
     std::string names[tabs];
     for (int i = 0; i < tabs; i++) names[i] = tab_name(i);
-    const float px = name_px(c, names, tabs), ty = ui::at(c, 0, kNameY).y, a = plate_alpha();
+    const float px = name_px(c, names, tabs), ty = ui::at(c, 0, kNameY).y, a = plate_alpha() * band_a;   // (the plate goes with the band)
     for (int i = 0; i < tabs; i++) {
         const float u = (i - (tabs - 1) * 0.5f) * kStepU, x = ui::at(c, u, 0).x;
         if (i == sel) draw_plate(c, i, u, a);
         else if (i == s.hover_tab) draw_plate(c, i, u, 0.3f);
+        const int name0 = c.d->VtxBuffer.Size;
         ui::text_mid_centre(c, c.f.strong, px, x, ty, ui::kInk, names[i].c_str());
+        fade_from(c, name0, names_a);
         const float half = ui::lu(c, kStepU * 0.5f);
         s.tab_rects[i] = i < kGameTabs ? ImVec4(x - half, 0, x + half, ui::at(c, 0, kHitBottom).y) : ImVec4();
     }
+    const int ends0 = c.d->VtxBuffer.Size;
     draw_ends(c, ty);
+    fade_from(c, ends0, names_a);
 }
 }
