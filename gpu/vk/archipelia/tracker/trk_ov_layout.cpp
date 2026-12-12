@@ -22,7 +22,10 @@ Box minimap_box(bool custom, int x, int y, int scale, float ex, float half_x) {
     return Box{mx - hw * k, my - hh * k, mx + hw * k, my + hh * k};
 }
 
-float paper_right(const Box& m) { return m.x1 - (m.x1 - m.x0) * (51.0f / 660.0f); }
+Box map_paper(const Box& m) {
+    const float k = (m.x1 - m.x0) / 660.0f;
+    return Box{m.x0 + 61.0f * k, m.y0 + 75.0f * k, m.x1 - 51.0f * k, m.y1 - 55.0f * k};
+}
 
 namespace {
 float width_of(const Block& b, float cell, float gap, float s) { return (b.cols * cell + (b.cols - 1) * gap) * s; }

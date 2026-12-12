@@ -15,9 +15,9 @@ struct Box { float x0 = 0, y0 = 0, x1 = 0, y1 = 0; };
 /// ex: how far Screen edges moves it right from the game's 1920 half (half_x - 1920 on a wider picture, else 0); half_x: the canvas's
 /// half width in units (1920, more on a wider picture with Screen edges); the box is in units from the canvas's middle
 Box minimap_box(bool custom, int x, int y, int scale, float ex = 0.0f, float half_x = 1920.0f);
-/// The right edge of the map's paper as the game draws it in a dungeon, in that frame: 51 units inside the game's own 660 wide
-/// one (1809 of 1860), and as much in proportion in a resized one
-float paper_right(const Box& minimap);
+/// The map's paper as the game draws it, in that frame: 61 units in from the game's own 660 x 680 one at the left, 51 at the
+/// right, 55 at the top and 75 at the bottom, and as much in proportion in a resized one
+Box map_paper(const Box& minimap);
 
 /// A block's size in cells
 struct Block { int cols = 1, rows = 1; };

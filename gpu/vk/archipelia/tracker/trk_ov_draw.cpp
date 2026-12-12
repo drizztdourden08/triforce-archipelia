@@ -1,6 +1,6 @@
 // Archipelia: the on-screen tracker drawn over the game's HUD (docs/archipelia/tracker.md, On-screen overlay): blocks stack
 // upward from the HUD's bottom left, wrap into columns, and scale down evenly to fit between the hearts (top) and the minimap
-// (right); the rupees sit above the minimap
+// (right); the rupees sit left of the minimap, at its foot, whatever the hearts' rows
 #include <algorithm>
 #include <chrono>
 #include <map>
@@ -16,6 +16,7 @@ namespace ap::trk::ov {
 namespace {
 constexpr float kCell = 72, kGap = 6, kSep = 22;   // (layout units of the 3840 x 2160 grid)
 constexpr float kLeft = -1810, kBottom = -980, kTop = 500, kClear = 60;   // (the HUD's free corner: units from the middle, y up)
+constexpr float kRupeeGap = 40, kRupeeRoom = 260, kRupeeUp = 61;   // (from the map's paper: across, what "9999" and its rupee take, up from its foot)
 
 /// the store's held items, a copy kept for half a second; and the check counts, taken again only when its version changed
 struct Cache {
@@ -54,10 +55,12 @@ void draw(ui::Ctx& c, const Hud& hud) {
     const float ex = hud.screen_edges && wider ? half - 1920.0f : 0.0f;
     const auto down = [&](float u) { return g.y + (1080.0f - u) * ky; };
     const Box mini = minimap_box(hud.custom && wider, hud.minimap_x, hud.minimap_y, hud.minimap_scale, ex, half);
+    const Box paper = map_paper(mini);
     Cache& cache_now = cache();
     refresh(cache_now, on(kCounts));
     Held held;
     held.store = cache_now.held, held.feed = feed(), held.seed = store().source() != Source::None;
+    const bool rupees = on(kRupees) && held.feed.rupees >= 0;
     Pen pen;
     pen.c = &c, pen.edged = hud.edged, pen.digits = c.f.number ? c.f.number : c.f.strong;
     pen.cell = kCell * k, pen.gap = kGap * k;
@@ -75,7 +78,7 @@ void draw(ui::Ctx& c, const Hud& hud) {
         const float x0 = left(kLeft), top = down(kTop);
         float bottom = down(kBottom);
         if (hud.plate) bottom = std::min(bottom, c.h - 64.0f * c.s);   // (the room's plate: ap_badge's 34 tall, 18 from the corner, at the window's)
-        const float area_w = across(mini.x0 - kClear) - x0, area_h = bottom - top;
+        const float area_w = across(rupees ? paper.x0 - kRupeeGap - kRupeeRoom : mini.x0 - kClear) - x0, area_h = bottom - top;
         if (area_w > 0 && area_h > 0) {
             std::vector<Block> blocks;
             for (const Item& i : items) blocks.push_back(i.block);
@@ -91,6 +94,6 @@ void draw(ui::Ctx& c, const Hud& hud) {
             }
         }
     }
-    if (on(kRupees) && held.feed.rupees >= 0) draw_rupees(pen, held.feed.rupees, across(paper_right(mini)), down(mini.y1 + 62.0f));
+    if (rupees) draw_rupees(pen, held.feed.rupees, across(paper.x0 - kRupeeGap), down(paper.y0 + kRupeeUp));
 }
 }
