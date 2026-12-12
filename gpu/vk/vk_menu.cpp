@@ -11040,7 +11040,7 @@ void menu_tick() {
             static bool h_held;
             const int p = host && host->binding ? host->binding(HOS_BIND_PAD, HOS_SW_MINUS, 0) : -1;
             const bool key = mine && (GetAsyncKeyState('H') & 0x8000) != 0;
-            t.buy = (hos_pad_bindable(p) && pad(p)) || (key && !h_held);
+            t.buy = (hos_pad_bindable(p) && pad(p)) || (key && !h_held) || (tracker_mp & HOS_MODS_PRESS_MINUS) != 0;
             h_held = key;
             if (t.buy && !key) pad_last = true;
         }
