@@ -30,6 +30,7 @@ STATIC = ["-static"] if os.name == "nt" else []
 
 SOURCES = ["ap_records.cpp", "ap_slotdata.cpp", "ap_bridge.cpp", "ap_settings.cpp", "ap_errors.cpp", "ap_hints.cpp",
            "ap_build.cpp", "ap_proc.cpp", "net/sha256.cpp", "net/base64.cpp"]
+SEED_SOURCES = ["ap_seed_settings.cpp", "lobby/lobby_zip.cpp", "lobby/lobby_inflate.cpp"]
 
 
 def check(cond, what):
@@ -78,7 +79,11 @@ def main():
         vec = tmp / "vectors.txt"
         vec.write_text(vectors(), encoding="utf-8", newline="\n")
         run([str(exe), str(vec)], says="PASS", cwd=str(tmp))
-    print("PASS: archipelia client: sha256, base64, record keys, received entries, slot_data, the bridge's lines, settings, errors, hints")
+        seed = tmp / ("seed_settings_test.exe" if os.name == "nt" else "seed_settings_test")   # (a seed's settings beside its mod)
+        run([a.cxx, "-std=c++20", "-Wall", "-Wextra", "-I" + str(AP), "-I" + str(json_dir), "-I" + str(ROOT / "host" / "archipelia"),
+             str(ROOT / "tests" / "archipelia" / "seed_settings_test.cpp")] + [str(AP / s) for s in SOURCES + SEED_SOURCES] + STATIC + ["-o", str(seed)])
+        run([str(seed)], says="seed settings ok", cwd=str(tmp))
+    print("PASS: archipelia client: sha256, base64, record keys, received entries, slot_data, the bridge's lines, settings, errors, hints, a seed's settings beside its mod")
 
 
 if __name__ == "__main__":

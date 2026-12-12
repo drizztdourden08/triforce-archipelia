@@ -1,0 +1,36 @@
+// Archipelia: an Archipelago seed's settings beside its mod, as the launcher's local seeds carry theirs:
+// "<mods>/~Archipelia <seed_key>/ootrr/settings.json" ({"<setting id>": value}). The settings string comes from the
+// .apootrr patch (a zip, its patch.json "settings"); `ootrr settings-dump --decode <string> --compact` turns it into values.
+// The host reads the file (host/archipelia/ap_seedopts.h): a seed whose maps and compasses are removed holds none
+// (host/archipelia/ap_mapcompass.h). The game reads only romfs and exefs under a mod, so the file lies there unread.
+#pragma once
+#include <memory>
+#include <string>
+#include "ap_proc.h"
+
+namespace ap {
+std::string seed_settings_path(const std::string& mods_folder, const std::string& seed_key);
+// patch.json's "settings" string of an .apootrr held in memory; false (and `error`) when it is another seed's or has none
+bool patch_settings_string(const std::string& patch_bytes, const std::string& seed_key, std::string& settings, std::string& error);
+// the same from the patches folder's .apootrr of that seed
+bool find_patch_settings(const std::string& patches_folder, const std::string& seed_key, std::string& settings, std::string& error);
+// the file's text from what `settings-dump --decode` printed (log lines around its JSON skipped); false (and `error`)
+bool decoded_settings_text(const std::string& output, std::string& text, std::string& error);
+
+class SeedSettings {
+public:
+    // Called every tick: when the seed's mod is in place without its settings file, reads its patch and starts the decode
+    // (once per seed: forget() after a build replaced the mod folder); polls a running one and writes the file when it ends.
+    // `said`: a line for the console when it ends (written, or why not). Returns true when `said` was filled.
+    bool pump(const std::string& ootrr_exe, const std::string& patches_folder, const std::string& mods_folder,
+              const std::string& seed_key, std::string& said);
+    void forget() { tried_.clear(); }
+    bool running() const { return proc_ != nullptr; }
+
+private:
+    bool start(const std::string& ootrr_exe, const std::string& patches_folder, const std::string& seed_key, std::string& error);
+    bool finish(std::string& said);
+    std::unique_ptr<Process> proc_;
+    std::string tried_, path_, output_;
+};
+}

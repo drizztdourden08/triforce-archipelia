@@ -6,6 +6,7 @@
 #include "ap_link.h"
 #include "ap_flag_tool.h"
 #include "ap_gamedata.h"
+#include "ap_mapcompass.h"
 #include "ap_names.h"
 #include "ap_osfs.h"
 #include "ap_session.h"
@@ -25,6 +26,7 @@ void rx_option_set(int id, int value);
 static ApSession session;
 static ApBindGate bind_gate;   /* (this run's save file: ap_bindgate.h) */
 static char mod_seed[13];      /* the seed of the `~Archipelia` mod that is on, "" none */
+static char mods_dir[1024];    /* the mods folder, "" unknown (hos_archipelia_start) */
 static int session_ready, was_active;
 static char line[AP_WIRE_LINE_MAX];
 static size_t line_len;
@@ -67,10 +69,23 @@ static void bind_offline(Ctx *c, int64_t now_ns) {
     else hos_log("archipelia: %s", bind_gate.why);
 }
 
+/* A `remove` seed holds no map or compass (ap_mapcompass.h), with a room joined or not */
+static void hold_mapcompass(Ctx *c, int64_t now_ns) {
+    static ApMapCompass mc = {-1, 0, 0, 0};
+    if (!mods_dir[0]) return;
+    ApGameData gd;
+    ApFs fs;
+    ap_gamedata_oot(c, &gd);
+    ap_osfs_real(&fs);
+    const int cleared = ap_mapcompass_tick(&mc, &gd, &fs, mods_dir, now_ns);
+    if (cleared) hos_log("archipelia: the seed removes maps and compasses: %d map and compass flag(s) cleared", cleared);
+}
+
 static void tick(Ctx *c, int64_t now_ns) {
     static int64_t play_ns;   /* (whether a save is loaded, ten times a second, before the checks below judge it) */
     if (ap_slots()->on && (now_ns < play_ns || now_ns - play_ns >= AP_PLAY_EVERY_NS))
         play_ns = now_ns, ap_slotgate_play(ap_slots(), oot_save_loaded(c));
+    hold_mapcompass(c, now_ns);
     if (!rx_option(AP_OPT_ACTIVE, 0)) {   /* (the service wants no host side: one option call, nothing else) */
         if (was_active) {
             was_active = 0;
@@ -132,6 +147,7 @@ void hos_archipelia_start(const char *image_path) {
     ApFs fs;
     if (!ap_osfs_game_dir(game, sizeof game) || !ap_osfs_mods_dir(mods, sizeof mods)) return;
     ap_osfs_real(&fs);
+    snprintf(mods_dir, sizeof mods_dir, "%s", mods);
     const int renames = ap_modswitch_apply(&fs, game, mods);
     if (renames >= 0) hos_log("archipelia: mod switch done, %d folder(s) renamed", renames);
     if (ap_modswitch_active(&fs, mods, mod_seed)) hos_log("archipelia: the seed %s's mod is on", mod_seed);
