@@ -97,6 +97,22 @@ void Store::set_status(const std::string& status) {
     touched_locked();
 }
 
+void Store::keep_only(uint64_t gen, const std::set<std::string>& names) {
+    std::lock_guard<std::mutex> lk(mu_);
+    if (gen != gen_) return;
+    std::vector<Loc> kept;
+    for (Loc& l : s_.locs)
+        if (names.count(l.name)) kept.push_back(std::move(l));
+    s_.locs = std::move(kept);
+    dirty_ = true;
+    touched_locked();
+}
+
+uint64_t Store::gen() const {
+    std::lock_guard<std::mutex> lk(mu_);
+    return gen_;
+}
+
 Snapshot Store::snapshot() const {
     std::lock_guard<std::mutex> lk(mu_);
     return s_;

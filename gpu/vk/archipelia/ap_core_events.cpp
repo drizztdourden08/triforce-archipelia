@@ -4,6 +4,7 @@
 #include "ap_core.h"
 #include "ap_errors.h"
 #include "ap_log.h"
+#include "tracker/trk_feed.h"
 
 namespace ap {
 
@@ -57,6 +58,7 @@ void Core::on_slot_connected(const nlohmann::json& slot_data, const std::set<int
     v_.room = room_server_; v_.slot = client_ ? client_->alias() : room_slot_; v_.seed_key = sd.seed_key;
     if (in_room_ && bridge_.started() && sd.seed_key == seed_key_) {
         bridge_.on_reconnect(checked);
+        trk::ap_reconnected(checked);
         send_pending(checked);
         console("Reconnected.");
         return;
@@ -65,14 +67,20 @@ void Core::on_slot_connected(const nlohmann::json& slot_data, const std::set<int
     in_room_ = true;
     bridge_.set_label(v_.slot, kGameName, !v_.lobby_room.name.empty() ? v_.lobby_room.name : room_server_);
     bridge_.begin(sd, checked, missing);
+    trk::ap_connected(paths_, picked_patch_.empty() ? std::string() : (paths_.patches / picked_patch_).string(), checked);
     warned_offline_ = false;
     send_pending(checked);
     set_stage(Stage::Connecting, "Connected. Waiting for the game.");
 }
 
 void Core::on_refused(const std::vector<std::string>& reasons) { fail(refusals_text(reasons)); }
-void Core::on_items(const std::vector<ReceivedItem>& items, int first) { bridge_.on_items(items, first); }
-void Core::on_checked(const std::vector<int64_t>& ids) { bridge_.on_checked(ids); }
+void Core::on_items(const std::vector<ReceivedItem>& items, int first) {
+    bridge_.on_items(items, first);
+    std::vector<std::string> names;
+    for (const ReceivedItem& r : items) names.push_back(client_ ? client_->item_name(r.item) : std::string());
+    trk::ap_items(names, first);
+}
+void Core::on_checked(const std::vector<int64_t>& ids) { bridge_.on_checked(ids), trk::ap_checked(ids); }
 void Core::on_print(const std::string& line) { console(line); }
 void Core::on_deathlink(const std::string& source) { bridge_.on_deathlink(source); }
 void Core::on_hints(const std::vector<HintRow>& rows) { v_.hints = rows; }

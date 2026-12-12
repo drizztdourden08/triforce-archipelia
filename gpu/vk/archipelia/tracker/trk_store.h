@@ -21,6 +21,9 @@ public:
     /// by index, as Work::locs; dropped when `gen` is not the seed's any more (begin or end came meanwhile)
     void set_access(uint64_t gen, const std::vector<Access>& access, const std::vector<int>& spheres);
     void set_status(const std::string& status);
+    /// drops the rows not named (a local seed's spoiler lists fixed locations too; the world says which are shuffled)
+    void keep_only(uint64_t gen, const std::set<std::string>& names);
+    uint64_t gen() const;
 
     Snapshot snapshot() const;                                   // a copy
     bool dirty() const;                                          // held items or checks changed since take_work()

@@ -3,6 +3,7 @@
 #include "ap_channel.h"   // P3
 #include "ap_log.h"
 #include "ap_settings.h"
+#include "tracker/trk_feed.h"
 
 namespace ap {
 namespace fs = std::filesystem;
@@ -20,6 +21,7 @@ void Core::fail(const std::string& text) {
     console(text);
     if (client_) client_->disconnect();
     if (bridge_.started()) bridge_.end();
+    trk::ap_closed();
     closing_ = 10;
     building_ = false;
     warn_offline();
