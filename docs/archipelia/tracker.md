@@ -65,6 +65,12 @@ Map page (wrapping to Key Items) or the L from Key Items. If it does, that press
 | Checked | the server's checked set at slot connect plus `on_checked` (the bridge's A lines) | the game's flags: the bundle's `free[].flags/keys` read in the save in play by the local watch (below) |
 | Items held | received items (`on_items`, names from the data package) | start items plus the items of the checked locations |
 
+Start items are never counted twice. The bundle's `world.start` is the OOTRR settings' starting items: built into the seed,
+added by the search itself (`explore`, as logic.py), and never sent by the server. A room's `start_inventory` is another
+list: the apworld refuses OOTRR's own start items there (`__init__.py`, "use the starting items of the OOTRR settings") and
+pushes it as precollected, which the server sends as received items (location -2), so it reaches the held items once,
+through `on_items`.
+
 The bundle (`format: ootrr-ap-bundle`) is the one OOTRR's apworld itself carries per preset: `world` (items, regions,
 exits, locations, compiled rules, goal, start, root), `free` (the shuffled locations, with their detect flags), `fixed`.
 It is made by the pinned exe from the settings string, so the tracker uses exactly the logic the seed was generated with.
@@ -110,7 +116,6 @@ scroll; the mouse points rows and filters and clicks them; keys as the menu bind
 
 ## Known limits of the first cut
 
-- Archipelago start inventory may be counted twice (the bundle's `start` and the precollected items the server sends).
 - The local seed's bundle is exported with the seed from `triforce_rando.json`, assumed to be the one it was generated with.
 - Local checks read the save in play, whichever seed it was made with (a local seed has no seed marker to bind to).
 
