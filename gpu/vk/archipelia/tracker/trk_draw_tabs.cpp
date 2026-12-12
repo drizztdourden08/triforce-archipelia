@@ -1,13 +1,14 @@
 // Archipelia: the Tracker's header: the game's System header with the panel's pages across it (Key Items, Threads of Time,
-// Map) and ours after them, the chosen one on the game's own tab plate, L and R at the ends. As vk_menu.cpp draw_tabs lays
+// Map) and ours after them, the chosen one (sel: the Tracker's, or the game's page that runs while ours is shut: trk_panel.h
+// panel_header_draw) on the game's own tab plate, L and R at the ends. As vk_menu.cpp draw_tabs lays
 // out the options' tabs, from the same textures (the owner's game files at run time)
 #include <algorithm>
 #include "trk_page_state.h"
 
 namespace ap::trk {
-void draw_tabs(ui::Ctx& c, PState& s) {
+void draw_tabs(ui::Ctx& c, PState& s, int sel) {
     ui::banner(c, ui::banner_height(c));
-    const int tabs = kGameTabs + 1, sel = kGameTabs;
+    const int tabs = kGameTabs + 1;
     const float ty = ui::at(c, 0, 998).y, step = ui::lu(c, 520), hh = ui::banner_height(c);
     float px = ui::lu(c, 54 * ui::kType);   // (smaller until the longest name leaves 40 units inside its step)
     while (px > ui::lu(c, 34) && ui::size_of(c.f.strong, px, "Threads of Time").x > step - ui::lu(c, 40)) px -= 0.5f * c.s;

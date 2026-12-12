@@ -53,6 +53,7 @@ bool read_patch(const std::string& patch_file, SeedInfo& out, std::string& error
     out = SeedInfo{};
     out.settings = p.value("settings", std::string());
     out.seed = p.value("seed", std::string());
+    out.seed_key = p.value("seed_key", std::string());
     for (auto it = p["location_ids"].begin(); it != p["location_ids"].end(); ++it)
         if (it->is_number_integer()) out.locs.push_back(row(p, it.key(), it->get<int64_t>()));
     return true;

@@ -9,18 +9,26 @@ void Store::touched_locked() {
     s_.updated_ms = now_ms();
 }
 
-void Store::begin(Source source, std::vector<Loc> locs) {
+void Store::begin(Source source, std::vector<Loc> locs, bool carry) {
     std::lock_guard<std::mutex> lk(mu_);
-    for (Loc& l : locs) l.checked = false, l.access = Access::Unknown, l.sphere = kNoSphere;
-    s_.source = source, s_.locs = std::move(locs), s_.status.clear();
-    held_.clear();
+    std::unordered_map<std::string, const Loc*> before;
+    if (carry)
+        for (const Loc& l : s_.locs) before[l.name] = &l;
+    for (Loc& l : locs) {
+        l.checked = false, l.access = Access::Unknown, l.sphere = kNoSphere;
+        const auto it = before.find(l.name);
+        if (it == before.end()) continue;
+        l.checked = it->second->checked, l.access = it->second->access, l.sphere = it->second->sphere;
+    }
+    s_.source = source, s_.locs = std::move(locs), s_.status.clear(), standing_.clear();
+    if (!carry) held_.clear();
     gen_++, dirty_ = true;
     touched_locked();
 }
 
 void Store::end() {
     std::lock_guard<std::mutex> lk(mu_);
-    s_.source = Source::None, s_.locs.clear(), s_.status.clear();
+    s_.source = Source::None, s_.locs.clear(), s_.status.clear(), standing_.clear();
     held_.clear();
     gen_++, dirty_ = false;
     touched_locked();
@@ -81,6 +89,13 @@ void Store::set_access(uint64_t gen, const std::vector<Access>& access, const st
     touched_locked();
 }
 
+void Store::set_standing(const std::string& text) {
+    std::lock_guard<std::mutex> lk(mu_);
+    if (standing_ == text) return;
+    standing_ = text;
+    touched_locked();
+}
+
 void Store::set_status(const std::string& status) {
     std::lock_guard<std::mutex> lk(mu_);
     if (s_.status == status) return;
@@ -116,7 +131,9 @@ Source Store::source() const {
 
 Snapshot Store::snapshot() const {
     std::lock_guard<std::mutex> lk(mu_);
-    return s_;
+    Snapshot out = s_;
+    if (!standing_.empty()) out.status = standing_ + (out.status.empty() ? "" : " " + out.status);
+    return out;
 }
 
 bool Store::dirty() const {

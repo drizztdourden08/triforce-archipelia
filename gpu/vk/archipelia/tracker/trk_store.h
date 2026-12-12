@@ -12,7 +12,12 @@
 namespace ap::trk {
 class Store {
 public:
-    void begin(Source source, std::vector<Loc> locs);            // a new seed: its locations (checked and access cleared)
+    /// a new seed: its locations (checked and access cleared). carry: the seed listed before is the same one (a room joined
+    /// after the list was made without it): the access, the spheres and the held items stay until the recompute, so the page
+    /// never shows an empty or unknown list in between
+    void begin(Source source, std::vector<Loc> locs, bool carry = false);
+    /// a line that stands over the status until begin or end (why the list is what this PC knows); empty clears it
+    void set_standing(const std::string& text);
     void end();                                                  // the session ended: nothing listed
     void set_checked_ids(const std::set<int64_t>& ids);         // Archipelago: the server's whole checked set
     void add_checked_ids(const std::vector<int64_t>& ids);      // Archipelago: newly checked
@@ -37,6 +42,7 @@ private:
     void touched_locked();
     mutable std::mutex mu_;
     Snapshot s_;
+    std::string standing_;
     std::map<std::string, int> held_;
     bool dirty_ = false;
     uint64_t gen_ = 0;   // the seed's generation: one more at each begin and end

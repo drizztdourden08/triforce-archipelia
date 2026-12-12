@@ -7,7 +7,7 @@
 
 namespace ap::trk {
 struct SeedInfo {
-    std::string settings, seed;   // what `ootrr ap-export --settings <s> --seed <seed>` rebuilds the world from
+    std::string settings, seed, seed_key;   // seed_key: the patch's own (the mods folder's "~Archipelia <seed_key>"); settings, seed: what `ootrr ap-export --settings <s> --seed <seed>` rebuilds the world from
     std::vector<Loc> locs;
 };
 

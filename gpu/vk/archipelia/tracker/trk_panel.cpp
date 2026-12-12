@@ -1,4 +1,5 @@
 // Archipelia: the game's pause panel as the host names it (see trk_panel.h)
+#include <algorithm>
 #include <atomic>
 #include <cstdint>
 #include <string>
@@ -10,17 +11,26 @@ namespace ap::trk {
 namespace {
 constexpr int64_t kFresh = 250;          // (ms: as the menu's game_options_shown)
 std::atomic<int> g_page{kPanelNone};
-std::atomic<int64_t> g_seen{0};
+std::atomic<int64_t> g_seen{0}, g_since{0};   // (the last frame the panel ran, and the first of this run of frames)
 }
 
 void panel_set(int value) {
     g_page.store(value >= 1 && value <= 3 ? value - 1 : kPanelNone, std::memory_order_relaxed);
-    g_seen.store(value ? now_ms() : 0, std::memory_order_relaxed);
+    const int64_t t = value ? now_ms() : 0, before = g_seen.load(std::memory_order_relaxed);
+    if (t && (!before || t - before >= kFresh)) g_since.store(t, std::memory_order_relaxed);   // (a new run: the panel just came)
+    g_seen.store(t, std::memory_order_relaxed);
 }
 
 int panel_page() {
     const int64_t t = g_seen.load(std::memory_order_relaxed);
     return t && now_ms() - t < kFresh ? g_page.load(std::memory_order_relaxed) : kPanelNone;
+}
+
+float panel_fade() {
+    const int64_t t = now_ms(), seen = g_seen.load(std::memory_order_relaxed), since = g_since.load(std::memory_order_relaxed);
+    if (!seen) return 0;
+    const float in = std::clamp((float)(t - since - 120) / 180.0f, 0.0f, 1.0f), out = 1 - std::clamp((float)(t - seen - 60) / 150.0f, 0.0f, 1.0f);
+    return in * out;
 }
 
 bool panel_opens(bool l, bool r) {

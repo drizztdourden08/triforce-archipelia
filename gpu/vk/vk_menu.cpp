@@ -7971,6 +7971,25 @@ void draw_game_tab(ui::Ctx& c) {
         for (int i = vtx0; i < c.d->VtxBuffer.Size; i++) c.d->VtxBuffer[i].col = ui::alpha(c.d->VtxBuffer[i].col, f);
 }
 
+/// Archipelia: the Tracker's header over the game's pause panel's, while the panel shows one of its pages and the Tracker is shut:
+/// the four names with the running page chosen, so the Tracker is seen as the next page (tracker/trk_panel.h). On the game's grid
+/// over its header wherever the picture is, and as draw_game_tab, in with the panel's first frames and out once it no longer runs
+void draw_panel_header(ui::Ctx& c) {
+    const game_grid::Column col = pages_column(c.w, c.h, true);
+    ui::Ctx k = column_ctx(c, col);
+    k.pad = game_prompts_pad();
+    const int vtx0 = c.d->VtxBuffer.Size, cmd0 = c.d->CmdBuffer.Size;
+    const ImVec4 window_clip = clip_now(c.d);
+    push_window_clip(c.d, col.map, c.w, c.h);
+    ap::trk::panel_header_draw(k);
+    c.d->PopClipRect();
+    put_on_grid(c.d, vtx0, cmd0, col.map, window_clip);
+    static const bool still = getenv("RX_VK_UI_STILL") != nullptr;
+    const float f = still ? 1.0f : ap::trk::panel_fade();
+    if (f < 1)
+        for (int i = vtx0; i < c.d->VtxBuffer.Size; i++) c.d->VtxBuffer[i].col = ui::alpha(c.d->VtxBuffer[i].col, f);
+}
+
 /// (Triforce) A line at the foot of the screen for a moment, as a guide of the game's: the Debug tab unlocked or locked
 void draw_notice(ui::Ctx& c) {
     const float my = ui::at(c, 0, -1018).y, right = ui::at(c, 1840, 0).x, px = ui::lu(c, 48);
@@ -11327,6 +11346,7 @@ namespace {
 /// (Triforce) What the overlays show at a present, asked once (menu_tv_layer's, or menu_record's)
 struct Showing {
     bool start = false, fps = false, open = false, note = false, game_tab = false, mods_row = false, bench_on = false;
+    bool panel_tab = false;   // Archipelia: the game's pause panel runs and the Tracker is shut: our header over its own (draw_panel_header)
     bool earned = false;   // ((Triforce, 11-23) an achievement's notice (draw_ach_notice), flat over the TV as the notice
 };
 MkwVkBench overlay_bench;   // ((Triforce) benchmark mode: its panel over everything else)
@@ -11340,6 +11360,7 @@ Showing showing_now() {
     // (Triforce: the game's own Options screen is up and none of our tabs: its header's tabs alone)
     const int64_t game_seen = game_options_ns.load(std::memory_order_relaxed);
     s.game_tab = !s.open && !s.start && embed_allowed() && game_seen && prof_now() - game_seen < 250000000LL && embed_since;
+    s.panel_tab = !s.open && !s.start && !s.game_tab && ap::trk::panel_page() >= 0;   // Archipelia
     s.mods_row = !s.open && !s.start && (mods_list_fresh() || mods_title_fading());   // ((Triforce) the Mods entry under the game's list)
     s.earned = !s.start && ach_notice >= 0 && prof_now() - ach_notice_at < kAchNoticeMs * 1000000;   // ((Triforce) an achievement's notice)
     s.earned = s.earned || (!s.start && (ap::notice_showing() || ap::load_marks_showing()));   // Archipelia: or one of its toasts, or the Load list's marks
@@ -11373,12 +11394,13 @@ void draw_overlays(uint32_t w, uint32_t h, const Showing& s, ImDrawList* under) 
     const bool over_row = s.open && page == kModsRowPage;
     if (s.open) draw_menu(m, full && !over_row);
     else {
-        if (full) draw_perf(s.game_tab || s.mods_row ? m : c);   // (under the header or the entry: in their list)
+        if (full) draw_perf(s.game_tab || s.mods_row || s.panel_tab ? m : c);   // (under the header or the entry: in their list)
         if (s.game_tab) draw_game_tab(m);
+        else if (s.panel_tab) draw_panel_header(m);   // Archipelia
         else if (s.mods_row) draw_mods_row_shut(m);
     }
     if (full && over_row) draw_perf(c);
-    if (s.fps && !full) draw_fps(c, (s.open && page != kModsRowPage) || s.game_tab);   // ((Triforce) the Mods entry: the counter stays where the game list has it)
+    if (s.fps && !full) draw_fps(c, (s.open && page != kModsRowPage) || s.game_tab || s.panel_tab);   // ((Triforce) the Mods entry: the counter stays where the game list has it)
     if (s.note) draw_notice(c);
     if (s.earned && !s.open) ap::load_marks_draw(c, menu_grid((float)w, (float)h));   // Archipelia: the game's Load list's entries greyed and marked, on the game's grid
     if (s.earned) draw_ach_notice(c);   // ((Triforce, 11-23) flat on top, as the notice
@@ -11406,7 +11428,7 @@ VkImageView menu_tv_layer(VkCommandBuffer cmd) {
     // (none of the options' own screens; or a bug capture waits for this frame's picture, which is taken before the
     // overlays; or an HDR10 window, whose overlays' pictures are made in its codes (vk_imgui.cpp pixels), not the SDR
     // picture's the TV draws in: menu_record then, as before)
-    if (s.start || !(s.open || s.game_tab || s.mods_row) || bugshot_state() == 1 || dev.hdr || !ui::begin(w, h))
+    if (s.start || !(s.open || s.game_tab || s.panel_tab || s.mods_row) || bugshot_state() == 1 || dev.hdr || !ui::begin(w, h))
         return VK_NULL_HANDLE;
     draw_overlays(w, h, s, ImGui::GetBackgroundDrawList());
     ::mkwvk::rec::boundary(::mkwvk::rec::B_DIRECT);   // (Dear ImGui records into cmd directly, its backend through its own pointers: what this thread recorded through vk_work.h reaches cmd first)
@@ -11432,7 +11454,7 @@ void menu_record(VkCommandBuffer cmd, uint32_t index, uint32_t w, uint32_t h) {
     const Showing s = tv_asked ? tv_showing : showing_now();
     tv_asked = false;
     if (!s.start) bugshot_record(cmd, index, w, h);   // (Triforce: a bug capture's picture of this frame, before anything is drawn over it)
-    if (!s.start && !s.fps && !s.open && !s.note && !s.game_tab && !s.mods_row && !s.bench_on && !s.earned) {   // (nothing shows: no ImGui frame, no render pass)
+    if (!s.start && !s.fps && !s.open && !s.note && !s.game_tab && !s.panel_tab && !s.mods_row && !s.bench_on && !s.earned) {   // (nothing shows: no ImGui frame, no render pass)
         // (but a new window size or Menu size since the last bake: one frame with nothing drawn that bakes the menu's glyphs
         // and measures its page for the new size, so the next open has no hitch whatever was resized while nothing showed)
         if (prebake_needed(w, h) && ui::begin(w, h)) {
@@ -11456,12 +11478,13 @@ void menu_record_image(VkCommandBuffer cmd, VkImage image, VkImageView view, uin
     const bool fps = opts.show_fps && !startup_on.load(std::memory_order_acquire);
     const bool note = !open && notice_text[0] && prof_now() < notice_until;
     const bool game_tab = !open && game_options_shown() && embed_since;
+    const bool panel_tab = !open && !game_tab && ap::trk::panel_page() >= 0;   // Archipelia: our header over the pause panel's (draw_panel_header)
     const bool mods_row = !open && (mods_list_fresh() || mods_title_fading());
     static MkwVkBench bench;   // ((Triforce) benchmark mode's panel, in the shots too)
     const bool bench_on = bench_now(&bench);
     const bool earned = ach_notice >= 0 && prof_now() - ach_notice_at < kAchNoticeMs * 1000000;   // ((Triforce) as menu_record)
     const bool ap_on = ap::notice_showing() || ap::load_marks_showing();   // Archipelia: its toasts, and the Load list's marks
-    if (!ap_on && !open && !fps && !note && !game_tab && !mods_row && !bench_on && !earned) return;
+    if (!ap_on && !open && !fps && !note && !game_tab && !panel_tab && !mods_row && !bench_on && !earned) return;
     if (!ui::begin(w, h)) return;
     // ((Triforce) a still: with no window's frames stepping the easing (menu_record), the lists stand where the selection asks.
     // Before, a headless shot, and tests/ui_preview.cpp's pictures, showed every list at its top whatever was selected)
@@ -11473,10 +11496,11 @@ void menu_record_image(VkCommandBuffer cmd, VkImage image, VkImageView view, uin
     else {
         if (full) draw_perf(c);
         if (game_tab) draw_game_tab(c);
+        else if (panel_tab) draw_panel_header(c);   // Archipelia
         else if (mods_row) draw_mods_row_shut(c);
     }
     if (full && over_row) draw_perf(c);
-    if (fps && !full) draw_fps(c, (open && page != kModsRowPage) || game_tab);   // ((Triforce) the Mods entry: the counter stays where the game list has it)
+    if (fps && !full) draw_fps(c, (open && page != kModsRowPage) || game_tab || panel_tab);   // ((Triforce) the Mods entry: the counter stays where the game list has it)
     if (note) draw_notice(c);
     if (ap_on && !open) ap::load_marks_draw(c, menu_grid((float)w, (float)h));   // Archipelia: the Load list's marks, as menu_record
     if (earned) draw_ach_notice(c);
