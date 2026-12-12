@@ -34,10 +34,13 @@ def source_checks():
     """The files the test build cannot compile (ImGui, the game's host): what they say about the overlay's hiding and the sounds."""
     feed = (AP / "tracker" / "trk_ov_feed.cpp").read_text(encoding="utf-8")
     show = feed[feed.index("bool showing()"):]
-    for part in ("panel_page() == kPanelNone", "!panel_runs()", "!paused()", "menu_is_open()"):
+    for part in ("panel_page() == kPanelNone", "!panel_runs()", "!paused()", "hud_up()", "menu_is_open()"):
         check(part in show, "the on-screen tracker's showing() does not hide on " + part)
     menu = (ROOT / "gpu" / "vk" / "vk_menu.cpp").read_text(encoding="utf-8")
     check("if (id == HOS_OPT_AP_PAUSED) return ap::trk::paused_set();" in menu, "HOS_OPT_AP_PAUSED is not routed in menu_option_set")
+    check("if (id == HOS_OPT_AP_HUD_UP) return ap::trk::hud_up_set(value != 0);" in menu, "HOS_OPT_AP_HUD_UP is not routed in menu_option_set")
+    wide = (ROOT / "host" / "hos_wide_ui.c").read_text(encoding="utf-8")
+    check("ap_hudshown_screen(screen, vtable);" in wide, "the host does not look at the game's HUD screen after its update")
     host = (ROOT / "host" / "oot_menu.c").read_text(encoding="utf-8")
     check(host.count("HOS_OPT_AP_PAUSED") >= 2 and "from_pause" in host, "the host does not tell HOS_OPT_AP_PAUSED in both halves")
     check("tick_sound_done = true;   // (the game's page turn" in menu, "the Tracker's opening adds a second sound")

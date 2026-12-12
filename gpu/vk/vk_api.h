@@ -332,6 +332,10 @@ enum { HOS_OPT_AP_GOTO = 617 }; // Archipelia
    game's Options screen, and the lists and dialogs under the + menu. The on-screen tracker is hidden while it is fresh (about 150 ms
    of the game's frames, gpu/vk/archipelia/tracker/trk_panel.h paused) */
 enum { HOS_OPT_AP_PAUSED = 618 }; // Archipelia
+/* Archipelia: HOS_OPT_AP_HUD_UP, option_set by the host (host/archipelia/ap_hudshown.c) each frame the game's HUD screen is updated,
+   while an overlay category is on: 1 the game draws it, 0 hidden, closed or starting to leave. The on-screen tracker shows only
+   while a 1 is fresh (as HOS_OPT_AP_PAUSED: the game stops updating a closed screen) */
+enum { HOS_OPT_AP_HUD_UP = 619 }; // Archipelia
 /* ((Triforce) 11-24: the Graphics and Display tabs' feature rows, 240 to 279 theirs. HOS_OPT_SHADOW_RES, option: the
    Graphics tab's Shadow resolution row, the size the sun's shadow cascades are drawn at: 0 the game's own (1600), 1 2200,
    2 3072 (host/oot_shadow.c, read each frame; host/oot_shadow_fit.c keeps the nearest cascade steady at 3072) */

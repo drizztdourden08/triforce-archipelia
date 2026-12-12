@@ -49,6 +49,7 @@ typedef void (*A64Fn)(Ctx *);
 A64Fn a64_lookup(uint64_t addr) { (void)addr; return NULL; }
 static void hos_log(const char *f, ...) { (void)f; }
 static int64_t hos_now_ns(void) { return 0; }
+void ap_hudshown_screen(uint64_t screen, uint64_t vtable) { (void)screen; (void)vtable; }   /* (Archipelia: the on-screen tracker's) */
 static int row_position, row_menus, row_placement;   /* (the renderer's answers: HUD position, Menu sides, HUD placement) */
 static int row_health = HOS_HUD_DEFAULT_PLACEMENT;
 int rx_option(int id, int otherwise) {

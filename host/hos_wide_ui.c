@@ -42,6 +42,7 @@
    the plan, each root layout, and the plan's time. */
 #include "hos.h"
 #include "../gpu/vk/vk_api.h"
+#include "archipelia/ap_hudshown.h"   /* Archipelia */
 #include <math.h>
 #include <stdatomic.h>
 #include <stdlib.h>
@@ -1112,6 +1113,7 @@ void hos_gameplay_hud_screen(Ctx *c, A64Fn update) {
     if (vtable != 0x84c08300ULL) {
         if (hidden && gameplay_hud_screen(vtable)) draw_hidden_hud(c, update, screen);
         else update(c);
+        ap_hudshown_screen(screen, vtable);   /* Archipelia: the on-screen tracker shows while the game's HUD does */
         return;
     }
     const int mini = recomp_load8(c, screen + 0x2350) == 1;
