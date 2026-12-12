@@ -48,7 +48,7 @@ void row(ui::Ctx& c, const Loc& l, float x0, float x1, float y, float h, bool se
     const ImVec2 a(x0, y), b(x1, y + h);
     ui::plate(c, a, b, sel);
     if (sel) ui::cursor(c, a, b, c.pulse);
-    const float my = y + h * 0.5f, split = x0 + (x1 - x0) * 0.55f, pad = ui::lu(c, 30), in = ui::lu(c, 10);
+    const float my = y + h * 0.5f, split = x0 + (x1 - x0) * 0.62f, pad = ui::lu(c, 30), in = ui::lu(c, 10);
     mark(c, l.access, ImVec2(x0 + pad + ui::lu(c, 16), my));
     float name_x = x0 + pad + ui::lu(c, 60);
     name_x += icon_at(c, location_icon(l.name), name_x, my, ui::lu(c, 64), l.access == Access::Checked);
@@ -76,6 +76,9 @@ void draw_rows(ui::Ctx& c, PState& s, float x0, float x1, float bar0, float bar1
             s.first++;
         }
     }
+    float rest = 0;   // (a shorter list than before, or its end: scrolled back until the rows fill the pane)
+    for (int i = s.first; i < n; i++) rest += height(i);
+    while (s.first > 0 && rest + height(s.first - 1) - gap <= bottom - top) rest += height(--s.first);
     float y = top, before = 0, total = 0;
     for (int i = 0; i < n; i++) total += height(i), before += i < s.first ? height(i) : 0;
     int last = s.first;
