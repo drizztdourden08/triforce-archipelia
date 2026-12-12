@@ -36,8 +36,8 @@ time a row asks for it and made an ImGui texture on the menu's thread the frame 
 - **Items**: `trk_icon_names.cpp` names the icon of each OOTRR item, from OOTRR's `data/items.json` (its actor names are the
   game's icon names: `Item_Hookshot`, `Weapon_Shield_Mirror`, `Armor_Child_Mask_Keaton`...). A progressive item shows its
   first step; counted items (`Bombs (10)`, `Rupees (20)`) their family's; a shop's `Buy X` the thing sold; dungeon items the
-  game's generic key, boss key, map and compass. Drawn at the left of the item's value plate, for our own items only (another
-  player's item belongs to their game, whatever its name).
+  game's generic key, boss key, map and compass. Drawn at the left of the item's value plate, for the items of players on our
+  game, ours and others' (another game's item is its own, whatever its name; the room tells each player's game).
 - **Location kinds**: a Gold Skulltula location shows the game's token icon (`Item_Token_Gold`), a Deku Scrub the scrub's
   seed (`Item_ScrubBusinessSeed`), before the location's name. The folder has nothing for chests, pots, cows or songs.
 - **None of ours**: an item or a kind the folder has no picture for (songs, medallions, spiritual stones, hearts, ice traps,
@@ -158,8 +158,9 @@ map follows the cursor: the label of the cursor's area is outlined in the cursor
   the layout's P_WorldMap_00 (7680 x 5600 units, the picture's shape at 0.6 texels a unit), so a label's place maps to
   the drawn map directly. The plate is the game's location name plate (`MapLocationNameBgFill_00`, its outline
   `MapLocationNameBgOutline_00`), tinted; a plain plate while they are read.
-- A label shows its area's name and its count under the filter ("4 available", or checked / total under All); areas with no
-  row under the filter have no label. Areas the game gives no label share the label of the place they are entered from:
+- A label shows its area's count under the filter ("4", or "0/13" under All); the cursor's area shows its name too, so the
+  names never cover the map. Areas with no row under the filter have no label. The rows beside the map are two lines high:
+  the location's whole name, its item under it. Areas the game gives no label share the label of the place they are entered from:
   the Temple of Time the Market's, Outside Ganon's Castle and Ganon's Castle Hyrule Castle's, the Gerudo Training Ground
   the Fortress's. Link's Pocket and Other are listed only.
 - Not drawn: the world map's animated parts (its water, clouds; the layout's `MapTexWorldAnim_*` and `MapTexWorldCloud_*`),

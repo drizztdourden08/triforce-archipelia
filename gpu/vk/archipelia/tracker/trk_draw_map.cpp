@@ -1,7 +1,7 @@
 // Archipelia: the Tracker's Map view (docs/archipelia/tracker.md, Map view; the map mockup is a layout reference only): the
-// game's own world map (MapTexWorldAll_00) with, at the game's own label of each area (trk_map_pins.h), the area's name on
-// the game's location name plate (MapLocationNameBgFill_00 and its outline) and its count under the filter. The area of the
-// cursor's row is marked; the rows of every area are listed beside it (trk_draw_rows.cpp), and the map follows the cursor
+// game's own world map (MapTexWorldAll_00) with, at the game's own label of each area (trk_map_pins.h), its count
+// under the filter on the game's location name plate (MapLocationNameBgFill_00 and its outline). The area of the cursor's row
+// has its name too, in gold; the rows of every area are listed beside it (trk_draw_rows.cpp), and the map follows the cursor
 #include <algorithm>
 #include <string>
 #include <vector>
@@ -16,24 +16,23 @@ struct Tally {
 };
 
 std::string count_text(const Tally& t, Filter f) {
-    if (f == Filter::All) return std::to_string(t.checked) + " / " + std::to_string(t.total);
-    std::string word = filter_name(f);
-    word[0] = (char)(word[0] - 'A' + 'a');
-    return std::to_string(t.shown) + " " + word;
+    return f == Filter::All ? std::to_string(t.checked) + "/" + std::to_string(t.total) : std::to_string(t.shown);
 }
 
-/// one label: the game's name plate, the area's name, its count under it; the chosen one outlined in the cursor's gold
+/// one label on the game's name plate: its count, with the area's name before it and the cursor's gold around it when chosen
+/// (31 names at this size would cover the map and each other)
 void label(ui::Ctx& c, ImVec2 at, const char* name, const std::string& count, bool chosen) {
-    const float np = ui::lu(c, 34 * ui::kType), cp = ui::lu(c, 30), pad = ui::lu(c, 30);
-    const float w = std::max(ui::size_of(c.f.strong, np, name).x, ui::size_of(c.f.body, cp, count.c_str()).x) + 2 * pad;
-    const float h = ui::lu(c, 104);
+    const float px = ui::lu(c, 34 * ui::kType), pad = ui::lu(c, chosen ? 30 : 16), gap = chosen ? ui::lu(c, 24) : 0;
+    const float nw = chosen ? ui::size_of(c.f.strong, px, name).x : 0, cw = ui::size_of(c.f.strong, px, count.c_str()).x;
+    const float w = std::max(nw + gap + cw + 2 * pad, ui::lu(c, 64)), h = ui::lu(c, 62);
     const ImVec2 a(at.x - w * 0.5f, at.y - h * 0.5f), b(at.x + w * 0.5f, at.y + h * 0.5f);
     const ui::Art *fill = layout_art("MapLocationNameBgFill_00"), *edge = layout_art("MapLocationNameBgOutline_00");
     const ImU32 rim = chosen ? ui::alpha(ui::kGoldHi, 0.7f + 0.3f * c.pulse) : ui::kSoft;
     if (fill && edge) ui::image(c, fill, a, b, ui::rgba(24, 18, 10, 225)), ui::image(c, edge, a, b, rim);
     else ui::plate(c, a, b, chosen);
-    ui::text_mid_centre(c, c.f.strong, np, at.x, at.y - h * 0.17f, chosen ? ui::kGoldHi : ui::kInk, name);
-    ui::text_mid_centre(c, c.f.body, cp, at.x, at.y + h * 0.22f, ui::kSoft, count.c_str());
+    if (!chosen) { ui::text_mid_centre(c, c.f.strong, px, at.x, at.y, ui::kInk, count.c_str()); return; }
+    ui::text_mid(c, c.f.strong, px, a.x + pad, at.y, ui::kGoldHi, name);
+    ui::text_mid_right(c, c.f.strong, px, b.x - pad, at.y, ui::kInk, count.c_str());
 }
 }
 

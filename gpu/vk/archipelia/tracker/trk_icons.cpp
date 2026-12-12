@@ -8,6 +8,7 @@
 #include <thread>
 #include "imgui_internal.h"   // (RegisterUserTexture)
 #include "../../vk_game_tex.h"
+#include "../ap_log.h"
 
 namespace ap::trk {
 namespace game_tex = ::mkwvk::game_tex;
@@ -87,6 +88,7 @@ void reader() {
         game_tex::Image img;
         const bool layout = name.compare(0, kLayoutKey.size(), kLayoutKey) == 0;
         const bool ok = layout ? read_layout(name.substr(kLayoutKey.size()), img) : read_icon(name, img);
+        if (!ok) log("the Tracker's picture " + name + " could not be read from the game's files");
         lk.lock();
         Slot& s = slots[name];
         s.state = ok ? State::Read : State::None, s.img = std::move(img);

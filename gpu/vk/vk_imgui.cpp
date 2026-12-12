@@ -730,7 +730,7 @@ std::vector<std::string> folder_files(const std::string& dir, const char* ending
         if (!it->is_regular_file(ec)) continue;
         const std::u8string u8 = it->path().filename().u8string();
         std::string name((const char*)u8.data(), u8.size());
-        if (name.size() <= len) continue;
+        if (name.size() < len) continue;   // (a whole name is its own ending: the Tracker asks for one file so)
         bool same = true;   // (the ending whatever its case: .BIN is .bin)
         for (size_t i = 0; same && i < len; i++) same = tolower((unsigned char)name[name.size() - len + i]) == tolower((unsigned char)ending[i]);
         if (same) names.push_back(std::move(name));

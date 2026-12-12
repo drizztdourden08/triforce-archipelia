@@ -47,6 +47,7 @@ public:
     std::string item_name(int64_t item) const;   // our game's data package
     std::string location_name(int64_t id) const; // our game's data package, empty when unknown
     std::string alias() const;                // our slot's name as the room shows it
+    std::set<std::string> same_game_players() const;   // the slot names of the room's players on our game
 
 private:
     struct Impl;

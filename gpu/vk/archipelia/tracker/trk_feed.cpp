@@ -36,12 +36,14 @@ void fail(Source source, const std::string& error) {
 }
 }
 
-void ap_connected(const Paths& paths, const std::string& patch_file, const std::set<int64_t>& checked) {
+void ap_connected(const Paths& paths, const std::string& patch_file, const std::set<int64_t>& checked,
+                  const std::set<std::string>& same_game) {
     std::lock_guard<std::mutex> lk(g_mu);
     g_local.clear(), g_received.clear();
     SeedInfo info;
     std::string error;
     if (!read_patch(patch_file, info, error)) { fail(Source::Archipelago, error); return; }
+    for (Loc& l : info.locs) l.our_game = l.own || same_game.count(l.player) > 0;
     open_seed(Source::Archipelago, info, paths);
     store().set_checked_ids(checked);
 }
