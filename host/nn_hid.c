@@ -1594,8 +1594,7 @@ static void read_input(uint64_t *buttons, int32_t stick[4]) {
            menus one Back leaves the screen from any tab. The press itself never reaches the game (below), so B is
            tapped for it. A tab left with L or R is the game's own tab: no tap */
         int hos_oot_options_front(void);
-        int hos_oot_panel_front(void);   /* (Archipelia: and the Tracker over the pause panel, host/oot_menu.c) */
-        static int was_open, was_tracker;
+        static int was_open;
         const int open = rx_option(1, 0);
         /* (and the keys bound to B, as the game's own tab has them: our tabs take a modifier there (Shift, B's default) as it is
            let go (gpu/vk/vk_menu.cpp menu_tick, so that Shift+Tab still steps back a tab), so it is up by the time they close:
@@ -1606,13 +1605,13 @@ static void read_input(uint64_t *buttons, int32_t stick[4]) {
             const int vk = hos_binding(HOS_BIND_KEY, HOS_SW_B, k);
             if (vk >= 8 && (GetAsyncKeyState(vk) & 0x8000)) b_key_ns = now;
         }
-        if (was_open && !open && (hos_oot_options_front() || (was_tracker && hos_oot_panel_front()))) {
+        if (was_open && !open && hos_oot_options_front()) {
             const int b = hos_binding(HOS_BIND_PAD, HOS_SW_B, 0);
             if ((b >= 0 && b < HOS_PAD_N && ((uint32_t)pad_raw_now >> b & 1)) || (GetAsyncKeyState(VK_ESCAPE) & 0x8000) ||
                 (GetAsyncKeyState(VK_RBUTTON) & 0x8000) || (b_key_ns && now - b_key_ns < 300000000LL))
                 hos_hid_tap("0:B/80");
         }
-        was_open = open, was_tracker = open && (rx_option(HOS_OPT_AP_PANEL, 0) & 1);
+        was_open = open;
     }
     compare_to_play(hos_now_ns());   /* ((Triforce, 11-30) the ReShade comparison asked from the pause menu's Options) */
     uint64_t down = 0;   /* (the pads' buttons and the bound keys down at this read) */
@@ -1791,7 +1790,7 @@ static void mods_input(uint64_t *buttons_io, int32_t stick[4]) {
     static uint64_t prev, held_over;
     static int sel_was, stick_over, stick_was;
     /* (Archipelia: the Tracker over the pause panel takes the game's buttons as the Mods screen does, a test's scripted
-       presses too: option HOS_OPT_AP_PANEL's bit 0 is the Tracker open, the rest the panel's page + 1) */
+       presses too: option HOS_OPT_AP_PANEL's bit 0 is the Tracker open, bits 1 and 2 the panel's page + 1, bit 3 it was left with Back) */
     const int panel = rx_option(HOS_OPT_AP_PANEL, 0), tracker = panel & 1;
     const int sel = rx_option(HOS_OPT_MODS_SELECTED, 0) != 0 || tracker;
     if (sel) {
@@ -1817,7 +1816,7 @@ static void mods_input(uint64_t *buttons_io, int32_t stick[4]) {
         {   /* (Archipelia: the L on the panel's Key Items or the R on its Map opens the Tracker, as the renderer takes them
                (gpu/vk/archipelia/tracker/trk_panel.cpp panel_opens): the press is told and the game is not given it, held
                or not, until it is let go: the game does not turn its page under the Tracker) */
-            const uint64_t opener = (panel >> 1) == 1 ? 1ULL << B_L : (panel >> 1) == 3 ? 1ULL << B_R : 0;
+            const uint64_t opener = (panel >> 1 & 3) == 1 ? 1ULL << B_L : (panel >> 1 & 3) == 3 ? 1ULL << B_R : 0;
             const uint64_t fresh = opener & raw & ~prev;
             if (fresh) rx_option_set(HOS_OPT_MODS_PRESS, fresh >> B_L & 1 ? HOS_MODS_PRESS_L : HOS_MODS_PRESS_R), held_over |= fresh;
         }
@@ -1826,6 +1825,16 @@ static void mods_input(uint64_t *buttons_io, int32_t stick[4]) {
         if (stick_over && stick[0] > -12000 && stick[0] < 12000 && stick[1] > -12000 && stick[1] < 12000) stick_over = 0;
         if (stick_over) stick[0] = stick[1] = 0;
         prev = raw, stick_was = raw_dir;   /* (held now: not pressed at the first read with Mods chosen) */
+    }
+    {   /* (Archipelia: the Tracker left with Back (B, a key, the mouse: the renderer says so) is the panel's Back too: the game is
+           given a B of its own, here, after the player's was taken out above, or a B still held would hide it) */
+        static int back_was;
+        static int64_t back_ns;
+        const int back = panel >> 3 & 1;
+        if (back && !back_was) back_ns = hos_now_ns();
+        back_was = back;
+        if (back_ns && hos_now_ns() - back_ns < 80000000LL) buttons |= 1ULL << B_B;
+        else back_ns = 0;
     }
     sel_was = sel;
     *buttons_io = buttons;

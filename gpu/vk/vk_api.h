@@ -304,8 +304,8 @@ enum { HOS_OPT_AP_OPEN = 603 }; // Archipelia
 enum { HOS_OPT_AP_LOAD_X = 604, HOS_OPT_AP_LOAD_Y, HOS_OPT_AP_LOAD_MARK, HOS_OPT_AP_LOAD_COUNT }; // Archipelia
 /* Archipelia: HOS_OPT_AP_PANEL, option_set each frame a page of the game's pause panel runs (host/oot_menu.c): 1 Key Items,
    2 Threads of Time, 3 Map. The menu opens the Tracker beside them (gpu/vk/archipelia/tracker/trk_panel.h). option: bit 0 is
-   1 while the menu is open on the Tracker (host/nn_hid.c: its Back is the game's Back too), the rest (>> 1) the panel's page
-   + 1 that runs, 0 none. The Tracker's input is the game's own buttons as nn_hid.c mods_input gives them (a test's scripted
+   1 while the menu is open on the Tracker, bits 1 and 2 the panel's page + 1 that runs, 0 none, bit 3 for a moment after it was
+   left with Back (host/nn_hid.c gives the game a B: its Back is the game's Back too). The Tracker's input is the game's own buttons as nn_hid.c mods_input gives them (a test's scripted
    presses included): HOS_OPT_MODS_PRESS, and the game is given none while it is open or for the L or R that opens it */
 /* Archipelia: HOS_OPT_AP_PANEL's value with bit 30 set is not a page but a chunk of a name the game's panel header shows
    (host/archipelia/ap_panel_names.c, gpu/vk/archipelia/tracker/trk_panel_names.h): tab (0 to 2) << 28, chunk number (0 to 15)

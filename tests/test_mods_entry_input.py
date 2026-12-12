@@ -68,10 +68,11 @@ HID_FIXTURE = r"""
 static int fails;
 #define CHECK(x) do { if (!(x)) { printf("FAIL:%d %s\n", __LINE__, #x); fails++; } } while (0)
 /* the host's options, as the renderer answers them: 1 the menu open, HOS_OPT_MODS_SELECTED Mods has the cursor */
-static int menu_open, selected, entered, presses, held_dirs, reports;
+static int menu_open, selected, entered, presses, held_dirs, reports, panel_word;
 int rx_option(int id, int otherwise) {
     if (id == 1) return menu_open;
     if (id == HOS_OPT_MODS_SELECTED) return selected;
+    if (id == HOS_OPT_AP_PANEL) return panel_word;
     return otherwise;
 }
 void rx_option_set(int id, int value) {
@@ -155,6 +156,24 @@ static void down_held_from_above(int above_ms, int ms, int stick, int want_ms) {
 /* ((Triforce) the title's tabs, Mods and Save Select at the top left: a scripted X is Mods' (the word 6) and a scripted Y Save
    Select's (7), told once a press and not given to the game; off the title, with the save files off (Y), or pressed by a
    device (not a host's own press: the renderer reads the pad itself) they are the game's as they were */
+/* (Archipelia) the Tracker over the pause panel left with a B the player goes on holding: the game gets one B of 80 ms, then
+   none till a new press */
+static void tracker_back(void) {
+    reset();
+    panel_word = 1 | 1 << 1;
+    read_once(1ULL << B_B, 0);
+    CHECK(game == 0);
+    panel_word = 1 << 1 | 8;
+    int given = 0;
+    for (int i = 0; i < 18; i++) read_once(1ULL << B_B, 0), given += (int)(game >> B_B & 1);
+    CHECK(given == 5 && !(game >> B_B & 1));
+    panel_word = 0;
+    read_once(1ULL << B_B, 0);
+    CHECK(game == 0);
+    read_once(0, 0), read_once(1ULL << B_B, 0);
+    CHECK(game == 1ULL << B_B);
+    reset();
+}
 static void scripted_tabs(void) {
     reset();
     on_last = 0, title_tabs = 3;
@@ -181,6 +200,7 @@ static void scripted_tabs(void) {
 }
 int main(void) {
     scripted_tabs();
+    tracker_back();
     down_held_from_above(500, 1000, 0, 500 + 83);   /* (the game's repeat onto the last button at 500 ms: a step after it) */
     down_held_from_above(500, 1000, 1, 500 + 83);   /* (the stick's) */
     down_held_from_above(16, 300, 0, -1);           /* (a 300 ms press from the button above: the game's move only) */

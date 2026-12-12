@@ -94,14 +94,16 @@ So the Tracker is a page of our menu layer, opened from the panel:
    `kTabNames` with the panel's running page chosen (`trk_draw_tabs.cpp` `draw_tabs(c, s, sel)`, called through
    `panel_header_draw`, `trk_panel_draw.cpp`), so "Tracker" is seen as the page after Map. It is drawn on the game's grid
    (`pages_column`, `put_on_grid`), exactly over the game's header in every picture shape, faded in 120 ms after the panel's
-   first frame and out 60 ms after its last (`panel_fade`), and only while the panel ran within the last 250 ms. Clicks on it are
+   first frame and out 60 ms after its last (`panel_fade`), and only while the panel ran within the last 250 ms. These times
+   count once the game has shown a few frames without the panel (`panel_frame`): in a hitch nothing changes. Clicks on it are
    the host's (host/oot_menu.c, the panel's tab bar, in layout units: Key Items -920 to -460, Threads of Time -460 to 0, Map 0 to
    460, Tracker 460 to 920, L -1100 to -920, R 920 to 1100, y 880 to 1080): a name steps the panel there (`tab_goal`); the
    Tracker's name is told to the menu (`HOS_OPT_AP_GOTO` set to 1, `panel_open_ask`), which opens the Tracker at once from the page
    that runs, not stepping through the Map. Our band is opaque and 690 units tall, 32 more than the game's, so it covers
    the game's names, its L and R and the whole of its own chosen plate, which hangs a few units under the game's band.
-3. While it shows the game gets no input (the menu's rule). B closes it and, as from our options' tabs, nn_hid.c taps the
-   game's B so the pause menu closes too (`HOS_OPT_AP_PANEL` read as an option: 1 while the menu is on the Tracker). The
+3. While it shows the game gets no input (the menu's rule). Back (B, a key, the mouse) closes it and the pause menu too:
+   the renderer says it was left with Back (`HOS_OPT_AP_PANEL` read as an option: bit 0 the Tracker is open, bit 3 left with Back)
+   and nn_hid.c `mods_input` gives the game a B of its own, 80 ms, after the player's was taken out: one still held never hides it. The
    panel gone, the Tracker goes with it.
 
 Input is the game's own, as the host hands it over (nn_hid.c `mods_input`, the Mods screen's path): the buttons the game
@@ -313,7 +315,7 @@ tests/archipelia/tracker_offline_test.cpp, tests/test_archipelia_tracker.py   th
 gpu/vk/archipelia/ap_core*.cpp          feed the store (slot connected, items, checks, room closed)
 gpu/vk/archipelia/lobby/lobby_zip.*     ReadZipEntry (the patch's patch.json)
 gpu/vk/vk_ui.h                          kFaceX, kFaceY prompts (the game's X and Y icons)
-gpu/vk/vk_api.h, host/oot_menu.c        HOS_OPT_AP_PANEL; hos_oot_panel_front
+gpu/vk/vk_api.h, host/oot_menu.c        HOS_OPT_AP_PANEL
 host/nn_hid.c                           the Tracker's Back is the game's Back too
 gpu/vk/vk_menu.cpp, vk_menu.h,          kTrackerPage: opened from the panel, drawn, its input; menu_tracker_open
 gpu/vk/vk_replay.cpp                    HOS_OPT_AP_PANEL read; HOS_OPT_AP_TRK_* (with vk_api.h)

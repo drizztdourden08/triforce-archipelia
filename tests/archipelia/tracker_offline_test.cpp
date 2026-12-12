@@ -110,6 +110,12 @@ int main() {
     ap::trk::panel_set(3);
     CHECK(ap::trk::panel_page() == ap::trk::kPanelMap && ap::trk::panel_fade() == 0.0f);
     std::this_thread::sleep_for(std::chrono::milliseconds(400));
+    CHECK(ap::trk::panel_page() == ap::trk::kPanelMap && ap::trk::panel_fade() == 1.0f);   // (a hitch: no frame of the game came, the panel stays)
+    ap::trk::panel_set(3);
+    CHECK(ap::trk::panel_fade() == 1.0f);   // (and does not come in anew after it)
+    for (int i = 0; i < 5; i++) ap::trk::panel_frame();
+    std::this_thread::sleep_for(std::chrono::milliseconds(300));
+    CHECK(ap::trk::panel_page() == ap::trk::kPanelNone && ap::trk::panel_fade() == 0.0f);   // (the game went on without it)
     ap::trk::panel_set(3);   // (a frame after a gap: a new run, fading in again)
     CHECK(ap::trk::panel_fade() == 0.0f);
     // the chosen plate: whole as the panel comes, timed from the page's change, and not touched by the pages under the Tracker

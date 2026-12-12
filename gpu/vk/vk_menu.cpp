@@ -8603,7 +8603,7 @@ void menu_set_gpu_count(int count) {
 bool menu_is_open() { return open_now.load(std::memory_order_relaxed); }
 bool menu_ap_open() { return open_now.load(std::memory_order_relaxed) && page == kArchipeliaPage; }   // Archipelia: the test hook's read
 int menu_tracker_goto() { const int to = ap::trk::panel_leaving(); return to == ap::trk::kPanelNone ? 0 : (to + 1) | (ap::trk::panel_page() + 1) << 2; }   // Archipelia: host/archipelia/ap_panelstep.c steps the panel there
-int menu_tracker_state() { return ap::trk::panel_leaving() != ap::trk::kPanelNone ? 0 : (int)menu_tracker_open() | (ap::trk::panel_page() + 1) << 1; }   // Archipelia: host/nn_hid.c
+int menu_tracker_state() { return ap::trk::panel_leaving() != ap::trk::kPanelNone ? 0 : (int)menu_tracker_open() | (ap::trk::panel_page() + 1) << 1 | (int)ap::trk::panel_backed() << 3; }   // Archipelia: host/nn_hid.c
 bool menu_tracker_open() { return open_now.load(std::memory_order_relaxed) && page == kTrackerPage; }   // Archipelia: host/nn_hid.c's Back
 bool menu_backdrop_blurred() { return files_blur.load(std::memory_order_relaxed); }
 int menu_grass_distance() { return __atomic_load_n(&opts.grass_distance, __ATOMIC_RELAXED); }   // (the menu's thread writes it)
@@ -9883,6 +9883,7 @@ static void ap_open_refresh() {
     refresh_outputs();
 }
 void menu_tick() {
+    ap::trk::panel_frame();   // Archipelia
     sens_watch("another writer, not the row nor the host's keys");   // ((Triforce, 11-30) none known: said if one comes
     std::lock_guard<std::recursive_mutex> bridge_lk(menu_mu);   // ((Triforce) the control bridge's settings: menu_setting_set)
     auto_tick();   // ((Triforce) Auto (this PC): a step its tuning asked for
@@ -11017,7 +11018,9 @@ void menu_tick() {
         // (Back closes it and the game's panel with it, host/nn_hid.c; L, R or a click on one of the game's pages: the panel again)
         // (L the Map, R Key Items, as the pages go round. A page that is not the one under the Tracker is stepped to by the host
         // first, the Tracker up with that page's name chosen till it shows: trk_panel.h panel_goto)
-        if ((press[5] && !ap::trk::page_back_taken()) || tab_left || tab_right || ap::trk::page_leave()) {
+        const bool turns = tab_left || tab_right || ap::trk::page_leave();   // (a step to a page, not Back)
+        if ((press[5] && !ap::trk::page_back_taken()) || turns) {
+            if (!turns) ap::trk::panel_back();
             const int to = ap::trk::page_leave() ? ap::trk::page_leave_to() : tab_left ? ap::trk::kPanelMap : tab_right ? ap::trk::kPanelKeyItems : ap::trk::panel_page();
             if (to != ap::trk::panel_page()) ap::trk::panel_goto(to), tracker_leaves = true;
             else open_now = false, page = 0;
