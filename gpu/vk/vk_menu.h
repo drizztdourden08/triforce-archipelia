@@ -228,7 +228,7 @@ struct Options {
     int achievements = 1;
     int achievement_notices = 1;
     // Archipelia: the on-screen tracker's categories, each 0 or 1 (archipelia/tracker/trk_ov_settings.h: its order)
-    int overlay[17] = {};
+    int overlay[19] = {};
     int tracker_items = 0;   // Archipelia: the Tracker page always shows the items under the checks (archipelia/tracker/trk_items_shown.h)
     int discord = 1;   // (hookshot) the Discord status (host/discord_rpc.c): 1 on, shown while a Discord client runs on this PC
     int language = 0;  // (Triforce) Game language: the row's entry among the languages language.txt names (game_language.h). Not kept in

@@ -2570,6 +2570,8 @@ Row rows[] = {
     {TAB_HIDDEN, "Overlay deku nuts", &opts.overlay[14], 0, 1, 1, tx_onoff, nullptr},
     {TAB_HIDDEN, "Overlay deku sticks", &opts.overlay[15], 0, 1, 1, tx_onoff, nullptr},
     {TAB_HIDDEN, "Overlay magic beans", &opts.overlay[16], 0, 1, 1, tx_onoff, nullptr},
+    {TAB_HIDDEN, "Overlay game clock", &opts.overlay[17], 0, 1, 1, tx_onoff, nullptr},
+    {TAB_HIDDEN, "Overlay real clock", &opts.overlay[18], 0, 1, 1, tx_onoff, nullptr},
     {TAB_HIDDEN, "Tracker always show items", &opts.tracker_items, 0, 1, 1, tx_onoff, nullptr},   // Archipelia: trk_items_shown.h
 
 };

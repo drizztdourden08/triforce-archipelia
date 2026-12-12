@@ -15,7 +15,7 @@ constexpr Counter kCounters[] = {
     {kArrows, "Item_Arrow_Normal", "Item_Arrow_Normal"}, {kSeeds, "Item_DekuSeed", "Item_DekuSeed"}, {kNuts, "Item_DekuNut", "Item_DekuNut"},
     {kSticks, "Item_DekuStick", "Item_DekuStick"}, {kBeans, "Item_MagicBean", "Item_MagicBean"},
 };
-static_assert(sizeof kCounters / sizeof kCounters[0] == kCats - kRupees);
+static_assert(sizeof kCounters / sizeof kCounters[0] == kBeans + 1 - kRupees);
 struct Row { const ui::Art* art; std::string text; };
 }
 

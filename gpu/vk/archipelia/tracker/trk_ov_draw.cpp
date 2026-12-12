@@ -1,7 +1,7 @@
 // Archipelia: the on-screen tracker drawn over the game's HUD (docs/archipelia/tracker.md, On-screen overlay): blocks stack
 // upward from the HUD's bottom left, wrap into columns, and scale down evenly to fit between the hearts (top) and the minimap
 // (right). Only blocks whose pictures are all read are stacked: none hangs over an empty place. The counters (rupees and the
-// consumables) go down from under the item box, their right end at its right edge
+// consumables) go down from under the item box, their right end at its right edge; the clocks go left of the box, from its top
 #include <algorithm>
 #include <chrono>
 #include <map>
@@ -9,6 +9,7 @@
 #include <vector>
 #include "trk_ov.h"
 #include "trk_ov_blocks.h"
+#include "trk_ov_clocks.h"
 #include "trk_ov_counters.h"
 #include "trk_ov_layout.h"
 #include "trk_ov_settings.h"
@@ -129,7 +130,9 @@ void draw(ui::Ctx& c, const Hud& hud) {
             }
         }
     }
-    const Placed at = under_items(item_frame(hud.custom && wider, hud.buttons_x, hud.buttons_y, hud.buttons_scale, ex, half));
+    const Box item = item_frame(hud.custom && wider, hud.buttons_x, hud.buttons_y, hud.buttons_scale, ex, half);
+    const Placed at = under_items(item), beside = beside_items(item);
     draw_counters(pen, held, across(at.x), down(at.y));
+    draw_clocks(pen, held.feed.game_minutes, across(beside.x), down(beside.y));
 }
 }

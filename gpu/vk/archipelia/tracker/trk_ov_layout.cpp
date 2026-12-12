@@ -37,6 +37,11 @@ Placed under_items(const Box& f) {
     return Placed{(f.x0 + f.x1) * 0.5f + 123.0f * k, f.y0 - 44.0f};   // (44: half the digits' height and a small gap)
 }
 
+Placed beside_items(const Box& f) {
+    const float k = (f.x1 - f.x0) / 323.0f;
+    return Placed{(f.x0 + f.x1) * 0.5f - 123.0f * k - 18.0f * k, (f.y0 + f.y1) * 0.5f + 123.0f * k};   // (the box's middle is the frame's, its sides 123 out)
+}
+
 namespace {
 float width_of(const Block& b, float cell, float gap, float s) { return (b.cols * cell + (b.cols - 1) * gap) * s; }
 float height_of(const Block& b, float cell, float gap, float s) { return (b.rows * cell + (b.rows - 1) * gap) * s; }
