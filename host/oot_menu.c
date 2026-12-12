@@ -1293,7 +1293,8 @@ void hos_oot_menu_tick(Ctx *c, uint64_t screen) {
 static int64_t options_seen_ns;   /* (the screens' updates run on several of the game's threads: read and written whole) */
 static int64_t pause_seen_ns;     /* ((Triforce, 11-30) the pause menu's last update, hos_oot_pause_front: the same) */
 static int64_t panel_seen_ns;     /* (Archipelia: the pause panel's Key Items or Threads of Time, hos_oot_panel_front. Its Map
-                                     page is the Windows half's map_page, not followed here) */
+                                     page is the first half's map_page, not followed in this tests' half; the game's builds,
+                                     Linux's too, run the first half, Map page included) */
 void hos_input_clear_toggles(void);   /* ((Triforce) 11-24: host/nn_hid.c, hold-to-toggle's latches) */
 /* (the pause page's focus hook runs here too, without the mouse's menu navigation: a latched button is let go for it) */
 void hos_oot_menu_focus(Ctx *c, uint64_t screen, uint64_t pane, uint64_t lr) {

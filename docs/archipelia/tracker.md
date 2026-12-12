@@ -60,8 +60,11 @@ way (host/oot_menu.c `panel_page`: 0 Key Items, 1 Threads of Time, 2 Map, from t
 So the Tracker is a page of our menu layer, opened from the panel:
 
 1. host/oot_menu.c tells the renderer each frame which panel page runs: `HOS_OPT_AP_PANEL` (608) = page + 1
-   (`tracker/trk_panel.h` keeps it, fresh for 250 ms). The Linux half names Key Items and Threads of Time only (its Map
-   page is the Windows half's `map_page`).
+   (`tracker/trk_panel.h` keeps it, fresh for 250 ms). The Map page is told by `map_page` (the panel's frame running
+   alone). **Linux opens the Tracker from Map with R as Windows does**: the game's builds on both run the file's first half
+   (`#if !defined(HOS_OOT_MENU_NO_MOUSE)`, Linux through `host/posix/windows.h`; tests/test_oot_menu_linux_half.py: "the
+   game's builds, Linux's too, have the first half"), and nothing on the way (vk_menu.cpp, nn_hid.c) is per system. The
+   file's second half, which names Key Items and Threads of Time only, is the tests' build (`-DHOS_OOT_MENU_NO_MOUSE`).
 2. vk_menu.cpp: while the panel shows, R on the Map page (L on Key Items) opens the Tracker page (`kTrackerPage`), drawn
    over the panel with the panel's page names across the top and Tracker chosen (`trk_draw_tabs.cpp`). L or R on the
    Tracker, or a click on one of the game's pages, closes it: the panel is on the page it was.
