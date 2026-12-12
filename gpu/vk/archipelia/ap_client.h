@@ -41,7 +41,7 @@ public:
     bool slot_connected() const;
     void location_checks(const std::vector<int64_t>& ids);
     void goal();                              // StatusUpdate GOAL
-    void deathlink_bounce(const std::string& cause);
+    bool deathlink_bounce(const std::string& cause);   // false: not sent (not connected, or DeathLink off)
     void set_deathlink(bool on);              // ConnectUpdate of the tags
     void say(const std::string& text);
     std::string item_name(int64_t item) const;   // our game's data package

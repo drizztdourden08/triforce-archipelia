@@ -103,7 +103,10 @@ void Bridge::on_reconnect(const std::set<int64_t>& checked) {
     if (active_) { send_ids(checked_); send('R', {}); }
 }
 
-void Bridge::on_deathlink(const std::string& source) { if (active_) send('K', {source}); }
+void Bridge::on_deathlink(const std::string& source) {
+    if (active_) send('K', {source});
+    else sink_.console("DeathLink: " + source + " died, but no linked save plays: Link was not killed.");
+}
 void Bridge::link(bool keep) { send('N', {keep ? "keep" : "fresh"}); }
 void Bridge::pause(bool on) { send('P', {on ? "1" : "0"}); }
 void Bridge::skip(const std::string& key, bool on) { send(on ? 'Z' : 'G', {key}); }

@@ -258,6 +258,7 @@ static void test_deathlink(void) {
     tick(100);
     drain();
     CHECK(count("Y\n") == 1);
+    CHECK(has("his death goes out"));   /* (said in the log too) */
     tick(100);
     drain();
     CHECK(count("Y\n") == 0);   /* once per death */
@@ -271,7 +272,7 @@ static void test_deathlink(void) {
     game.event_playing = 0;
     tick(100);
     drain();
-    CHECK(game.life == 0 && has("k\t1"));
+    CHECK(game.life == 0 && has("k\t1") && has("Link dies when he is free"));
     tick(100);
     drain();
     CHECK(!has("Y\n"));   /* the death a K made is not sent back */

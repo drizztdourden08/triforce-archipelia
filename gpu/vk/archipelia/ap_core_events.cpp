@@ -26,7 +26,10 @@ void Core::location_checks(const std::vector<int64_t>& ids) {
     else pending_.insert(ids.begin(), ids.end());   // (a dropped link: sent when the slot connects again)
 }
 void Core::goal() { if (client_) client_->goal(); }
-void Core::deathlink_out() { if (client_) client_->deathlink_bounce(""); }
+void Core::deathlink_out() {
+    const bool sent = client_ && client_->deathlink_bounce("");
+    console(sent ? "DeathLink: the death was sent to the room." : "DeathLink: the death was not sent (not connected, or DeathLink is off).");
+}
 std::string Core::item_name(int64_t item) { return client_ ? client_->item_name(item) : "item " + std::to_string(item); }
 
 void Core::game_state(const std::string& state) {   // H
