@@ -96,6 +96,10 @@ def main():
         run([a.cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-I" + str(ROOT / "host" / "archipelia"),
              str(ROOT / "tests" / "archipelia" / "loadorder_test.c"), "-o", str(order)])
         run([str(order)], says="loadorder ok", cwd=tmp)
+        song = Path(tmp) / "songrule.exe"   # (A on the song sheet, taken or left to the game: ap_songrule.h, header only)
+        run([a.cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-I" + str(ROOT / "host" / "archipelia"),
+             str(ROOT / "tests" / "archipelia" / "songrule_test.c"), "-o", str(song)])
+        run([str(song)], says="song rule ok", cwd=tmp)
     print("PASS")
 
 
