@@ -6,6 +6,7 @@
 
 #ifdef __cplusplus
 
+#include <cstddef>
 #include <string>
 
 namespace Archipelia::Lobby {
@@ -18,6 +19,10 @@ struct WorldManifest {
 
 // archipelago.json of an apworld held in memory. false (and `error`) when the zip or the manifest is unreadable.
 bool ReadWorldManifest(const std::string& zipBytes, WorldManifest* out, std::string* error);
+
+// One entry of a zip held in memory (its full path inside the zip), inflated, at most maxBytes. false (and `error`) when
+// the zip is unreadable, has no such entry or the entry is larger. (An .apootrr patch is a zip: ap_seed_settings.h.)
+bool ReadZipEntry(const std::string& zipBytes, const std::string& entry, size_t maxBytes, std::string* out, std::string* error);
 
 } // namespace Archipelia::Lobby
 

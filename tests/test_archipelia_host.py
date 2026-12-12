@@ -6,7 +6,8 @@ state for Seed flag -1/0/1, locations on two reads, the goal, the Deliverer (ask
 `N keep` order, the room file round trip, crash counting and the mod switch on a fake file system; tests/archipelia/chest_clear_test.c: the chest tool's bounded A presses on an event it did not start, never on Open, and the chest that opened (I-81, I-84); tests/archipelia/chest_watch_test.c:
 a chest's check from the room's `L` line and the game's own flag hash, none for a chest the room does not list (I-80); tests/archipelia/bind_test.c: a save file's binding to a room;
 tests/archipelia/slot_test.c: each save's seed, and the saves a room may use (I-78); tests/archipelia/loadorder_test.c: which
-save each entry of the game's Load list shows, from its caption's time, and what it is to a run (I-78).
+save each entry of the game's Load list shows, from its caption's time, and what it is to a run (I-78);
+tests/archipelia/mapcompass_test.c: a `remove` maps and compasses seed holds none, its setting read beside the seed's mod.
 
     python -I -B tests/test_archipelia_host.py [--cc gcc]
 """
@@ -86,6 +87,11 @@ def main():
              str(ROOT / "tests" / "archipelia" / "slot_test.c"), str(ROOT / "host" / "archipelia" / "ap_bindgate.c"),
              str(ROOT / "host" / "archipelia" / "ap_slotgate.c"), "-o", str(slot)])
         run([str(slot)], says="slot ok", cwd=tmp)
+        mapcompass = Path(tmp) / "mapcompass.exe"   # (a `remove` seed's maps and compasses cleared: ap_mapcompass.h, ap_seedopts.h)
+        run([a.cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-I" + str(ROOT / "host" / "archipelia"), "-I" + str(ROOT / "tests" / "archipelia"),
+             str(ROOT / "tests" / "archipelia" / "mapcompass_test.c"), str(ROOT / "tests" / "archipelia" / "fake_gamedata.c"),
+             str(ROOT / "host" / "archipelia" / "ap_mapcompass.c"), str(ROOT / "host" / "archipelia" / "ap_seedopts.c"), "-o", str(mapcompass)])
+        run([str(mapcompass)], says="mapcompass ok", cwd=tmp)
         order = Path(tmp) / "loadorder.exe"   # (the Load list's entries: ap_caption.h, ap_loadorder.h, header only)
         run([a.cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-I" + str(ROOT / "host" / "archipelia"),
              str(ROOT / "tests" / "archipelia" / "loadorder_test.c"), "-o", str(order)])

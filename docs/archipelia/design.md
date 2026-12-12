@@ -30,6 +30,8 @@ host/archipelia/
   ap_modswitch.h/.c     P1  apply <game>/archipelia/next-mod.txt before mods are indexed; the seed mod that is on
   ap_bind.h             I-66 a save file's binding to a room, and the rule of which files a room may use (C and C++)
   ap_bindgate.h/.c      I-66 the gate of this run's save file: binds it on first use, refuses a foreign one
+  ap_seedopts.h/.c          a setting of the seed mod that is on, from its ootrr/settings.json
+  ap_mapcompass.h/.c        a `remove` maps and compasses seed holds none: the flags cleared once a save is loaded
 gpu/vk/archipelia/
   ap_channel.h/.cpp     P3  byte queues both ways, line assembly (thread-safe)
   ap_page.h             P3  the menu hand-off (section 2d)
@@ -54,6 +56,7 @@ gpu/vk/archipelia/
   ap_client.h/.cpp      P2  APClient wrapper: connect, items, checks, goal, DeathLink tags, hints, data package
   ap_datapackage.h/.cpp P2  data package cache (port of our ApDataPackageStore)
   ap_build.h/.cpp       P2  runs `ootrr ap-build`, captures output, writes next-mod.txt
+  ap_seed_settings.h/.cpp   an Archipelago seed's settings beside its mod (patch string decoded by `settings-dump --decode`)
   ap_errors.h/.cpp      P2  error texts (port of our ErrorTexts)
   net/ws_conn.h/.cpp    P2  our own WebSocket client's worker (system CA store, optional SHA-256 pin, TOFU callback)
   net/ws_target.h/.cpp  P2  ws:// and wss:// addresses taken apart (host, port, path, Host header)
@@ -82,6 +85,8 @@ tests/
   test_archipelia_host.py, test_archipelia_wire.py, test_archipelia_client.py, test_archipelia_lobby.py  (drivers)
   archipelia/fake_gamedata.h/.c   P1  ApGameData over an in-memory table, a fake clock
   archipelia/host_logic_test.c    P1  watch, deliver, deathlink, roomfile, session
+  archipelia/mapcompass_test.c        a `remove` seed's maps and compasses cleared, its setting read beside the mod
+  archipelia/seed_settings_test.cpp   the patch's settings string by seed_key, the decoded settings file
   archipelia/wire_test.c, wire_test.cpp   P1  the same vectors through C and C++
   archipelia/client_test.cpp      P2  records, slotdata, bridge (fake APClient events), options/YAML
   archipelia/lobby_test.cpp       P2  lobby session against lobby-protocol fixtures; lobby_files
@@ -300,6 +305,18 @@ void ap_roomfile_free(ApRoomFile *f);
 Mod switch: `<game>/archipelia/next-mod.txt` holds one folder name (`~Archipelia <seed_key>`). At start, in the
 folder `hos_mods_init` indexes, every other folder whose name starts with `~Randomizer` or `~Archipelia` is renamed
 with a leading `-`, the named one loses a leading `-` if it has one, and the file is deleted. Renames only, logged.
+
+Maps and compasses of a `remove` seed (owner, 2026-12-12): `shuffle_mapcompass = remove` means the player has no dungeon
+map or compass; only `startwith` gives them. The pinned OOTRR reads `remove` as "removed and their effects are always on"
+(its own settings text) and its generated `Sequence/SetPouchAndStatusForGameStart.module.ainb` sets
+`DungeonInfo.<dungeon>.IsGetMap` / `.IsGetCompass` of the ten dungeons and `IsGet.Item_Dungeon_Map` / `_Compass` for both
+values. We run its release binary and do not fork it, so the rule is ours: the host reads the seed's setting from
+`<mods>/<seed folder>/ootrr/settings.json` each time a save is loaded (`ap_seedopts`; the launcher writes it for local
+`~Randomizer` seeds, the client writes it for `~Archipelia` seeds from the patch, `ap_seed_settings`, the first time it sees
+the mod without one) and, for `remove`, clears those 22 flags four times a second while a save is loaded (`ap_mapcompass`,
+called from `ap_link.c` with a room joined or not). A new game and a save made before the fix end alike; no map or compass
+is in a `remove` seed's pool, so nothing found is taken. The in-game Randomizer page still shows OOTRR's own text for
+`remove` (it comes from `settings-dump`).
 
 ### 2b. Host<->renderer channel
 
