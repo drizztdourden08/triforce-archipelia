@@ -9,4 +9,5 @@ int panel_page();                          // the page that ran within the last 
 /// L or R pressed in the game's panel: true when it is the step to the Tracker (R on the Map, L on Key Items: the Tracker is
 /// the page after the Map and before Key Items, as the game's own pages go round)
 bool panel_opens(bool l, bool r);
+void panel_note(bool open);                // the menu's tick: a log line when the Tracker opened or closed, with the panel's page
 }

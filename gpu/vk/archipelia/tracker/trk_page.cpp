@@ -1,5 +1,6 @@
 // Archipelia: the Tracker page's state and input (see trk_page.h)
 #include <algorithm>
+#include "../ap_log.h"
 #include "trk_page.h"
 #include "trk_page_state.h"
 #include "trk_store.h"
@@ -48,15 +49,24 @@ bool step(PState& s, int dir, int rows) {
     return true;
 }
 
+void log_view(const PState& s, const char* when) {
+    int rows = 0;
+    for (const Section& k : s.sections) rows += (int)k.rows.size();
+    log(std::string("the Tracker's ") + when + ": view " + group_name(s.group) + ", filter " + filter_name(s.filter) + ", " +
+        std::to_string(rows) + " of " + std::to_string(s.snap.locs.size()) + " rows" + (s.snap.status.empty() ? "" : ": " + s.snap.status));
+}
+
 void set_filter(PState& s, int f) {
     s.filter = (Filter)((f + 4) % 4);
     rebuild(s), s.follow = true;
+    log_view(s, "filter changed");
     sound(0);
 }
 
 void set_group(PState& s, int g) {   // (Region, Sphere, Map: Map lists by region, as Region, beside the world map)
     s.group = (Group)((g + kGroupsNow) % kGroupsNow);
     rebuild(s), s.follow = true;
+    log_view(s, "view changed");
     sound(0);
 }
 
@@ -88,6 +98,7 @@ void page_open() {
     s.snap = store().snapshot();
     s.sel = 0, s.first = 0, s.follow = true, s.leave = false;
     rebuild(s);
+    log_view(s, "page opens");
 }
 
 bool page_leave() { return pstate().leave; }

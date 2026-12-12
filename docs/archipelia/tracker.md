@@ -78,13 +78,16 @@ alike. The host tells the renderer the presses through `HOS_OPT_MODS_PRESS` (L, 
 gives the game none while the Tracker is open. The L on Key Items or the R on Map that opens it is told the same way and kept
 from the game until it is let go, so the game does not turn its page under the Tracker. The renderer reads
 `HOS_OPT_AP_PANEL` as bit 0 the Tracker open, the rest the panel's page + 1. Keyboard and mouse keep their own paths in
-vk_menu.cpp. A hidden test drives it with `press` (L or R on the panel, then D-pad, X, Y, B).
+vk_menu.cpp. A hidden test drives it with `press` (L or R on the panel, then D-pad, X, Y, B). One press opens it and the next
+L or R closes it. Headless, `RX_VK_SHOT_MENU=1` draws it into the control bridge's `shot` and the periodic shots; without it
+a shot has the game's picture only. The log says `the Tracker opened` and `closed` (with the panel's page), its view and
+filter as they change, and the logic export's start, end or failure.
 
 ## Data sources
 
 | Need | Archipelago / Archipelia | Local randomizer |
 | --- | --- | --- |
-| Settings and seed | the room's `.apootrr` patch (`settings`, `seed`), `paths.patches / picked patch` | `<mods>/~Randomizer <seed>/triforce_rando.json` (`settings`, `seed`) |
+| Settings and seed | the room's `.apootrr` patch (`settings`, `seed`): the one picked, else the one in `paths.patches` with the room's seed key (`seed_patch_file`; a reconnect at game start picks none) | `<mods>/~Randomizer <seed>/triforce_rando.json` (`settings`, `seed`) |
 | Location list, regions, logic | OOTRR's own world bundle: `ootrr ap-export --settings <s> --out <file> --seed <seed>` (the pinned exe, cached under `<archipelia>/tracker/`) | the same |
 | Item at each location, for whom | patch `placements` (own items) and `foreign` (`item`, `player`, `progression`) | `spoiler.txt`, its `Placement of N locations` lines |
 | AP location ids | patch `location_ids` (name to id) | none needed |

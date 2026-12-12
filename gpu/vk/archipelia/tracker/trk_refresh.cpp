@@ -3,6 +3,7 @@
 #include <chrono>
 #include <memory>
 #include <set>
+#include "../ap_log.h"
 #include "trk_export.h"
 #include "trk_store.h"
 #include "trk_sweep.h"
@@ -22,10 +23,17 @@ struct Seed {
     std::vector<int> spheres;
 };
 
+void failed(const std::string& error) {
+    log("the Tracker's logic export failed: " + error);
+    store().set_status(error);
+}
+
 void export_done(Seed& s) {
     s.exporting = false;
-    if (!s.exp.ok()) { store().set_status(s.exp.error()); return; }
+    if (!s.exp.ok()) { failed(s.exp.error()); return; }
     s.ready = true;
+    log("the Tracker's logic export is done: " + std::to_string(s.exp.bundle().world.loc_name.size()) + " locations, " +
+        std::to_string(s.exp.bundle().free.size()) + " shuffled");
     if (s.source != Source::Local) return;
     std::set<std::string> shuffled;
     const World& w = s.exp.bundle().world;
@@ -87,8 +95,10 @@ void Refresher::run() {
             seed = std::make_unique<Seed>();
             seed->gen = job->gen, seed->source = job->source;
             std::string error;
-            if (seed->exp.start(job->exe, job->cache, job->settings, job->seed, error)) seed->exporting = true;
-            else store().set_status(error);
+            if (seed->exp.start(job->exe, job->cache, job->settings, job->seed, error)) {
+                seed->exporting = true;
+                log(std::string("the Tracker's logic export ") + (seed->exp.running() ? "started" : "is cached") + " in " + job->cache.string());
+            } else failed(error);
         }
         if (seed->exporting && !seed->exp.poll()) export_done(*seed);
         if (seed->ready && (store().dirty() || seed->spheres.empty())) recompute(*seed);

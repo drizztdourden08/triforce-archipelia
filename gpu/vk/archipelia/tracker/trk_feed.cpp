@@ -2,6 +2,7 @@
 #include "trk_feed.h"
 #include <map>
 #include <mutex>
+#include "../ap_log.h"
 #include "../ap_paths.h"
 #include "trk_local.h"
 #include "trk_patch.h"
@@ -17,14 +18,18 @@ namespace {
 std::mutex g_mu;                        // (the service and the menu thread both open seeds)
 std::vector<std::string> g_received;    // the items received, in the server's order
 fs::path g_local;                       // the local seed listed now; empty when none is
+std::string g_said;                     // the last reason logged for an empty list (each opening with no seed asks again)
 
 void open_seed(Source source, const SeedInfo& info, const Paths& paths) {
+    g_said.clear();
+    log("the Tracker lists " + std::to_string(info.locs.size()) + (source == Source::Local ? " locations of the local seed" : " locations of the room's seed"));
     store().begin(source, info.locs);
     watch_close();   // (after begin: a watch of the seed before cannot open late. A local seed's opens once exported)
     refresher().open(store().gen(), source, info.settings, info.seed, paths.ootrr_exe, paths.root / "tracker");
 }
 
 void fail(Source source, const std::string& error) {
+    if (error != g_said) g_said = error, log("the Tracker has no rows: " + error);
     store().begin(source, {});
     watch_close();
     store().set_status(error);

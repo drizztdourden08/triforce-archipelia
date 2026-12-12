@@ -63,6 +63,11 @@ int main() {
     { std::ofstream(dir / "Drizzt.apootrr", std::ios::binary) << patch("06f4241bd96d"); }
     CHECK(ap::find_patch_settings(dir.string(), "06f4241bd96d", s, error) && s == "OOTRR1-AMAQ");
     CHECK(!ap::find_patch_settings(dir.string(), "5bab195c73c0", s, error));
+    // the seed's patch: none picked (a reconnect at game start) and another seed's picked both find it by its key; none there: the name it would have
+    CHECK(fs::path(ap::seed_patch_file(dir.string(), "", "06f4241bd96d")) == dir / "Drizzt.apootrr");
+    CHECK(fs::path(ap::seed_patch_file(dir.string(), "Link.apootrr", "06f4241bd96d")) == dir / "Drizzt.apootrr");
+    CHECK(fs::path(ap::seed_patch_file(dir.string(), "Link.apootrr", "9dae4448792d")) == dir / "Link.apootrr");
+    CHECK(fs::path(ap::seed_patch_file(dir.string(), "", "5bab195c73c0")) == dir / "5bab195c73c0.apootrr");
         // a patch shaped like the real one: archipelago.json first, patch.json with the seed key, settings and location ids; read from the file
     const std::string real = stored_zip({{"archipelago.json", "{\"game\":\"OOTRR\"}"},
         {"patch.json", "{\"format\":\"ootrr-ap-patch\",\"settings\":\"OOTRR1-CAAQ\",\"seed_key\":\"1dfbc2eff3f0\",\"location_ids\":{\"HC Zeldas Letter\":309,\"Song from Impa\":310}}"}});
