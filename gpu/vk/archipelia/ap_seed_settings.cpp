@@ -49,13 +49,27 @@ bool patch_settings_string(const std::string& patch_bytes, const std::string& se
     return patch_json_text(patch_bytes, text, error) && patch_settings_of(text, seed_key, settings, error);
 }
 
-bool find_patch_settings(const std::string& patches_folder, const std::string& seed_key, std::string& settings, std::string& error) {
+/// The patches folder's .apootrr of that seed and its settings string; empty when there is none
+static fs::path find_patch(const std::string& patches_folder, const std::string& seed_key, std::string& settings) {
     std::error_code ec;
     for (fs::directory_iterator it(patches_folder, ec), end; !ec && it != end; it.increment(ec)) {
         if (!it->is_regular_file(ec) || it->path().extension() != ".apootrr") continue;
         std::string text, why;
-        if (patch_json_of_file(it->path().string(), text, why) && patch_settings_of(text, seed_key, settings, why)) return true;
+        if (patch_json_of_file(it->path().string(), text, why) && patch_settings_of(text, seed_key, settings, why)) return it->path();
     }
+    return {};
+}
+
+std::string seed_patch_file(const std::string& patches_folder, const std::string& picked, const std::string& seed_key) {
+    const fs::path named = fs::path(patches_folder) / (picked.empty() ? seed_key + ".apootrr" : picked);
+    std::string text, settings, why;
+    if (patch_json_of_file(named.string(), text, why) && patch_settings_of(text, seed_key, settings, why)) return named.string();
+    const fs::path found = seed_key.empty() ? fs::path() : find_patch(patches_folder, seed_key, settings);
+    return (found.empty() ? named : found).string();
+}
+
+bool find_patch_settings(const std::string& patches_folder, const std::string& seed_key, std::string& settings, std::string& error) {
+    if (!find_patch(patches_folder, seed_key, settings).empty()) return true;
     error = "no patch of the seed " + seed_key + " in " + patches_folder;
     return false;
 }

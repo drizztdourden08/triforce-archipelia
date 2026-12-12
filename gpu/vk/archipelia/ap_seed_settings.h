@@ -17,7 +17,10 @@ bool patch_json_of_file(const std::string& file, std::string& text, std::string&
 bool patch_settings_of(const std::string& patch_json, const std::string& seed_key, std::string& settings, std::string& error);
 // patch.json's "settings" string of an .apootrr held in memory; false (and `error`) when it is another seed's or has none
 bool patch_settings_string(const std::string& patch_bytes, const std::string& seed_key, std::string& settings, std::string& error);
-// the same from the patches folder's .apootrr of that seed
+// The seed's .apootrr in the patches folder: `picked` when it is that seed's, else the one whose patch.json has the seed's
+// key, whatever its name. None: the name it is looked for under (picked, or <seed_key>.apootrr), for the reader's error to say
+std::string seed_patch_file(const std::string& patches_folder, const std::string& picked, const std::string& seed_key);
+// patch_settings_string from the patches folder's .apootrr of that seed
 bool find_patch_settings(const std::string& patches_folder, const std::string& seed_key, std::string& settings, std::string& error);
 // the file's text from what `settings-dump --decode` printed (log lines around its JSON skipped); false (and `error`)
 bool decoded_settings_text(const std::string& output, std::string& text, std::string& error);

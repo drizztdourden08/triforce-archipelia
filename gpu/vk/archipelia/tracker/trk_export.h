@@ -16,6 +16,7 @@ public:
                const std::string& seed, std::string& error);
     /// true while running; when it turns false, ok() says whether bundle() holds the world
     bool poll();
+    bool running() const { return proc_ != nullptr; }   // (after start(): false when the world was in the cache)
     bool ok() const { return ok_; }
     const std::string& error() const { return error_; }
     const Bundle& bundle() const { return bundle_; }

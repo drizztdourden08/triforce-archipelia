@@ -13,12 +13,11 @@
 
 namespace ap {
 namespace {
-// The checks this seed's settings make the game give at New Game, from its patch (the one picked, or <seed key>.apootrr; a zip: ap_seed_settings.h); said on a console line when unreadable.
-std::vector<int64_t> start_checks(const Paths& paths, const std::string& picked, const std::string& seed_key, std::string& note) {
+// The checks this seed's settings make the game give at New Game, from its patch (`file`: seed_patch_file, ap_seed_settings.h); said on a console line when unreadable.
+std::vector<int64_t> start_checks(const Paths& paths, const std::string& file, const std::string& seed_key, std::string& note) {
     std::vector<int64_t> ids;
     std::string text, settings, output;
-    const auto file = paths.patches / (picked.empty() ? seed_key + ".apootrr" : picked);
-    if (!patch_json_of_file(file.string(), text, note) || !patch_settings_of(text, seed_key, settings, note)) {}
+    if (!patch_json_of_file(file, text, note) || !patch_settings_of(text, seed_key, settings, note)) {}
     else if (paths.ootrr_exe.empty()) note = "The randomizer was not found";
     else if (!decode_output(paths.ootrr_exe.string(), settings, output, note)) {}
     else start_checks_of(text, output, ids, note);
@@ -82,7 +81,8 @@ void Core::on_slot_connected(const nlohmann::json& slot_data, const std::set<int
     if (sd.unknown > 0)
         console("This room lists " + std::to_string(sd.unknown) + " locations that have no id (for example " + sd.unknown_example + "), so their checks cannot be sent.");
     std::string note;
-    sd.start_checks = start_checks(paths_, picked_patch_, sd.seed_key, note);
+    const std::string patch = seed_patch_file(paths_.patches.string(), picked_patch_, sd.seed_key);   // (a reconnect at game start picks none)
+    sd.start_checks = start_checks(paths_, patch, sd.seed_key, note);
     if (!note.empty()) console("The checks the game gives at a New Game cannot be told: " + note + ". Those of a new game are not sent.");
     v_.room = room_server_; v_.slot = client_ ? client_->alias() : room_slot_; v_.seed_key = sd.seed_key;
     if (in_room_ && bridge_.started() && sd.seed_key == seed_key_) {
@@ -96,7 +96,7 @@ void Core::on_slot_connected(const nlohmann::json& slot_data, const std::set<int
     in_room_ = true;
     bridge_.set_label(v_.slot, kGameName, !v_.lobby_room.name.empty() ? v_.lobby_room.name : room_server_);
     bridge_.begin(sd, checked, missing);
-    trk::ap_connected(paths_, picked_patch_.empty() ? std::string() : (paths_.patches / picked_patch_).string(), checked);
+    trk::ap_connected(paths_, patch, checked);
     warned_offline_ = false;
     send_pending(checked);
     set_stage(Stage::Connecting, "Connected. Waiting for the game.");

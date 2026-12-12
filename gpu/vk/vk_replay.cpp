@@ -7621,6 +7621,12 @@ bool shot_ask_init() {
     ask_image = image, ask_image_alloc = image_alloc, ask_buf = buf, ask_buf_alloc = buf_alloc, ask_map = map;
     return true;
 }
+/// Archipelia: (do_present, replay_mu) shot_ask_record takes a shot of this present
+bool shot_ask_due() {
+    if (!shot_ask_count.load(std::memory_order_acquire) || shot_asked.on) return false;
+    std::lock_guard lk(shot_ask_mu);
+    return !shot_asks.empty() && shot_asks.front().after < presents;
+}
 /// (do_present, replay_mu) the copy of this present for the first shot asked for before it, unless one is being read back
 void shot_ask_record(VkCommandBuffer cmd, VkImage src, uint32_t sw, uint32_t sh, const int crop[4], uint64_t value) {
     if (!shot_ask_count.load(std::memory_order_acquire) || shot_asked.on || !src) return;
@@ -8604,6 +8610,7 @@ void do_present(const nvn_tex* t, const int crop[4]) {
         ts_dyn_present();
         ts_anchor_ns = host->ticks() * 32;
         dump_present(presents);
+        bool ask_menu = false;   // Archipelia: the control bridge's shot of this present is shot_image, the menu drawn over it
         if (src && (dev.offscreen || shots) && offscreen_init()) {
             if (dev.offscreen) {
                 image_barrier(r.cmd, off_image, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
@@ -8624,6 +8631,7 @@ void do_present(const nvn_tex* t, const int crop[4]) {
             // at each present and draws it into the shots, for pictures of it from a headless run)
             static const bool shot_menu = getenv("RX_VK_SHOT_MENU") != nullptr;
             if (shot_menu && dev.offscreen) menu_tick();
+            ask_menu = shot_menu && dev.offscreen && shot_ask_due();
             // (RX_VK_SHOT_MADE=1: the frame interpolation made before it too, written beside it as vk_N_made.png)
             static const bool shot_made = getenv("RX_VK_SHOT_MADE") != nullptr;
             uint32_t mw = 0, mh = 0;
@@ -8637,9 +8645,9 @@ void do_present(const nvn_tex* t, const int crop[4]) {
                 vkCmdCopyImageToBuffer(r.cmd, made_image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, made_buf, 1, &c);
                 capture_host_read_barrier(r.cmd, made_buf, (VkDeviceSize)kShotW * kShotH * 4);
             }
-            if (shot) {
+            if (shot || ask_menu) {   // Archipelia: (one picture for both kinds: the menu is drawn once a present)
                 // A pending shot may be two (or more) presents old. Own its pixels before this slot is written again.
-                if (pending.on && (pending.presents & 1) == (presents & 1) && !pending.pixels)
+                if (shot && pending.on && (pending.presents & 1) == (presents & 1) && !pending.pixels)
                     pending.pixels = shot_pixels(pending.value, pending.presents);
                 image_barrier(r.cmd, shot_image, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
                 // (RX_VK_SHOT_FX=1: through the window's scale pass too, ultrawide's menu sides as the window shows them. For headless
@@ -8652,12 +8660,16 @@ void do_present(const nvn_tex* t, const int crop[4]) {
                 else blit_crop(r.cmd, src, sw, sh, crop, shot_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, kShotW, kShotH);
                 if (shot_menu && dev.offscreen) menu_record_image(r.cmd, shot_image, shot_view, kShotW, kShotH);   // (headless: the menu over the shot)
                 image_barrier(r.cmd, shot_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
-                const VkBufferImageCopy c{0, 0, 0, {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1}, {0, 0, 0}, {kShotW, kShotH, 1}};
-                vkCmdCopyImageToBuffer(r.cmd, shot_image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, shot_bufs[presents & 1], 1, &c);
-                capture_host_read_barrier(r.cmd, shot_bufs[presents & 1], (VkDeviceSize)kShotW * kShotH * 4);
+                if (shot) {
+                    const VkBufferImageCopy c{0, 0, 0, {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1}, {0, 0, 0}, {kShotW, kShotH, 1}};
+                    vkCmdCopyImageToBuffer(r.cmd, shot_image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, shot_bufs[presents & 1], 1, &c);
+                    capture_host_read_barrier(r.cmd, shot_bufs[presents & 1], (VkDeviceSize)kShotW * kShotH * 4);
+                }
+                if (ask_menu) image_barrier(r.cmd, shot_image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_GENERAL);   // (blit_crop reads GENERAL)
             }
         }
-        shot_ask_record(r.cmd, src, sw, sh, crop, value);   // ((Triforce) the control bridge's, host/control.c: none without it)
+        if (ask_menu) shot_ask_record(r.cmd, shot_image, kShotW, kShotH, nullptr, value);   // Archipelia: (headless, RX_VK_SHOT_MENU: with the menu, as the periodic shots)
+        else shot_ask_record(r.cmd, src, sw, sh, crop, value);   // ((Triforce) the control bridge's, host/control.c: none without it)
         texture_end_recording(r.cmd), memory_end_submission(r.cmd);
         full_barrier(r.cmd);
         // (Triforce-dev) a present that leaves work stopped (drain_stale) signals the timeline only as far as no older

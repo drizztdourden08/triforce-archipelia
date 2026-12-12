@@ -1,6 +1,8 @@
 // Archipelia: the game's pause panel as the host names it (see trk_panel.h)
 #include <atomic>
 #include <cstdint>
+#include <string>
+#include "../ap_log.h"
 #include "trk_panel.h"
 #include "trk_types.h"
 
@@ -24,5 +26,14 @@ int panel_page() {
 bool panel_opens(bool l, bool r) {
     const int p = panel_page();
     return (r && p == kPanelMap) || (l && p == kPanelKeyItems);
+}
+
+void panel_note(bool open) {
+    static bool was = false;   // (the menu's tick alone calls it)
+    if (open == was) return;
+    was = open;
+    const int p = panel_page();
+    log(std::string("the Tracker ") + (open ? "opened" : "closed") + " (the game's panel: " +
+        (p == kPanelKeyItems ? "Key Items" : p == kPanelThreads ? "Threads of Time" : p == kPanelMap ? "Map" : "shut") + ")");
 }
 }

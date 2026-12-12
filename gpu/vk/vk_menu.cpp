@@ -57,6 +57,7 @@
 #include "archipelia/ap_open.h"      // Archipelia: HOS_OPT_AP_OPEN, the test hook
 #include "archipelia/ap_saves.h"     // Archipelia: the save list's side of a room
 #include "archipelia/ap_save_card.h"   // Archipelia: a save card's room text and logo
+#include "archipelia/ap_log.h"         // Archipelia: its lines in the game's log
 #include "archipelia/ap_grey.h"        // Archipelia: a refused card in grey shades
 #include "archipelia/ap_load_marks.h"  // Archipelia: the game's Load list's entries greyed and marked
 #include "archipelia/rando/rando_global.h"   // Archipelia: the Randomizer tab's service and opening
@@ -8740,6 +8741,7 @@ static void ap_rando_open_page() {   // Archipelia: the Randomizer tab chosen
     ap::rando::tab_open(ap_menu_host().game_folder, ap_menu_host().mods_folder);
 }
 static void ap_tracker_open_page() {   // Archipelia: the Tracker opened from the game's pause panel
+    ap::install_host_log();   // (a local seed may run with no room service, which installs it else)
     ap::page_set_host(&ap_menu_host());
     ap::trk::local_open(ap_menu_host().game_folder, ap_menu_host().mods_folder);   // (no room: the seed switched on)
     ap::trk::page_open();
@@ -10348,6 +10350,7 @@ void menu_tick() {
         }
     }
     if (open_now.load() && page == kTrackerPage && ap::trk::panel_page() < 0) open_now = false, page = 0, menu_refresh = true;
+    ap::trk::panel_note(menu_tracker_open());
     bool changed = menu_refresh;
     menu_refresh = false;
     // (hookshot) the mouse, while the menu is open: the cursor in the window image's pixels (mx, my), tested against the
@@ -10940,6 +10943,7 @@ void menu_tick() {
         changed |= ap::trk::page_tick(t);
         // (Back closes it and the game's panel with it, host/nn_hid.c; L, R or a click on one of the game's pages: the panel again)
         if (press[5] || tab_left || tab_right || ap::trk::page_leave()) open_now = false, page = 0, changed = true;
+        ap::trk::panel_note(menu_tracker_open());
         tick_sound_done = true;   // (the page sounds its own steps)
     } else if (open_now.load() && page == kModsPage) {   // (Triforce) the Mods page
         // ((Triforce, 11-20) it takes input once its In has played, as the game's screens and Quit's dialog: what comes
