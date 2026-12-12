@@ -51,15 +51,14 @@ void Store::add_checked_ids(const std::vector<int64_t>& ids) {
     if (any) dirty_ = true, touched_locked();
 }
 
-void Store::add_checked_names(const std::vector<std::string>& names) {
+void Store::set_checked_names(uint64_t gen, const std::set<std::string>& names) {
     std::lock_guard<std::mutex> lk(mu_);
-    std::unordered_map<std::string, Loc*> by;
-    for (Loc& l : s_.locs) by[l.name] = &l;
+    if (gen != gen_) return;
     bool any = false;
-    for (const std::string& n : names) {
-        auto it = by.find(n);
-        if (it == by.end() || it->second->checked) continue;
-        it->second->checked = true, it->second->access = Access::Checked, any = true;
+    for (Loc& l : s_.locs) {
+        const bool on = names.count(l.name) > 0;
+        if (on == l.checked) continue;
+        l.checked = on, l.access = on ? Access::Checked : Access::Unknown, any = true;
     }
     if (any) dirty_ = true, touched_locked();
 }

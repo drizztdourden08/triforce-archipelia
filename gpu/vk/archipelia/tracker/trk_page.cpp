@@ -54,7 +54,7 @@ void set_filter(PState& s, int f) {
     sound(0);
 }
 
-void set_group(PState& s, int g) {   // (Region and Sphere: the Map view is a later cut, tracker.md)
+void set_group(PState& s, int g) {   // (Region, Sphere, Map: Map lists by region, as Region, beside the world map)
     s.group = (Group)((g + kGroupsNow) % kGroupsNow);
     rebuild(s), s.follow = true;
     sound(0);

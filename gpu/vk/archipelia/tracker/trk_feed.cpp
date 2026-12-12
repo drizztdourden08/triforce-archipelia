@@ -7,6 +7,7 @@
 #include "trk_patch.h"
 #include "trk_refresh.h"
 #include "trk_store.h"
+#include "trk_watch.h"
 
 namespace ap::trk {
 namespace fs = std::filesystem;
@@ -18,11 +19,13 @@ fs::path g_local;                       // the local seed listed now; empty when
 
 void open_seed(Source source, const SeedInfo& info, const Paths& paths) {
     store().begin(source, info.locs);
+    watch_close();   // (after begin: a watch of the seed before cannot open late. A local seed's opens once exported)
     refresher().open(store().gen(), source, info.settings, info.seed, paths.ootrr_exe, paths.root / "tracker");
 }
 
 void fail(Source source, const std::string& error) {
     store().begin(source, {});
+    watch_close();
     store().set_status(error);
 }
 }
@@ -65,6 +68,7 @@ void ap_closed() {
     std::lock_guard<std::mutex> lk(g_mu);
     g_received.clear(), g_local.clear();
     store().end();
+    watch_close();
 }
 
 void local_open(const std::string& game_folder, const std::string& mods_folder) {

@@ -26,6 +26,25 @@ made on the Randomizer tab) and for Archipelago or Archipelia multiworld rooms.
 Everything else (plates, the tab plate behind the chosen tab, separators, the cursor, the guides band and its button
 icons, the fonts, the item icons) is the game's.
 
+### Icons
+
+The rows show the game's own icons, read from the owner's romfs at run time (`trk_icons.cpp`): `UI/Tex/Icon/<name>.bntx.zs`
+(zstd with the game's dictionary, a BNTX holding the one picture), unpacked through `ui::game_files`, decoded by
+`vk_game_tex.h` as the menu's skin, kept at 128 px at most, in memory only, each read once on a thread of its own the first
+time a row asks for it and made an ImGui texture on the menu's thread the frame after.
+
+- **Items**: `trk_icon_names.cpp` names the icon of each OOTRR item, from OOTRR's `data/items.json` (its actor names are the
+  game's icon names: `Item_Hookshot`, `Weapon_Shield_Mirror`, `Armor_Child_Mask_Keaton`...). A progressive item shows its
+  first step; counted items (`Bombs (10)`, `Rupees (20)`) their family's; a shop's `Buy X` the thing sold; dungeon items the
+  game's generic key, boss key, map and compass. Drawn at the left of the item's value plate, for our own items only (another
+  player's item belongs to their game, whatever its name).
+- **Location kinds**: a Gold Skulltula location shows the game's token icon (`Item_Token_Gold`), a Deku Scrub the scrub's
+  seed (`Item_ScrubBusinessSeed`), before the location's name. The folder has nothing for chests, pots, cows or songs.
+- **None of ours**: an item or a kind the folder has no picture for (songs, medallions, spiritual stones, hearts, ice traps,
+  silver rupees, other games' items) shows its name only. No new art is drawn for them; the game's other UI archives may
+  hold some (its pause menu's own), to be looked for when those archives are listed.
+- A picture in another format than BC4 or ASTC 4x4 (`vk_game_tex.h` decodes those two) is left out the same way.
+
 ## Where it lives: our overlay over the game's panel, not a page of the game's panel
 
 The game's panel (Minus opens it; Key Items, Threads of Time, Map; L and R between them) is the game's own recompiled
@@ -41,8 +60,11 @@ way (host/oot_menu.c `panel_page`: 0 Key Items, 1 Threads of Time, 2 Map, from t
 So the Tracker is a page of our menu layer, opened from the panel:
 
 1. host/oot_menu.c tells the renderer each frame which panel page runs: `HOS_OPT_AP_PANEL` (608) = page + 1
-   (`tracker/trk_panel.h` keeps it, fresh for 250 ms). The Linux half names Key Items and Threads of Time only (its Map
-   page is the Windows half's `map_page`).
+   (`tracker/trk_panel.h` keeps it, fresh for 250 ms). The Map page is told by `map_page` (the panel's frame running
+   alone). **Linux opens the Tracker from Map with R as Windows does**: the game's builds on both run the file's first half
+   (`#if !defined(HOS_OOT_MENU_NO_MOUSE)`, Linux through `host/posix/windows.h`; tests/test_oot_menu_linux_half.py: "the
+   game's builds, Linux's too, have the first half"), and nothing on the way (vk_menu.cpp, nn_hid.c) is per system. The
+   file's second half, which names Key Items and Threads of Time only, is the tests' build (`-DHOS_OOT_MENU_NO_MOUSE`).
 2. vk_menu.cpp: while the panel shows, R on the Map page (L on Key Items) opens the Tracker page (`kTrackerPage`), drawn
    over the panel with the panel's page names across the top and Tracker chosen (`trk_draw_tabs.cpp`). L or R on the
    Tracker, or a click on one of the game's pages, closes it: the panel is on the page it was.
@@ -62,12 +84,31 @@ Map page (wrapping to Key Items) or the L from Key Items. If it does, that press
 | Location list, regions, logic | OOTRR's own world bundle: `ootrr ap-export --settings <s> --out <file> --seed <seed>` (the pinned exe, cached under `<archipelia>/tracker/`) | the same |
 | Item at each location, for whom | patch `placements` (own items) and `foreign` (`item`, `player`, `progression`) | `spoiler.txt`, its `Placement of N locations` lines |
 | AP location ids | patch `location_ids` (name to id) | none needed |
-| Checked | the server's checked set at slot connect plus `on_checked` (the bridge's A lines) | the game's flags: the bundle's `free[].flags/keys` given to the host watch (cut 2) |
+| Checked | the server's checked set at slot connect plus `on_checked` (the bridge's A lines) | the game's flags: the bundle's `free[].flags/keys` read in the save in play by the local watch (below) |
 | Items held | received items (`on_items`, names from the data package) | start items plus the items of the checked locations |
+
+Start items are never counted twice. The bundle's `world.start` is the OOTRR settings' starting items: built into the seed,
+added by the search itself (`explore`, as logic.py), and never sent by the server. A room's `start_inventory` is another
+list: the apworld refuses OOTRR's own start items there (`__init__.py`, "use the starting items of the OOTRR settings") and
+pushes it as precollected, which the server sends as received items (location -2), so it reaches the held items once,
+through `on_items`.
 
 The bundle (`format: ootrr-ap-bundle`) is the one OOTRR's apworld itself carries per preset: `world` (items, regions,
 exits, locations, compiled rules, goal, start, root), `free` (the shuffled locations, with their detect flags), `fixed`.
 It is made by the pinned exe from the settings string, so the tracker uses exactly the logic the seed was generated with.
+
+### Local live checks: the local watch
+
+A local seed has no room, so the save in play says what is checked, read the way the room's watch reads it. Once the
+seed's world is exported, `trk_watch.cpp` turns the bundle's `free[]` detect flags and keys into the room's own detect list
+(`parse_slot_data` with our row indexes for ids, so the same drop rules, then `add_extra_detect`) and sends it down a
+channel of its own (`HOS_OPT_AP_TRK_DOWN/UP/ACTIVE`, 609 to 611; the room's channel belongs to the service session). The
+host half (`host/archipelia/ap_trkwatch.c`, pumped by `ap_trklink.c` from the tick) reads each location twice a second
+with the room watch's own read (`ap_watch_location_now`: a flag set, a counter above zero, or an object key collected) and
+sends up `C` (set) and `U` (clear again, another save loaded) once a change reads the same twice; nothing of a room session
+(binding, delivery, room file) runs for it. The store gets the whole checked set by name (`set_checked_names`), and the
+sweep recomputes. A local seed writes no seed marker into the save, so the watch reads whatever save is in play: a save of
+another seed shows that save's flags.
 
 ## Availability
 
@@ -95,11 +136,33 @@ plate; "-" when the item is not known), the guides band at the bottom (Y Filter,
 Input: L and R tabs, Y next filter, X next grouping, B back; Up and Down move the cursor, the right stick and the wheel
 scroll; the mouse points rows and filters and clicks them; keys as the menu binds the Switch's buttons.
 
+### Map view
+
+Group by Map (`trk_draw_map.cpp`): the pane splits as the Archipelia page's does, the game's world map at the left (60 %),
+the rows at the right, listed by region as Region lists them. Up and Down move through the rows as in the other views; the
+map follows the cursor: the label of the cursor's area is outlined in the cursor's gold, drawn on top.
+
+- **The map is the game's**: `MapTexWorldAll_00` of the layouts' archive (`UI/Layout2Archive/Common.*.bntx.zs`, ASTC 4x4,
+  4608 x 3360), read at run time from the owner's romfs by the icons' loader (`trk_icons.h layout_art`), halved to 2304 px,
+  in memory only. While it is read (or when the files have none) the place shows a plain box.
+- **The labels are the game's**: each area's place is its own world map label, `Pa_<Area>_00` in the layout PaMapWorld_00
+  (31 labels: 20 places, 10 dungeons and the Ice Cavern), read once from the owner's Common.blarc and kept as numbers in
+  `trk_map_pins.cpp` (as vk_game_tex.h keeps the layouts' colours; the layout is never read at run time). The picture fills
+  the layout's P_WorldMap_00 (7680 x 5600 units, the picture's shape at 0.6 texels a unit), so a label's place maps to
+  the drawn map directly. The plate is the game's location name plate (`MapLocationNameBgFill_00`, its outline
+  `MapLocationNameBgOutline_00`), tinted; a plain plate while they are read.
+- A label shows its area's name and its count under the filter ("4 available", or checked / total under All); areas with no
+  row under the filter have no label. Areas the game gives no label share the label of the place they are entered from:
+  the Temple of Time the Market's, Outside Ganon's Castle and Ganon's Castle Hyrule Castle's, the Gerudo Training Ground
+  the Fortress's. Link's Pocket and Other are listed only.
+- Not drawn: the world map's animated parts (its water, clouds; the layout's `MapTexWorldAnim_*` and `MapTexWorldCloud_*`),
+  the per-location pins (OOTRR's `data/pins` are its own pin sets, not places on this map), and the game's mirrored map
+  (`N_IsReverse_00`). No new art.
+
 ## Known limits of the first cut
 
-- Archipelago start inventory may be counted twice (the bundle's `start` and the precollected items the server sends).
 - The local seed's bundle is exported with the seed from `triforce_rando.json`, assumed to be the one it was generated with.
-- Local checks are not live yet (cut 2): a local seed lists every location, all unchecked.
+- Local checks read the save in play, whichever seed it was made with (a local seed has no seed marker to bind to).
 
 ## Files
 
@@ -120,6 +183,11 @@ gpu/vk/archipelia/tracker/
   trk_refresh.h / .cpp                  the worker: exports, recomputes access when held items or checks change
   trk_feed.h / .cpp                     what feeds the store (the service's events, the local seed)
   trk_panel.h / .cpp                    the game's pause panel page (HOS_OPT_AP_PANEL)
+  trk_watch.h / .cpp                    the local watch, renderer half: detect list down, checked set up
+  trk_icon_names.h / .cpp               an item or a location kind to the game's icon name
+  trk_icons.h / .cpp                    the game's icons and layout textures read from the owner's romfs at run time
+  trk_map_pins.h / .cpp                 the world map's labels: their places (the game's layout), the areas at each
+  trk_draw_map.cpp                      the Map view: the game's world map, its labels, the cursor's area
   trk_page.h, trk_page_state.h          the page's interface and its shared state
   trk_page.cpp                          its state and input
   trk_draw.cpp, trk_draw_tabs.cpp,      the page drawn with the game's UI pieces: live line, filter column, prompts;
@@ -130,21 +198,22 @@ gpu/vk/vk_ui.h                          kFaceX, kFaceY prompts (the game's X and
 gpu/vk/vk_api.h, host/oot_menu.c        HOS_OPT_AP_PANEL; hos_oot_panel_front
 host/nn_hid.c                           the Tracker's Back is the game's Back too
 gpu/vk/vk_menu.cpp, vk_menu.h,          kTrackerPage: opened from the panel, drawn, its input; menu_tracker_open
-gpu/vk/vk_replay.cpp                    HOS_OPT_AP_PANEL read
+gpu/vk/vk_replay.cpp                    HOS_OPT_AP_PANEL read; HOS_OPT_AP_TRK_* (with vk_api.h)
+host/archipelia/ap_trkwatch.h / .c      the local watch, host half (pure: no game, no OS)
+host/archipelia/ap_trklink.h / .c       its channel and reads on the game thread (ap_link.c's tick calls it)
+host/archipelia/ap_watch.h / .c         ap_watch_location_now, the room watch's read, shared
 ```
 
 ## First cut and later
 
 First cut (this branch): the plan; the data model and live store; region and sphere grouping; the four filters; live
 refresh (the header's updated time, counts); the AP feed (patch, checked, received); the logic port and the sweep; the
-page drawn with the game's plates, tab plate, separators, cursor, fonts and guides; the panel hook. Group by Map is listed,
-dim ("soon"), and X cycles Region and Sphere only.
+page drawn with the game's plates, tab plate, separators, cursor, fonts and guides; the panel hook. Cut 2: local live
+checks, the game's icons on rows, the Map view (X cycles Region, Sphere and Map).
 
 Later:
-- **Map view**: the game's own Map page art with pins per area. OOTRR has location pins (`data/pins`); the map texture is
-  the game's (its Map page), so no art of ours, but placing pins on it needs the map's projection: cut 2.
-- **Item and location icons**: the game's `UI/Tex/Icon/*.bntx.zs` (ASTC) read at run time by a loader beside
-  `vk_game_tex.h`; until then rows show names only.
-- **Local live checks**: the bundle's detect flags handed to the host watch without a room.
+- **Map view, per location**: a pin per location on an area's own map (`UI/CustomTex/Map/Field/<Area>_<Child|Adult>_00`,
+  the game's area maps) needs each location's place in that map's frame, which nothing we have gives yet.
+- **A click on a map label** to move the cursor to its area's rows.
 - **Detail panel** (the sphere mockup's right panel: region, sphere, required items) once the rule's items are listed.
 - Hints marked on rows (`ApView::hints`).

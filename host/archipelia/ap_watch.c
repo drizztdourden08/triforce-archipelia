@@ -115,7 +115,7 @@ void ap_watch_forget(ApWatch *w) {
     w->goal_seen = 0;
 }
 
-static int location_now(const ApWatchLoc *l, const ApGameData *gd) {
+int ap_watch_location_now(const ApWatchLoc *l, const ApGameData *gd) {
     for (int i = 0; i < l->n_flags; i++) {
         const int on = gd->get_bool(gd->self, l->flags[i]);
         if (on == 1) return 1;
@@ -132,7 +132,7 @@ void ap_watch_tick(ApWatch *w, ApShared *sh, const ApGameData *gd, int64_t now) 
     for (int i = 0; i < w->n; i++) {
         ApWatchLoc *l = &w->loc[i];
         if (l->found || l->acked) continue;
-        const int here = location_now(l, gd);
+        const int here = ap_watch_location_now(l, gd);
         if (here && l->seen) {   /* (a check cannot be taken back, and a read during a save load can hold two saves) */
             l->found = 1;
             if (ap_roomfile_unsent_add(&sh->room, l->id)) sh->room_dirty = 1;

@@ -302,6 +302,10 @@ enum { HOS_OPT_AP_LOAD_X = 604, HOS_OPT_AP_LOAD_Y, HOS_OPT_AP_LOAD_MARK, HOS_OPT
    2 Threads of Time, 3 Map. The menu opens the Tracker beside them (gpu/vk/archipelia/tracker/trk_panel.h). option: 1 while
    the menu is open on the Tracker (host/nn_hid.c: its Back is the game's Back too) */
 enum { HOS_OPT_AP_PANEL = 608 }; // Archipelia
+/* Archipelia: the Tracker's local watch (host/archipelia/ap_trkwatch.h, gpu/vk/archipelia/tracker/trk_watch.h), a channel
+   of its own beside the room's: HOS_OPT_AP_TRK_DOWN, option: the next byte of a renderer line, 0 none. HOS_OPT_AP_TRK_UP,
+   option_set: one byte 1..255 of a host line. HOS_OPT_AP_TRK_ACTIVE, option: 1 while a local seed is listed */
+enum { HOS_OPT_AP_TRK_DOWN = 609, HOS_OPT_AP_TRK_UP = 610, HOS_OPT_AP_TRK_ACTIVE = 611 }; // Archipelia
 /* ((Triforce) 11-24: the Graphics and Display tabs' feature rows, 240 to 279 theirs. HOS_OPT_SHADOW_RES, option: the
    Graphics tab's Shadow resolution row, the size the sun's shadow cascades are drawn at: 0 the game's own (1600), 1 2200,
    2 3072 (host/oot_shadow.c, read each frame; host/oot_shadow_fit.c keeps the nearest cascade steady at 3072) */

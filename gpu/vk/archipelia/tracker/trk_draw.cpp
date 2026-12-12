@@ -91,7 +91,10 @@ void page_draw(ui::Ctx& c) {
     if (s.snap.source == Source::None && note.empty()) note = "Join a room on the Archipelia tab, or switch a seed on with the Randomizer tab, and its checks show here.";
     else if (!s.lines.size() && note.empty()) note = "Nothing here with this filter.";
     const float rows_top = draw_note(c, note, bd.pane0, bd.pane1, body);
-    draw_rows(c, s, bd.pane0, bd.pane1, bd.bar0, bd.bar1, rows_top, bottom);
+    if (s.group == Group::Map && s.snap.source != Source::None) {   // (the map at the left of the pane, the rows at its right)
+        draw_map(c, s, bd.pane0, bd.cont1, rows_top, bottom);
+        draw_rows(c, s, bd.panel0, bd.pane1, bd.bar0, bd.bar1, rows_top, bottom);
+    } else draw_rows(c, s, bd.pane0, bd.pane1, bd.bar0, bd.bar1, rows_top, bottom);
     draw_prompts(c);
 }
 }

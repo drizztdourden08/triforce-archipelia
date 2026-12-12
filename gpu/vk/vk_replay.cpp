@@ -33,6 +33,7 @@
 #include "vk_dlssg.h"
 #include "archipelia/ap_service.h"   // Archipelia: ap::stop at the exit
 #include "archipelia/ap_channel.h"   // Archipelia: HOS_OPT_AP_DOWN / HOS_OPT_AP_ACTIVE
+#include "archipelia/tracker/trk_watch.h"   // Archipelia: HOS_OPT_AP_TRK_DOWN / HOS_OPT_AP_TRK_ACTIVE
 #include "vk_n64.h"   // ((Triforce, N64 Classic) its frame rate for the host: HOS_OPT_N64_FPS)
 #include "colour_vision.h"   // ((Triforce) the Colour vision correction row: the picture to vk_framegen.cpp framegen_scale)
 #include "cpu_count.h"   // ((Triforce, 11-22, OS-49) the threads to size by: HOS_SIM_CPU
@@ -11082,6 +11083,8 @@ void fill_replay_table(MkwVkRenderer& t) {
         if (id == HOS_OPT_AP_OPEN) return menu_ap_open();   // Archipelia: the test hook's read (the menu is open on our tab)
         if (id == HOS_OPT_AP_PANEL) return menu_tracker_open();   // Archipelia: the menu is open on the Tracker (host/nn_hid.c)
         if (id == HOS_OPT_AP_ACTIVE) return ap::channel_active();   // Archipelia: a service session wants the host side running
+        if (id == HOS_OPT_AP_TRK_DOWN) return ap::trk::watch_take_down();   // Archipelia: the Tracker's local watch, a byte down
+        if (id == HOS_OPT_AP_TRK_ACTIVE) return ap::trk::watch_active();   // Archipelia: a local seed is listed
         if (id == HOS_OPT_HELPERS_FORCE) return par_auto() ? par_threads_max() : 0;   // ((Triforce) 11-22: host/hos_bench.c)
         if (id == HOS_OPT_MOUSE_INVERT_X) return opts.mouse_invert_x != 0;   // ((Triforce) 11-24: the Controls tab's row)
         if (id == HOS_OPT_HOLD_TOGGLE) {   // ((Triforce) 11-24: its Hold to toggle rows as one mask, 1 << HOS_SW_*)
