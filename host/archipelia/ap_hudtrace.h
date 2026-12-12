@@ -16,3 +16,7 @@ static inline int ap_hud_flags(const ApHudRaw *r) { return r->flags[0] | r->flag
 
 void ap_hudtrace_status(uint64_t screen, const ApHudRaw *r, int up);   /* the HUD screen's update, just run */
 void ap_hudtrace_other(void);                                         /* any other screen's: says when the HUD's stopped */
+
+#define AP_EVENT_FADE 0x84c061c8ULL      /* (vtables, as host/oot_wide_hud.h lists them) */
+#define AP_LOADING_FADE 0x84c07b30ULL
+void ap_hudtrace_fade(uint64_t screen, uint64_t vtable);              /* either fade screen's */

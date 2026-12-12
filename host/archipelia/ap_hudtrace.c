@@ -73,3 +73,18 @@ void ap_hudtrace_other(void) {
     if (atomic_compare_exchange_strong(&last_ns, &last, 0))
         hos_log("archipelia hud trace: the HUD's update stopped (the overlay hides with no word of it)");
 }
+
+/* A fade screen's update, just run: its state, and its root pane's alpha and visible bit */
+void ap_hudtrace_fade(uint64_t screen, uint64_t vtable) {
+    static _Atomic uint64_t was[2];
+    const int loading = vtable == AP_LOADING_FADE;
+    ApHudRaw r;
+    if (!ap_peek(screen + AP_HUD_RAW_AT, &r, sizeof r)) return;
+    const Root root = root_of(ap_peek64(screen + 0x28));
+    const uint64_t now = 1ull << 63 | (uint64_t)r.state << 40 | (uint64_t)r.close_mode << 32 | (uint64_t)r.visible << 24 |
+                         (uint64_t)(root.mode & 15) << 16 | (uint64_t)(root.visible & 1) << 12 | (uint64_t)(root.alpha & 0xff);
+    if (atomic_exchange(&was[loading], now) == now) return;
+    hos_log("archipelia hud trace: %s fade %#llx state %d request %d close %d visible %d frozen %d flags %#x | root in/out %d "
+            "visible %d alpha %d", loading ? "loading" : "event", (unsigned long long)screen, r.state, r.request, r.close_mode,
+            r.visible, r.frozen, ap_hud_flags(&r), root.mode, root.visible, root.alpha);
+}

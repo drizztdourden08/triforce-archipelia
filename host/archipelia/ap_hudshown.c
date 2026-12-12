@@ -39,6 +39,7 @@ void ap_hudshown_screen(uint64_t screen, uint64_t vtable) {
     const int trace = trace_on();
     if (vtable != STATUS_VTABLE) {
         if (trace) ap_hudtrace_other();
+        if (trace && (vtable == AP_EVENT_FADE || vtable == AP_LOADING_FADE)) ap_hudtrace_fade(screen, vtable);
         return;
     }
     const int wanted = rx_option(HOS_OPT_AP_HUD_WANT, 0);
