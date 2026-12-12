@@ -33,7 +33,7 @@ try {
     $backup = Join-Path $stampDir 'files'
     Write-Host "Backing up $($replaced.Count) files to $backup ..."
     foreach ($r in $replaced) { Copy-One (Join-Path $game $r) (Join-Path $backup $r) }
-    $record = @("# Update $stamp: replaced files have a copy under files\; added files did not exist before.")
+    $record = @("# Update ${stamp}: replaced files have a copy under files\; added files did not exist before.")
     $record += $replaced | ForEach-Object { "replaced`t$_" }
     $record += $added | ForEach-Object { "added`t$_" }
     Write-TextFile (Join-Path $stampDir 'record.txt') $record
