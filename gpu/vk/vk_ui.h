@@ -408,7 +408,7 @@ inline void heading(Ctx& c, ImVec2 a, ImVec2 b, float name_x, const char* title)
 
 // ---- the button prompts: the game's own icons (its External font), or the keys' caps ----
 // ((Triforce) kClear: Del, or Ctx's clear_* on a pad; (11-26) kApply: the options' Apply, Ctx's key_apply and apply_*)
-enum Glyph { kUpDown, kLeftRight, kTabs, kConfirm, kBack, kKey, kClear, kApply, kPrevSect, kNextSect };   // (Archipelia: the last two)
+enum Glyph { kUpDown, kLeftRight, kTabs, kConfirm, kBack, kKey, kClear, kApply, kPrevSect, kNextSect, kFaceX, kFaceY };   // (Archipelia: the last four)
 struct Prompt {
     Glyph g;
     const char* what;
@@ -441,6 +441,16 @@ inline float glyph(Ctx& c, float my, float x, const Prompt& pr, bool draw) {
         if (!c.pad) return key(x, i ? "PgDn" : "PgUp");
         if (!c.f.glyph) return key(x, i ? "ZR" : "ZL");   // (by the Switch names, as the fallback's A, B, L and R below)
         const float px = lu(c, 102);
+        const ImVec2 sz = size_of(c.f.glyph, px, code);
+        if (draw) c.d->AddText(c.f.glyph, px, ImVec2(x, my - sz.y * 0.5f + lu(c, 2)), kInk, code);
+        return sz.x;
+    }
+    if (pr.g == kFaceX || pr.g == kFaceY) {   // (Archipelia: the Tracker's Group and Filter: the X and Y icons; on the keys pr.key)
+        const bool is_x = pr.g == kFaceX;
+        if (!c.pad) return key(x, pr.key ? pr.key : is_x ? "X" : "Y");
+        if (!c.f.glyph) return key(x, is_x ? "X" : "Y");
+        const float px = lu(c, 102);
+        const char* code = is_x ? kIconX : kIconY;
         const ImVec2 sz = size_of(c.f.glyph, px, code);
         if (draw) c.d->AddText(c.f.glyph, px, ImVec2(x, my - sz.y * 0.5f + lu(c, 2)), kInk, code);
         return sz.x;

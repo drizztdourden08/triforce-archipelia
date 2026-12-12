@@ -124,6 +124,19 @@ bool ReadWorldManifest(const std::string& z, WorldManifest* out, std::string* er
     }
 }
 
+bool ReadZipEntry(const std::string& z, const std::function<bool(const std::string&)>& match, size_t maxBytes,
+                  std::string* name, std::string* data, std::string* error) {
+    try {
+        if (FindEntry(z, match, maxBytes, name, data)) {
+            return true;
+        }
+        *error = "The zip file has no such entry.";
+    } catch (const std::exception& e) {
+        *error = e.what();
+    }
+    return false;
+}
+
 bool ReadZipEntry(const std::string& z, const std::string& entry, size_t maxBytes, std::string* out, std::string* error) {
     try {
         std::string name;
