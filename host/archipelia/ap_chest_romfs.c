@@ -97,3 +97,15 @@ int ap_chest_romfs_place(const char *folder, const char *map, uint64_t hash, ApC
     free(bytes[0]), free(bytes[1]);
     return found ? 1 : read ? 0 : -1;
 }
+
+uint8_t *ap_chest_romfs_unpack(const uint8_t *frame, size_t n, size_t *out_n) {
+    const ZSTD_DDict *ddict = dictionary();
+    return ddict ? unzstd(frame, n, ddict, out_n) : NULL;
+}
+
+uint8_t *ap_chest_romfs_map(const char *rel, int *from_mod, size_t *n) {
+    size_t packed_n = 0;
+    uint8_t *packed = read_rom(rel, from_mod, &packed_n), *bytes = packed ? ap_chest_romfs_unpack(packed, packed_n, n) : NULL;
+    free(packed);
+    return bytes;
+}

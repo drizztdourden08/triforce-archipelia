@@ -19,3 +19,8 @@ int ap_chest_byml_place(const uint8_t *d, size_t n, uint64_t hash, ApChestActor 
    ground and 2 m of it in height, at most cap of them into out: their count, -1 not a map file */
 int ap_chest_byml_chests(const uint8_t *d, size_t n, uint64_t skip, const float centre[3], float radius, ApChestActor *out,
                          int cap);
+
+/* The actor hash's Dynamic.key: the type of that value (0xd0 is a bool, whose value sits in the entry's own word), the
+   offset of the Dynamic dictionary into *dyn and of the value's word into *word. 0 when the actor, its Dynamic or the key is
+   not there, -1 not a map file */
+int ap_chest_byml_dynamic(const uint8_t *d, size_t n, uint64_t hash, const char *key, size_t *dyn, size_t *word);

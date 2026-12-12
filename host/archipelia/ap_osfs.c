@@ -41,6 +41,16 @@ int ap_osfs_room_path(void *user, const char *seed_key, char *out, size_t cap) {
     return snprintf(out, cap, "%s/%s.txt", rooms, seed_key) < (int)cap;
 }
 
+int ap_osfs_maps_path(const char *name, char *out, size_t cap) {
+    char game[MAX_PATH], dir[MAX_PATH + 32];
+    if (!ap_osfs_game_dir(game, sizeof game)) return 0;
+    snprintf(dir, sizeof dir, "%s/archipelia", game);
+    CreateDirectoryA(dir, NULL);
+    snprintf(dir, sizeof dir, "%s/archipelia/maps", game);
+    CreateDirectoryA(dir, NULL);
+    return snprintf(out, cap, "%s/%s", dir, name) < (int)cap;
+}
+
 static int fs_list(void *user, const char *dir, void (*each)(void *, const char *), void *ctx) {
     (void)user;
     char pattern[MAX_PATH + 4];
