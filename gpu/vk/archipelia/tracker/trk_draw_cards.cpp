@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 #include "../ap_scrollbar.h"
+#include "trk_items_shown.h"
 #include "trk_page_state.h"
 
 namespace ap::trk {
@@ -65,6 +66,7 @@ void card(ui::Ctx& c, const Loc& l, ImVec2 a, ImVec2 b) {
 void draw_cards(ui::Ctx& c, PState& s, float x0, float x1, float bar0, float bar1, float top, float bottom) {
     const int n = (int)s.lines.size();
     const Grid g = grid_of(c, x0, x1);
+    Loc room;   // (a card's location with its item hidden)
     const float hh = units(c, 96), gap = 6 * c.s, room = bottom - top;
     s.cols = g.cols, s.line_rects.assign(n, ImVec4()), s.list_rect = ImVec4(x0, top, bar1, bottom);
     s.shown = std::max(1, (int)(room / (g.h + gap)));
@@ -108,7 +110,7 @@ void draw_cards(ui::Ctx& c, PState& s, float x0, float x1, float bar0, float bar
         for (int k = 0; k < vr[v].count; k++) {
             const int i = vr[v].line + k;
             const ImVec2 a(x0 + k * (g.w + g.gap), y), b(a.x + g.w, y + g.h);
-            card(c, s.snap.locs[s.lines[i].loc], a, b);
+            card(c, as_shown(s.snap.locs[s.lines[i].loc], s.items, room), a, b);
             s.line_rects[i] = ImVec4(a.x, a.y, b.x, b.y);
             if (i == s.sel) chosen = s.line_rects[i];
         }

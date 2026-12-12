@@ -9,11 +9,12 @@ struct PageInput {
     bool filter = false;         // Y (or F): the next filter
     bool group = false;          // X (or G): the next grouping
     bool click = false;          // the mouse's left button pressed this tick (at in.mx, in.my)
-    bool options = false;        // R3 (the right stick's click) or O: the cursor goes to the "On screen" list, or back from it
+    bool options = false;        // R3 (the right stick's click) or O: the cursor goes to the options in the left column, or back from them
+    bool reveal = false;         // L3 (the left stick's click) or I, held: the items under the checks show (trk_items_shown.h)
 };
 void page_open();                         // the panel's Tracker chosen: the cursor at the top
 bool page_tick(const PageInput& in);      // true when something changed (redraw)
-bool page_back_taken();                    // the last tick's Back went to the "On screen" list, not out of the page
+bool page_back_taken();                    // the last tick's Back went to the options, not out of the page
 int page_leave_to();                    // the game's page (0 Key Items, 1 Threads of Time, 2 Map) that click was on
 bool page_leave();                        // the last tick asked to go back to the game's panel (a click on one of its tabs)
 void header_draw(ui::Ctx& c);             // the header (the menu draws it on its header layer)

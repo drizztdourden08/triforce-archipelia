@@ -2563,6 +2563,7 @@ Row rows[] = {
     {TAB_HIDDEN, "Overlay dungeons", &opts.overlay[7], 0, 1, 1, tx_onoff, nullptr},
     {TAB_HIDDEN, "Overlay hearts and magic", &opts.overlay[8], 0, 1, 1, tx_onoff, nullptr},
     {TAB_HIDDEN, "Overlay rupees", &opts.overlay[9], 0, 1, 1, tx_onoff, nullptr},
+    {TAB_HIDDEN, "Tracker always show items", &opts.tracker_items, 0, 1, 1, tx_onoff, nullptr},   // Archipelia: trk_items_shown.h
 
 };
 constexpr int kRowsEnd = sizeof rows / sizeof rows[0];   // (the table's end: tests read the table up to here)
@@ -2655,6 +2656,7 @@ std::atomic<int> mods_press{0};            // (presses the host passed on while 
 // ((Triforce, 11-19) and the directions held at its last read (HOS_MODS_PRESS_DIRS bits), and when: repeated as a pad's are)
 std::atomic<int> mods_held_dirs{0};
 std::atomic<int64_t> mods_held_ns{0};
+std::atomic<bool> tracker_ls_held{false};   // Archipelia: the left stick's click held at that read (HOS_MODS_HELD_LS)
 // ((Triforce) 11-19, the owner: "I want quit and restart moved from our custom settings menu to [under Mods on the pause menu's
 // System page]. IT NEEDS TO LOOK NATIVE". One button fits under Mods at the list's own pitch above the prompts, so it is Quit,
 // as the game's own button, and its dialog asks Quit Game / Restart Game / Cancel (his choice). The title's list has Mods only)
@@ -8816,6 +8818,12 @@ void menu_overlay_set(int category, int value) {
     opts.overlay[category] = value != 0;
     save();
 }
+int menu_tracker_items_get() { return opts.tracker_items != 0; }
+void menu_tracker_items_set(int value) {
+    if ((opts.tracker_items != 0) == (value != 0)) return;
+    opts.tracker_items = value != 0;
+    save();
+}
 #define OOT_MENU_ITEM_POUCH(label, name, kind) name,
 #define OOT_MENU_NO_HEADING(title)
 int menu_item_held(const char* pouch_name) {   // (the game's name of an item: the third column of oot_cheat_items.h)
@@ -9195,6 +9203,7 @@ void menu_option_set(int id, int value) {
         mods_press.fetch_or(value & HOS_MODS_PRESS_MASK, std::memory_order_relaxed);
         if (value & HOS_MODS_REPORT) {   // ((Triforce, 11-19) each read's: the directions held then)
             mods_held_dirs.store(value >> HOS_MODS_HELD_SHIFT & HOS_MODS_PRESS_DIRS, std::memory_order_relaxed);
+            tracker_ls_held.store((value & HOS_MODS_HELD_LS) != 0, std::memory_order_relaxed);   // Archipelia
             mods_held_ns.store(prof_now(), std::memory_order_relaxed);
         }
         return;
@@ -11006,13 +11015,18 @@ void menu_tick() {
             (i ? t.group : t.filter) = go;
             if (go) pad_last = !key;
         }
-        {   // Archipelia: the right stick's click (R3), or O: the "On screen" list (the Overlay categories, trk_options.cpp)
+        {   // Archipelia: the right stick's click (R3), or O: the page's options (trk_options.cpp)
             static bool o_held;
             const int p = host && host->binding ? host->binding(HOS_BIND_PAD, HOS_SW_RS, 0) : -1;
             const bool key = mine && (GetAsyncKeyState('O') & 0x8000) != 0;
             t.options = (hos_pad_bindable(p) && pad(p)) || (key && !o_held) || (tracker_mp & HOS_MODS_PRESS_RS) != 0;
             o_held = key;
             if (t.options && !key) pad_last = true;
+        }
+        {   // Archipelia: the left stick's click (L3), or I, held: the items under the checks (trk_items_shown.h)
+            const int p = host && host->binding ? host->binding(HOS_BIND_PAD, HOS_SW_LS, 0) : -1;
+            const bool host_ls = tracker_ls_held.load(std::memory_order_relaxed) && prof_now() - mods_held_ns.load(std::memory_order_relaxed) < 250000000LL;
+            t.reveal = host_ls || (hos_pad_bindable(p) && (menu_pad_raw >> p & 1)) || (mine && (GetAsyncKeyState('I') & 0x8000));
         }
         changed |= ap::trk::page_tick(t);
         // (Back closes it and the game's panel with it, host/nn_hid.c; L, R or a click on one of the game's pages: the panel again)

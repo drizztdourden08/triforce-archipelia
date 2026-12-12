@@ -18,6 +18,8 @@ struct Line {
 constexpr int kGroups = 2;            // Region, Sphere: what X cycles
 enum class Layout { List, Cards };    // how the sections are shown (A switches; kept while the game runs)
 
+constexpr int kOptRows = 11;   // trk_options.cpp: "Always shown", then the overlay's ten categories
+
 struct PState {
     Filter filter = Filter::Available;
     Group group = Group::Region;
@@ -38,10 +40,11 @@ struct PState {
     ImVec4 list_rect = {};
     int shown = 0;                     // lines that fit the list, as last drawn
     int hover_filter = -1, hover_group = -1, hover_tab = -1, hover_view = -1;
-    // (the "On screen" list under the legend, trk_options.cpp: the cursor's row, -1 while the list has none; the rows' places)
+    // (the options under the legend, trk_options.cpp: the cursor's row, -1 while they have none; the rows' places)
     int opt_cur = -1, opt_hover = -1;
-    ImVec4 opt_rects[10] = {};
-    bool back_taken = false;           // the last tick's Back went to the "On screen" list's cursor, not out of the page
+    ImVec4 opt_rects[kOptRows] = {};
+    bool back_taken = false;           // the last tick's Back went to the options' cursor, not out of the page
+    bool items = false;                // the items under the checks show: always, or the button held (trk_items_shown.h)
 };
 
 PState& pstate();
@@ -49,9 +52,9 @@ void rebuild(PState& s);              // the sections and lines again (the snaps
 bool row_line(const PState& s, int i);
 inline bool inside(const ImVec4& r, float x, float y) { return r.z > r.x && x >= r.x && x < r.z && y >= r.y && y < r.w; }
 
-bool options_tick(PState& s, const PageInput& p, bool& changed);          // trk_options.cpp: true while the "On screen" list has the input
+bool options_tick(PState& s, const PageInput& p, bool& changed);          // trk_options.cpp: true while the options have the input
 bool options_pointer(PState& s, float x, float y, bool click);            // the rows under the pointer; true when something changed
-float draw_options(ui::Ctx& c, PState& s, float x0, float x1, float top, float k);   // the heading and the rows; the y under them
+float draw_options(ui::Ctx& c, PState& s, float x0, float x1, float top, float k);   // the headings and the rows; the y under them
 constexpr int kGameTabs = 3;          // the panel's own pages before ours: Key Items, Threads of Time, Map
 constexpr const char* kTabNames[kGameTabs + 1] = {"Key Items", "Threads of Time", "Map", "Tracker"};
 void draw_tabs(ui::Ctx& c, PState& s, int sel = kGameTabs, float band_a = 1, float names_a = 1);   // trk_draw_tabs.cpp: sel the chosen page (the panel's own while the Tracker is shut); band_a the band's and plates' alpha, names_a the names' and L and R's (trk_panel.h PanelFade)

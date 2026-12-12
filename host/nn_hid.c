@@ -1807,7 +1807,8 @@ static void mods_input(uint64_t *buttons_io, int32_t stick[4]) {
         if (raw_dir && raw_dir != stick_was) bits |= raw_dir;
         stick_was = raw_dir;
         /* (each read: the presses, and the directions held, which the menu repeats; the report bit says it is one) */
-        rx_option_set(HOS_OPT_MODS_PRESS, bits | (held & HOS_MODS_PRESS_DIRS) << HOS_MODS_HELD_SHIFT | HOS_MODS_REPORT);
+        rx_option_set(HOS_OPT_MODS_PRESS, bits | (held & HOS_MODS_PRESS_DIRS) << HOS_MODS_HELD_SHIFT | HOS_MODS_REPORT |
+                                               (buttons >> B_LS & 1 ? HOS_MODS_HELD_LS : 0));
         prev = buttons;
         buttons = 0;
         memset(stick, 0, 4 * sizeof *stick);

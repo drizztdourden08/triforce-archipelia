@@ -1,6 +1,7 @@
 // Archipelia: the Tracker page's state and input (see trk_page.h)
 #include <algorithm>
 #include "../ap_log.h"
+#include "trk_items_shown.h"
 #include "trk_page.h"
 #include "trk_page_state.h"
 #include "trk_store.h"
@@ -119,7 +120,7 @@ bool pointer(PState& s, const Input& in, bool click) {
 void page_open() {
     PState& s = pstate();
     s.snap = store().snapshot();
-    s.sel = 0, s.first = 0, s.follow = true, s.leave = false; s.opt_cur = -1;
+    s.sel = 0, s.first = 0, s.follow = true, s.leave = false; s.opt_cur = -1, s.items = items_always();
     rebuild(s);
     log_view(s, "page opens");
 }
@@ -134,7 +135,9 @@ bool page_tick(const PageInput& p) {
     s.leave = false, s.back_taken = false;
     bool changed = false;
     if (store().version() != s.snap.version) s.snap = store().snapshot(), rebuild(s), changed = true;
-    if (options_tick(s, p, changed)) return changed;   // (the "On screen" list has the pad: the list below waits)
+    const bool options = options_tick(s, p, changed);
+    if (const bool items = p.reveal || items_always(); items != s.items) s.items = items, changed = true;
+    if (options) return changed;   // (the options have the pad: the list below waits)
     if (p.filter) set_filter(s, (int)s.filter + 1), changed = true;
     if (p.group) set_group(s, (int)s.group + 1), changed = true;
     if (in.press[7] && !p.click) set_layout(s, s.layout == Layout::List ? Layout::Cards : Layout::List), changed = true;   // (a click's press is the pointer's)

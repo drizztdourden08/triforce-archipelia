@@ -6,6 +6,7 @@
 #include "../ap_scrollbar.h"
 #include "trk_icon_names.h"
 #include "trk_icons.h"
+#include "trk_items_shown.h"
 #include "trk_page_state.h"
 
 namespace ap::trk {
@@ -60,6 +61,7 @@ void row(ui::Ctx& c, const Loc& l, float x0, float x1, float y, float h, bool se
 
 void draw_rows(ui::Ctx& c, PState& s, float x0, float x1, float bar0, float bar1, float top, float bottom) {
     const int n = (int)s.lines.size();
+    Loc room;   // (a row's location with its item hidden)
     const float rh = ui::lu(c, 92), hh = ui::lu(c, 96), gap = 6 * c.s;
     s.line_rects.assign(n, ImVec4());
     s.list_rect = ImVec4(x0, top, bar1, bottom);
@@ -86,7 +88,7 @@ void draw_rows(ui::Ctx& c, PState& s, float x0, float x1, float bar0, float bar1
     for (int i = s.first; i < n && y + height(i) - gap <= bottom; i++) {
         const Line& l = s.lines[i];
         if (l.header) draw_heading(c, s.sections[l.section], x0, x1, y, hh);
-        else row(c, s.snap.locs[l.loc], x0, x1, y, rh, i == s.sel);
+        else row(c, as_shown(s.snap.locs[l.loc], s.items, room), x0, x1, y, rh, i == s.sel);
         s.line_rects[i] = ImVec4(x0, y, x1, y + (l.header ? hh : rh));
         y += height(i), last = i;
     }

@@ -246,10 +246,17 @@ colours with the same two functions (`mark`, `name_ink`), so the legend cannot d
 
 There is no map view: it was built and taken out (owner, 2026-12-12: no use as it was).
 
+### Hidden items
+
+What lies under a check that is not made yet is hidden (owner, 2026-12-12): no name ("?"), icon, player or progress plate, in the
+list and in the cards; a check already made shows its item. They show while L3 (the left stick's click, the host's
+`HOS_MODS_HELD_LS`) or I is held, and always with "Always shown" on: the first of the page's options in the left column, above
+"On screen" (`trk_items_shown.cpp`; `tracker_always_show_items` in `triforce_options.ini`, off by default).
+
 ### On-screen overlay
 
 A small tracker drawn over the game, bottom left of the HUD (owner, 2026-12-12). Ten settings, all off by default, saved in
-`triforce_options.ini` and set in the "On screen" list under the legend (R3, which the host passes as `HOS_MODS_PRESS_RS`, or O moves the cursor in; D-pad moves, A toggles,
+`triforce_options.ini` and set in the "On screen" list among the options under the legend (R3, which the host passes as `HOS_MODS_PRESS_RS`, or O moves the cursor in; D-pad moves, A toggles,
 B or R3 goes back; the mouse clicks the rows; a toggle takes effect at once): `overlay_check_counts`, `overlay_items`,
 `overlay_equipment`, `overlay_upgrades`, `overlay_songs`, `overlay_stones_and_medallions`, `overlay_masks_and_trade_items`,
 `overlay_dungeons`, `overlay_hearts_and_magic`, `overlay_rupees` (the last above the minimap, ending at the map's paper edge). Held items show the game's
@@ -319,6 +326,7 @@ gpu/vk/archipelia/tracker/
   trk_icon_names.h / .cpp               an item or a location kind to the game's icon name
   trk_icons.h / .cpp                    the game's icons read from the owner's romfs at run time
   trk_shape.h / .cpp                    a picture's shape alone: an item not held
+  trk_items_shown.h / .cpp              the items under the checks: hidden, shown while a button is held, or always
   trk_legend.cpp                        the status marks, the names' colours and the legend
   trk_page.h, trk_page_state.h          the page's interface and its shared state
   trk_page.cpp                          its state and input

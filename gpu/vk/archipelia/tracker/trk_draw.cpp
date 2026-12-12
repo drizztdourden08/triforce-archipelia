@@ -3,7 +3,9 @@
 // the prompts at the foot. The look is the game's own: its header, plates, fonts, separators, cursor and guides
 #include <algorithm>
 #include <string>
+#include <vector>
 #include "../ap_layout.h"
+#include "trk_items_shown.h"
 #include "trk_page.h"
 #include "trk_page_state.h"
 #include "trk_panel.h"
@@ -62,10 +64,10 @@ void entry(ui::Ctx& c, ImVec4& rect, float x0, float x1, float y, const char* na
     rect = ImVec4(a.x, a.y, b.x, b.y);
 }
 
-/// The left column: Filter, Group by, the legend and the "On screen" list. They need about 1550 units of height; on a shorter page
+/// The left column: Filter, Group by, the legend and the options. They need about 1690 units of height; on a shorter page
 /// (4:3, a small window) all of them shrink evenly by k so the list ends above the prompts
 void draw_side(ui::Ctx& c, PState& s, float x0, float x1, float top, float bottom) {
-    const float k = std::min(1.0f, (bottom - top) * 3.0f / c.s / 1550.0f);
+    const float k = std::min(1.0f, (bottom - top) * 3.0f / c.s / 1690.0f);
     const float cap = ui::lu(c, 64 * k), step = ui::lu(c, 74 * k);
     const Counts& n = s.snap.counts;
     const int counts[4] = {n.available, n.locked, n.checked, n.total};
@@ -84,9 +86,10 @@ void draw_side(ui::Ctx& c, PState& s, float x0, float x1, float top, float botto
 }
 
 void draw_prompts(ui::Ctx& c, const PState& s) {
-    const ui::Prompt list[] = {{ui::kUpDown, "Choose"}, {ui::kConfirm, s.layout == Layout::List ? "Cards" : "List"},
-                               {ui::kFaceY, "Filter", "F"}, {ui::kFaceX, "Group", "G"}, {ui::kKey, "On screen", c.pad ? "R3" : "O"}, {ui::kTabs, "Pages"}, {ui::kBack, "Back"}};
-    ui::prompt_bar(c, list, (int)(sizeof list / sizeof *list));
+    std::vector<ui::Prompt> list = {{ui::kUpDown, "Choose"}, {ui::kConfirm, s.layout == Layout::List ? "Cards" : "List"},
+                               {ui::kFaceY, "Filter", "F"}, {ui::kFaceX, "Group", "G"}, {ui::kKey, "Options", c.pad ? "R3" : "O"}, {ui::kTabs, "Pages"}, {ui::kBack, "Back"}};
+    if (!items_always()) list.insert(list.begin() + 2, {ui::kKey, "Hold: show items", c.pad ? "L3" : "I"});
+    ui::prompt_bar(c, list.data(), (int)list.size());
 }
 }
 
