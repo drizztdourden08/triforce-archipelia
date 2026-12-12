@@ -6,7 +6,7 @@
 namespace ap::trk {
 bool items_always();                 // the saved option
 void items_always_set(bool value);   // saved at once
-/// l as the page shows it: itself when shown is true or the check is made (its item is known by then), else a copy in `room`
+/// l as the page shows it: itself when shown is true or the check is made (its item is known by then), else a copy in `masked`
 /// with nothing of the item left: its name "?", no icon, no player, not a progress item's plate
-const Loc& as_shown(const Loc& l, bool shown, Loc& room);
+const Loc& as_shown(const Loc& l, bool shown, Loc& masked);
 }
