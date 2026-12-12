@@ -69,7 +69,14 @@ So the Tracker is a page of our menu layer, opened from the panel:
    game's builds, Linux's too, have the first half"), and nothing on the way (vk_menu.cpp, nn_hid.c) is per system. The
    file's second half, which names Key Items and Threads of Time only, is the tests' build (`-DHOS_OOT_MENU_NO_MOUSE`).
 2. vk_menu.cpp: while the panel shows, R on the Map page (L on Key Items) opens the Tracker page (`kTrackerPage`), drawn
-   over the panel with the panel's page names across the top and Tracker chosen (`trk_draw_tabs.cpp`). L or R on the
+   over the panel with the panel's page names across the top and Tracker chosen (`trk_draw_tabs.cpp`).
+   The header is the pause panel's own, the same on all four pages: its band (`MenuHeader_00`), the four names on the + menu's
+   four-tab spacing (x -690, -230, 230, 690), the chosen one on its plate (`MenuHeaderSelect_00..03`, one per position, the
+   minus panel's brown), L and R at +-990. A tab change drops the old plate at once and fades the new one in over 150 ms, as the
+   game does, also to and from the Tracker. The background is the Key Items page's (`MenuOpenBg_00` mirrored, over the whole
+   window: `trk_backdrop.cpp`). The textures are made into the skin at run time from the owner's game files
+   (`trk_panel_skin.h`, `panel_band`, `panel_tab_0..3`, `panel_bg`); one missing falls back to the options' banner and column.
+   The page's live line starts 268 units down and stays within 1260 of the middle, clear of the band's curls at the sides. L or R on the
    Tracker, or a click on one of the game's pages, closes it: the panel is on the page it was.
    **While the Tracker is shut and the panel runs**, our header is drawn over the game's (`vk_menu.cpp` `draw_panel_header`,
    from `showing_now`/`draw_overlays` and `menu_record_image`, as `draw_game_tab` does for the options): the four names of
@@ -78,7 +85,8 @@ So the Tracker is a page of our menu layer, opened from the panel:
    (`pages_column`, `put_on_grid`), exactly over the game's header in every picture shape, faded in 120 ms after the panel's
    first frame and out 60 ms after its last (`panel_fade`), and only while the panel ran within the last 250 ms. Clicks on it
    stay the game's: the pointer path of the options' tabs (`hits`, `hover_tab`) is not wired to the panel, and the game's own
-   header is under ours, so only L and R open the Tracker.
+   header is under ours, so only L and R open the Tracker. Our band is opaque and covers the game's names and L and R; a few
+   units of the game's own chosen plate can hang under its lower edge at positions the game's plates have and ours do not.
 3. While it shows the game gets no input (the menu's rule). B closes it and, as from our options' tabs, nn_hid.c taps the
    game's B so the pause menu closes too (`HOS_OPT_AP_PANEL` read as an option: 1 while the menu is on the Tracker). The
    panel gone, the Tracker goes with it.
@@ -260,6 +268,8 @@ gpu/vk/archipelia/tracker/
   trk_offline.h / .cpp                  the `~Archipelia <seed>` folder switched on and its patch
   trk_received.h / .cpp                 the received items kept in the seed's run folder, read back
   trk_panel_draw.cpp                    our header over the game's panel header while the Tracker is shut
+  trk_panel_skin.h                      the panel's band, tab plates and background made into the skin
+  trk_backdrop.h / .cpp                 the Tracker page's background
   trk_panel.h / .cpp                    the game's pause panel page (HOS_OPT_AP_PANEL)
   trk_watch.h / .cpp                    the local watch, renderer half: detect list down, checked set up
   trk_icon_names.h / .cpp               an item or a location kind to the game's icon name

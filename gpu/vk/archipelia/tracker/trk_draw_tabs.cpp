@@ -1,35 +1,50 @@
-// Archipelia: the Tracker's header: the game's System header with the panel's pages across it (Key Items, Threads of Time,
-// Map) and ours after them, the chosen one (sel: the Tracker's, or the game's page that runs while ours is shut: trk_panel.h
-// panel_header_draw) on the game's own tab plate, L and R at the ends. As vk_menu.cpp draw_tabs lays
-// out the options' tabs, from the same textures (the owner's game files at run time)
+// Archipelia: the Tracker's header, the pause panel's own: its band (MenuHeader_00), the four names across it (Key Items, Threads of
+// Time, Map, then ours) on the + menu's four-tab spacing, the chosen page on its own plate (MenuHeaderSelect_00..03, one per
+// position), L and R at the ends. The same on all four pages (the chosen one, sel: the Tracker's, or the game's page that runs
+// while ours is shut: trk_panel.h panel_header_draw), so the header does not change as the Tracker opens or closes. The
+// textures are the owner's game files at run time (trk_panel_skin.h); a missing one falls back to the options' banner
 #include <algorithm>
 #include "trk_page_state.h"
+#include "trk_panel_names.h"
 
 namespace ap::trk {
-void draw_tabs(ui::Ctx& c, PState& s, int sel) {
-    ui::banner(c, ui::banner_height(c));
-    const int tabs = kGameTabs + 1;   // (the step leaves the FPS counter its place between R and the pause menu's rupees)
-    const float ty = ui::at(c, 0, 998).y, step = ui::lu(c, 480), hh = ui::banner_height(c);
-    float px = ui::lu(c, 54 * ui::kType);   // (smaller until the longest name leaves 40 units inside its step)
-    while (px > ui::lu(c, 34) && ui::size_of(c.f.strong, px, "Threads of Time").x > step - ui::lu(c, 40)) px -= 0.5f * c.s;
-    const float x0 = c.w * 0.5f - step * (tabs - 1) * 0.5f;
-    for (int i = 0; i < tabs; i++) {
-        const float x = x0 + i * step;
-        if (i == sel) {   // (the game's chosen-category plate, as draw_tabs': tab_select, else MenuHeaderSelect_00 in its brown)
-            const ImVec2 m = ui::at(c, 0, 966), a(x - std::min(ui::lu(c, 270), step * 0.5f + ui::lu(c, 40)), m.y - ui::lu(c, 130));
-            const ImVec2 b(2 * x - a.x, m.y + ui::lu(c, 130));
-            if (const auto* t = ui::skin("tab_select")) ui::image(c, t, a, b);
-            else if (const auto* g = ui::skin("MenuHeaderSelect_00")) ui::image(c, g, a, b, ui::rgba(190, 125, 62));
-            else c.d->AddRectFilled(ImVec2(x - step * 0.5f, 0), ImVec2(x + step * 0.5f, hh), ui::kTabInset);
-        } else if (i == s.hover_tab) {
-            c.d->AddRectFilled(ImVec2(x - step * 0.5f + 4 * c.s, ty - ui::lu(c, 60)), ImVec2(x + step * 0.5f - 4 * c.s, ty + ui::lu(c, 60)),
-                               ui::rgba(60, 42, 22, 70), 6 * c.s);
-        }
-        ui::text_mid_centre(c, c.f.strong, px, x, ty, ui::kInk, kTabNames[i]);
-        s.tab_rects[i] = i < kGameTabs ? ImVec4(x - step * 0.5f, 0, x + step * 0.5f, hh) : ImVec4();
-    }
-    for (int i = 0; i < 2; i++) {   // (L and R: the game's icons on a controller, the keys' caps on the keyboard)
-        const float x = i ? x0 + (tabs - 1) * step + ui::lu(c, 300) : x0 - ui::lu(c, 300);
+namespace {
+constexpr float kStepU = 460, kNameY = 996, kPlateY = 966, kPlateW = 540, kPlateH = 260, kEndU = 990, kFadeMs = 150;
+constexpr float kBandTop = 1080, kBandH = 658, kHitBottom = 880;
+
+std::string tab_name(int i) { return i < kGameTabs ? panel_name(i) : std::string(kTabNames[i]); }
+
+/// The chosen plate's strength, 0 to 1: the game's tab change keeps the band and the names still, drops the old plate at once and
+/// fades the new one in over about 150 ms (8 to 10 frames at 60 per second); the first picture is whole
+float plate_alpha(int sel) {
+    static int shown = -1;
+    static int64_t since = 0;
+    const int64_t now = now_ms();
+    if (shown < 0) shown = sel, since = now - (int64_t)kFadeMs;
+    if (sel != shown) shown = sel, since = now;
+    return std::clamp((float)(now - since) / kFadeMs, 0.0f, 1.0f);
+}
+
+/// The longest of the names fits a step with room (at least 20 units) between neighbours: all of them one size
+float name_px(ui::Ctx& c, const std::string* names, int n) {
+    const float room = ui::lu(c, kStepU - 20);
+    float px = ui::lu(c, 54 * ui::kType);
+    for (int i = 0; i < n; i++)
+        while (px > ui::lu(c, 30) && ui::size_of(c.f.strong, px, names[i].c_str()).x > room) px -= 0.5f * c.s;
+    return px;
+}
+
+void draw_plate(ui::Ctx& c, int pos, float x, float a) {
+    const ImVec2 p0 = ui::at(c, x - kPlateW * 0.5f, kPlateY + kPlateH * 0.5f), p1 = ui::at(c, x + kPlateW * 0.5f, kPlateY - kPlateH * 0.5f);
+    const std::string key = "panel_tab_" + std::to_string(pos);
+    if (const auto* t = ui::skin(key.c_str())) ui::image(c, t, p0, p1, ui::alpha(IM_COL32_WHITE, a));
+    else c.d->AddRectFilled(p0, p1, ui::alpha(ui::kTabInset, a));
+}
+
+/// L and R: the game's icons on a controller, the keys' caps on the keyboard, at the names' height
+void draw_ends(ui::Ctx& c, float ty) {
+    for (int i = 0; i < 2; i++) {
+        const float x = ui::at(c, i ? kEndU : -kEndU, 0).x;
         if (c.pad && c.f.glyph) {
             const char* code = i ? ui::kIconR : ui::kIconL;
             const ImVec2 sz = ui::size_of(c.f.glyph, ui::lu(c, 90), code);
@@ -41,5 +56,24 @@ void draw_tabs(ui::Ctx& c, PState& s, int sel) {
         c.d->AddRectFilled(ImVec2(x - kw * 0.5f, ty - kh * 0.5f), ImVec2(x + kw * 0.5f, ty + kh * 0.5f), ui::kInk, ui::lu(c, 14));
         ui::text_mid_centre(c, c.f.strong, ui::lu(c, 40), x, ty, ui::rgba(40, 30, 20), label);
     }
+}
+}
+
+void draw_tabs(ui::Ctx& c, PState& s, int sel) {
+    constexpr int tabs = kGameTabs + 1;   // (four: the + menu's header has four tabs, so its spacing and its plates serve)
+    if (const auto* band = ui::skin("panel_band")) ui::image(c, band, ui::at(c, -1920, kBandTop), ui::at(c, 1920, kBandTop - kBandH));
+    else ui::banner(c, ui::banner_height(c));
+    std::string names[tabs];
+    for (int i = 0; i < tabs; i++) names[i] = tab_name(i);
+    const float px = name_px(c, names, tabs), ty = ui::at(c, 0, kNameY).y, a = plate_alpha(sel);
+    for (int i = 0; i < tabs; i++) {
+        const float u = (i - (tabs - 1) * 0.5f) * kStepU, x = ui::at(c, u, 0).x;
+        if (i == sel) draw_plate(c, i, u, a);
+        else if (i == s.hover_tab) draw_plate(c, i, u, 0.3f);
+        ui::text_mid_centre(c, c.f.strong, px, x, ty, ui::kInk, names[i].c_str());
+        const float half = ui::lu(c, kStepU * 0.5f);
+        s.tab_rects[i] = i < kGameTabs ? ImVec4(x - half, 0, x + half, ui::at(c, 0, kHitBottom).y) : ImVec4();
+    }
+    draw_ends(c, ty);
 }
 }

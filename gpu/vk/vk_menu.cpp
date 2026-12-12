@@ -64,6 +64,7 @@
 #include "archipelia/rando/rando_global.h"   // Archipelia: the Randomizer tab's service and opening
 #include "archipelia/tracker/trk_feed.h"    // Archipelia: the Tracker's rows (its local seed as it opens)
 #include "archipelia/tracker/trk_page.h"    // Archipelia: the Tracker's page
+#include "archipelia/tracker/trk_backdrop.h"   // Archipelia: the Tracker page's background
 #include "archipelia/tracker/trk_panel.h"   // Archipelia: the game's pause panel, HOS_OPT_AP_PANEL
 #include "archipelia/tracker/trk_ov.h"   // Archipelia: the on-screen tracker (overlay)
 #include "archipelia/tracker/trk_watch.h"   // Archipelia: the Tracker's local watch, HOS_OPT_AP_TRK_UP
@@ -7547,7 +7548,8 @@ void draw_menu(ui::Ctx& c, bool perf_under) {
         if (page == kFilesPage) files_columns(k, &cx0, &cx1);   // ((Triforce, 11-25) the game's Load list: one column, in the middle)
         // (over the game's own Options screen its column is under ours: only our opaque middle, over its list, so its soft
         // edges stay as the game draws them, once)
-        if (page == kRandoPage || page == kArchipeliaPage || page == kTrackerPage) ap::backdrop_draw(k);   // Archipelia: our pages' backdrop (ap_backdrop.h): over the game's own screen it covers all the game draws under them
+        if (page == kTrackerPage) ap::trk::backdrop_draw(k, menu_map.back_x(0), menu_map.back_y(0), menu_map.back_x(c.w), menu_map.back_y(c.h));   // Archipelia: the pause panel's own background, the whole window
+        else if (page == kRandoPage || page == kArchipeliaPage) ap::backdrop_draw(k);   // Archipelia: our pages' backdrop (ap_backdrop.h): over the game's own screen it covers all the game draws under them
         else ui::column_bg(k, cx0, cx1, k.over_game);
     }
     if (row) {   // (the entries: drawn above; Quit's dialog over them, and its Out; its dim the window's)
