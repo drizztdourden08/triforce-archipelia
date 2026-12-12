@@ -43,6 +43,7 @@ class UpdatePackTest(unittest.TestCase):
             put(root, "Triforce.exe", b"exe" + ver)
             put(root, "SDL3.dll", b"same")
             put(root, "prompts/a.bin", b"p" + ver)
+            put(root, "prompts/Common.bntx.zs", b"made by the game" + ver)
             put(root, "user/save", b"save" + ver)
             put(root, "settings.ini", b"s" + ver)
             put(root, "archipelia/seats.json", b"seats" + ver)
