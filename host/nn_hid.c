@@ -1612,7 +1612,7 @@ static void read_input(uint64_t *buttons, int32_t stick[4]) {
                 (GetAsyncKeyState(VK_RBUTTON) & 0x8000) || (b_key_ns && now - b_key_ns < 300000000LL))
                 hos_hid_tap("0:B/80");
         }
-        was_open = open, was_tracker = open && rx_option(HOS_OPT_AP_PANEL, 0);
+        was_open = open, was_tracker = open && (rx_option(HOS_OPT_AP_PANEL, 0) & 1);
     }
     compare_to_play(hos_now_ns());   /* ((Triforce, 11-30) the ReShade comparison asked from the pause menu's Options) */
     uint64_t down = 0;   /* (the pads' buttons and the bound keys down at this read) */
@@ -1790,11 +1790,15 @@ static void mods_input(uint64_t *buttons_io, int32_t stick[4]) {
     }
     static uint64_t prev, held_over;
     static int sel_was, stick_over, stick_was;
-    const int sel = rx_option(HOS_OPT_MODS_SELECTED, 0) != 0;
+    /* (Archipelia: the Tracker over the pause panel takes the game's buttons as the Mods screen does, a test's scripted
+       presses too: option HOS_OPT_AP_PANEL's bit 0 is the Tracker open, the rest the panel's page + 1) */
+    const int panel = rx_option(HOS_OPT_AP_PANEL, 0), tracker = panel & 1;
+    const int sel = rx_option(HOS_OPT_MODS_SELECTED, 0) != 0 || tracker;
     if (sel) {
         static const struct { int bit, press; } map[] = {{B_UP, HOS_MODS_PRESS_UP}, {B_DOWN, HOS_MODS_PRESS_DOWN},
             {B_LEFT, HOS_MODS_PRESS_LEFT}, {B_RIGHT, HOS_MODS_PRESS_RIGHT}, {B_A, HOS_MODS_PRESS_A}, {B_B, HOS_MODS_PRESS_B},
-            {B_L, HOS_MODS_PRESS_L}, {B_R, HOS_MODS_PRESS_R}};
+            {B_L, HOS_MODS_PRESS_L}, {B_R, HOS_MODS_PRESS_R}, {B_X, HOS_MODS_PRESS_X}, {B_Y, HOS_MODS_PRESS_Y},
+            {B_ZL, HOS_MODS_PRESS_ZL}, {B_ZR, HOS_MODS_PRESS_ZR}};
         const uint64_t fresh = buttons & ~prev;
         int bits = 0, held = raw_dir;
         for (int i = 0; i < (int)(sizeof map / sizeof *map); i++) {
@@ -1810,6 +1814,13 @@ static void mods_input(uint64_t *buttons_io, int32_t stick[4]) {
         memset(stick, 0, 4 * sizeof *stick);
     } else {
         if (sel_was) held_over = prev | buttons, stick_over = 1;   /* ((Triforce, 11-19) and the keys: the menu's while it was open) */
+        {   /* (Archipelia: the L on the panel's Key Items or the R on its Map opens the Tracker, as the renderer takes them
+               (gpu/vk/archipelia/tracker/trk_panel.cpp panel_opens): the press is told and the game is not given it, held
+               or not, until it is let go: the game does not turn its page under the Tracker) */
+            const uint64_t opener = (panel >> 1) == 1 ? 1ULL << B_L : (panel >> 1) == 3 ? 1ULL << B_R : 0;
+            const uint64_t fresh = opener & raw & ~prev;
+            if (fresh) rx_option_set(HOS_OPT_MODS_PRESS, fresh >> B_L & 1 ? HOS_MODS_PRESS_L : HOS_MODS_PRESS_R), held_over |= fresh;
+        }
         held_over &= buttons;
         buttons &= ~held_over;
         if (stick_over && stick[0] > -12000 && stick[0] < 12000 && stick[1] > -12000 && stick[1] < 12000) stick_over = 0;

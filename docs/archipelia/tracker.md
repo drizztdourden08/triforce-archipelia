@@ -72,9 +72,13 @@ So the Tracker is a page of our menu layer, opened from the panel:
    game's B so the pause menu closes too (`HOS_OPT_AP_PANEL` read as an option: 1 while the menu is on the Tracker). The
    panel gone, the Tracker goes with it.
 
-To verify in a hidden traced run (`HOS_MENU_TRACE=1`): whether the game also takes the R that opens the Tracker from its
-Map page (wrapping to Key Items) or the L from Key Items. If it does, that press must be kept from the game in nn_hid.c
-(as the Options' Back tap is handled), and L or R on the Tracker should step the panel to the page next to it.
+Input is the game's own, as the host hands it over (nn_hid.c `mods_input`, the Mods screen's path): the buttons the game
+would be given after the bindings, so a pad, the keys and the control bridge's `press` (and recordings) all reach the Tracker
+alike. The host tells the renderer the presses through `HOS_OPT_MODS_PRESS` (L, R, X, Y, ZL, ZR, the D-pad, A, B) and
+gives the game none while the Tracker is open. The L on Key Items or the R on Map that opens it is told the same way and kept
+from the game until it is let go, so the game does not turn its page under the Tracker. The renderer reads
+`HOS_OPT_AP_PANEL` as bit 0 the Tracker open, the rest the panel's page + 1. Keyboard and mouse keep their own paths in
+vk_menu.cpp. A hidden test drives it with `press` (L or R on the panel, then D-pad, X, Y, B).
 
 ## Data sources
 
