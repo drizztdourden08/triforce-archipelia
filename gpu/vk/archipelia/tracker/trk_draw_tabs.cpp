@@ -8,8 +8,8 @@
 namespace ap::trk {
 void draw_tabs(ui::Ctx& c, PState& s, int sel) {
     ui::banner(c, ui::banner_height(c));
-    const int tabs = kGameTabs + 1;
-    const float ty = ui::at(c, 0, 998).y, step = ui::lu(c, 520), hh = ui::banner_height(c);
+    const int tabs = kGameTabs + 1;   // (the step leaves the FPS counter its place between R and the pause menu's rupees)
+    const float ty = ui::at(c, 0, 998).y, step = ui::lu(c, 480), hh = ui::banner_height(c);
     float px = ui::lu(c, 54 * ui::kType);   // (smaller until the longest name leaves 40 units inside its step)
     while (px > ui::lu(c, 34) && ui::size_of(c.f.strong, px, "Threads of Time").x > step - ui::lu(c, 40)) px -= 0.5f * c.s;
     const float x0 = c.w * 0.5f - step * (tabs - 1) * 0.5f;
@@ -29,7 +29,7 @@ void draw_tabs(ui::Ctx& c, PState& s, int sel) {
         s.tab_rects[i] = i < kGameTabs ? ImVec4(x - step * 0.5f, 0, x + step * 0.5f, hh) : ImVec4();
     }
     for (int i = 0; i < 2; i++) {   // (L and R: the game's icons on a controller, the keys' caps on the keyboard)
-        const float x = i ? x0 + (tabs - 1) * step + ui::lu(c, 330) : x0 - ui::lu(c, 330);
+        const float x = i ? x0 + (tabs - 1) * step + ui::lu(c, 300) : x0 - ui::lu(c, 300);
         if (c.pad && c.f.glyph) {
             const char* code = i ? ui::kIconR : ui::kIconL;
             const ImVec2 sz = ui::size_of(c.f.glyph, ui::lu(c, 90), code);

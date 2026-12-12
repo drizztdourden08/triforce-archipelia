@@ -6536,7 +6536,11 @@ ui::Ctx grid_ctx(const ui::Ctx& c, const game_grid::Place& g) {
 }
 /// ((Triforce, 11-19) our options' pages are over the game's own panes: our tabs open inside its Options screen (embed_open), or
 /// that screen showing with them shut (the bake ahead of their open: prebake, draw_menu's dry run), or its own tab's header
-bool pages_on_game() { return embed_open || (!open_now.load(std::memory_order_relaxed) && game_options_shown()); }
+/// Archipelia: and the Tracker, over the game's pause panel: its header stands where the panel's does (draw_panel_header)
+bool pages_on_game() {
+    const bool open = open_now.load(std::memory_order_relaxed);
+    return embed_open || (open && page == kTrackerPage) || (!open && game_options_shown());
+}
 /// (the column the options' pages are drawn on in a w x h window, and where it goes: game_grid.h column_of)
 game_grid::Column pages_column(float w, float h, bool on_game) {
     return game_grid::column_of(on_game ? menu_grid(w, h) : game_grid::Place{}, w, h, on_game);
@@ -11400,7 +11404,7 @@ void draw_overlays(uint32_t w, uint32_t h, const Showing& s, ImDrawList* under) 
         else if (s.mods_row) draw_mods_row_shut(m);
     }
     if (full && over_row) draw_perf(c);
-    if (s.fps && !full) draw_fps(c, (s.open && page != kModsRowPage) || s.game_tab || s.panel_tab);   // ((Triforce) the Mods entry: the counter stays where the game list has it)
+    if (s.fps && !full) draw_fps(c, (s.open && page != kModsRowPage && page != kTrackerPage) || s.game_tab);   // ((Triforce) the Mods entry: the counter stays where the game list has it; Archipelia: the pause panel and the Tracker, between the header's R and the rupees)
     if (s.note) draw_notice(c);
     if (s.earned && !s.open) ap::load_marks_draw(c, menu_grid((float)w, (float)h));   // Archipelia: the game's Load list's entries greyed and marked, on the game's grid
     if (s.earned) draw_ach_notice(c);   // ((Triforce, 11-23) flat on top, as the notice
@@ -11500,7 +11504,7 @@ void menu_record_image(VkCommandBuffer cmd, VkImage image, VkImageView view, uin
         else if (mods_row) draw_mods_row_shut(c);
     }
     if (full && over_row) draw_perf(c);
-    if (fps && !full) draw_fps(c, (open && page != kModsRowPage) || game_tab || panel_tab);   // ((Triforce) the Mods entry: the counter stays where the game list has it)
+    if (fps && !full) draw_fps(c, (open && page != kModsRowPage && page != kTrackerPage) || game_tab);   // ((Triforce) the Mods entry: the counter stays where the game list has it; Archipelia: the pause panel and the Tracker, between the header's R and the rupees)
     if (note) draw_notice(c);
     if (ap_on && !open) ap::load_marks_draw(c, menu_grid((float)w, (float)h));   // Archipelia: the Load list's marks, as menu_record
     if (earned) draw_ach_notice(c);
