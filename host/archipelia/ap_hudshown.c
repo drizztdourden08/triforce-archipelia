@@ -26,23 +26,20 @@ static int drawn(const ApHudRaw *r) {   /* f_8379bc90's own test */
            r->state != CLOSED && r->close_mode != CLOSED_AT_ONCE;
 }
 
-/* The fades (event, loading): a fade not closed holds for the HUD's next two updates, as both run once a frame in either order */
-static atomic_int covered[2];
+/* The fades: each one not closed holds for the HUD's next two updates, as both run once a frame in either order. A closed one
+   says nothing: another may cover the picture (the game has several event fades) */
+static atomic_int covered;
 
-static void fade_ran(uint64_t screen, uint64_t vtable) {
+static void fade_ran(uint64_t screen) {
     ApHudRaw r;
-    if (ap_peek(screen + AP_HUD_RAW_AT, &r, sizeof r)) atomic_store(&covered[vtable == AP_LOADING_FADE], r.state != CLOSED ? 2 : 0);
+    if (ap_peek(screen + AP_HUD_RAW_AT, &r, sizeof r) && r.state != CLOSED) atomic_store(&covered, 2);
 }
 
 static int under_fade(void) {
-    int under = 0;
-    for (int i = 0; i < 2; i++) {
-        int left = atomic_load(&covered[i]);
-        if (left <= 0) continue;
-        under = 1;
-        atomic_compare_exchange_strong(&covered[i], &left, left - 1);   /* (the fade's own update said it anew: kept) */
-    }
-    return under;
+    int left = atomic_load(&covered);
+    if (left <= 0) return 0;
+    atomic_compare_exchange_strong(&covered, &left, left - 1);   /* (changed meanwhile: a fade said it anew, kept) */
+    return 1;
 }
 
 static int hearts_gone(uint64_t screen) {
@@ -67,7 +64,7 @@ void ap_hudshown_screen(uint64_t screen, uint64_t vtable) {
     if (vtable != STATUS_VTABLE) {
         if (trace) ap_hudtrace_other();
         if (vtable != AP_EVENT_FADE && vtable != AP_LOADING_FADE) return;
-        fade_ran(screen, vtable);
+        fade_ran(screen);
         if (trace) ap_hudtrace_fade(screen, vtable);
         return;
     }
