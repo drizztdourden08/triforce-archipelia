@@ -1,0 +1,29 @@
+// Archipelia: the on-screen tracker's layout, pure (no ImGui: tests/test_trk_ov_layout.py compiles it alone). Where the HUD's
+// left and right are on the game's grid, where the minimap is, and how blocks of cells stack from the bottom left
+#pragma once
+#include <vector>
+
+namespace ap::trk::ov {
+struct Span { float x0 = 0, x1 = 0; };
+/// The HUD's canvas across, in the window's pixels: Middle, the grid's (grid_x, grid_w); Screen edges the picture's
+/// (pic_x, pic_w, pic_h; pic_w 0: no picture known), where the game stops the side moves at 12:5 and, on three screens, keeps the middle
+Span hud_span(bool edges, float pic_x, float pic_w, float pic_h, float grid_x, float grid_w);
+
+/// A box of the 3840 x 2160 canvas (units from the middle, y up)
+struct Box { float x0 = 0, y0 = 0, x1 = 0, y1 = 0; };
+/// The minimap's frame: the game's own, or where Custom puts it (host/hos_wide_ui.c hud_transform: x, y and scale in hundredths)
+Box minimap_box(bool custom, int x, int y, int scale);
+
+/// A block's size in cells
+struct Block { int cols = 1, rows = 1; };
+struct Placed { float x = 0, y = 0; };   // its top left, from the area's top left, y down
+struct Plan {
+    float scale = 1;            // the cells and gaps' scale, 1 down to kMinScale
+    std::vector<Placed> at;     // by block
+    bool fits = true;           // false: even the smallest scale was too large (the blocks are placed anyway)
+};
+constexpr float kMinScale = 0.45f;
+/// Blocks stack upward from the area's bottom, in order; a column that is full starts the next one to its right. The scale goes
+/// down evenly (all the blocks together) until they fit area_w x area_h. cell and gap at scale 1; sep between blocks
+Plan plan(const std::vector<Block>& blocks, float area_w, float area_h, float cell, float gap, float sep);
+}

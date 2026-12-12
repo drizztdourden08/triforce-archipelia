@@ -24,6 +24,7 @@ public:
     void set_status(const std::string& status);
     /// drops the rows not named (a local seed's spoiler lists fixed locations too; the world says which are shuffled)
     void keep_only(uint64_t gen, const std::set<std::string>& names);
+    std::map<std::string, int> held() const;                    // a copy of the items held now (the on-screen tracker reads it)
     uint64_t gen() const;
     uint64_t version() const;                                    // the snapshot's version, without the copy
     Source source() const;

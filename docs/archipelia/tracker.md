@@ -179,6 +179,26 @@ colours with the same two functions (`mark`, `name_ink`), so the legend cannot d
 
 There is no map view: it was built and taken out (owner, 2026-12-12: no use as it was).
 
+### On-screen overlay
+
+A small tracker drawn over the game, bottom left of the HUD (owner, 2026-12-12). Ten settings, all off by default, saved in
+`triforce_options.ini` and set in the "On screen" list under the legend (R3 or O moves the cursor in; D-pad moves, A toggles,
+B or R3 goes back; the mouse clicks the rows; a toggle takes effect at once): `overlay_check_counts`, `overlay_items`,
+`overlay_equipment`, `overlay_upgrades`, `overlay_songs`, `overlay_stones_and_medallions`, `overlay_masks_and_trade_items`,
+`overlay_dungeons`, `overlay_hearts_and_magic`, `overlay_rupees` (the last above the minimap). Held items show the game's
+picture, the others a silhouette of it. Drawn only in play with a save loaded (not in menus, the pause panel, the title, a
+loading or with the HUD hidden). The layout (`trk_ov_layout.cpp`, tested by `tests/test_trk_ov_layout.py`) follows the HUD
+position (Middle or Screen edges) and the minimap's place (also Custom), stacks the blocks upward from the bottom, wraps them
+into columns and scales them evenly down if they do not fit; it sits above the room's plate when that shows.
+
+Where the values come from: the host (`ap_hudfeed.c`) sends, every 250 ms and only while a setting is on (ids 612 to 616:
+want, state with bit 0 save loaded and bit 1 HUD hidden, rupees, max life in quarter hearts, maps and compasses of ten
+dungeons) from the save's own values (CurrentRupee, MaxLife, DungeonInfo.*.IsGetMap and IsGetCompass). Item amounts and
+held items come from the game's own inventory counts the renderer already keeps. Not readable from the save (no confirmed
+hash): small keys, boss keys, bottles and their contents, trade items. These come from the Tracker store's held items by
+the logic names (so only while a seed or room feeds the store). The check counts are the store's snapshot counts, taken again
+only when its version changes, and left out when no seed is listed.
+
 ## Known limits of the first cut
 
 - The local seed's bundle is exported with the seed from `triforce_rando.json`, assumed to be the one it was generated with.
@@ -215,6 +235,14 @@ gpu/vk/archipelia/tracker/
   trk_cards_nav.cpp                     the cursor's Up and Down in the grid
   trk_picture.cpp                       a card's picture: the item's icon, the location kind's, or an emblem
   trk_draw_view.cpp                     the List and Cards plates in the live line (the mouse's switch)
+  trk_options.cpp                       the "On screen" list under the legend: input, mouse, drawing
+  trk_ov.h, trk_ov_draw.cpp             the on-screen overlay: its entry and the blocks' placement
+  trk_ov_settings.h / .cpp              the ten saved settings (categories)
+  trk_ov_feed.h / .cpp                  the host's values (ids 612 to 616), fresh within 1.5 s
+  trk_ov_layout.h / .cpp                pure layout math: the HUD span, the minimap's frame, the blocks' stacking
+  trk_ov_cells.h / .cpp                 the cells of each category and what is held, with amounts
+  trk_ov_blocks.h / .cpp                a cell, a group, the check counts and the rupees drawn
+  trk_ov_dungeons.cpp                   the dungeons table (maps, compasses, small keys, boss keys)
 gpu/vk/archipelia/ap_core*.cpp          feed the store (slot connected, items, checks, room closed)
 gpu/vk/archipelia/lobby/lobby_zip.*     ReadZipEntry (the patch's patch.json)
 gpu/vk/vk_ui.h                          kFaceX, kFaceY prompts (the game's X and Y icons)
@@ -225,6 +253,8 @@ gpu/vk/vk_replay.cpp                    HOS_OPT_AP_PANEL read; HOS_OPT_AP_TRK_* 
 host/archipelia/ap_trkwatch.h / .c      the local watch, host half (pure: no game, no OS)
 host/archipelia/ap_trklink.h / .c       its channel and reads on the game thread (ap_link.c's tick calls it)
 host/archipelia/ap_watch.h / .c         ap_watch_location_now, the room watch's read, shared
+host/archipelia/ap_hudfeed.h / .c         the overlay's values from the save (ids 612 to 616); ap_link.c's tick calls it
+tests/test_trk_ov_layout.py             the overlay's layout math
 ```
 
 ## First cut and later

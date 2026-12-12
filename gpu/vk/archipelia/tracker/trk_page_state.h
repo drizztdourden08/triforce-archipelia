@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <vector>
 #include "../ap_page.h"
+#include "trk_page.h"
 #include "trk_types.h"
 
 namespace ap::trk {
@@ -36,6 +37,10 @@ struct PState {
     ImVec4 list_rect = {};
     int shown = 0;                     // lines that fit the list, as last drawn
     int hover_filter = -1, hover_group = -1, hover_tab = -1, hover_view = -1;
+    // (the "On screen" list under the legend, trk_options.cpp: the cursor's row, -1 while the list has none; the rows' places)
+    int opt_cur = -1, opt_hover = -1;
+    ImVec4 opt_rects[10] = {};
+    bool back_taken = false;           // the last tick's Back went to the "On screen" list's cursor, not out of the page
 };
 
 PState& pstate();
@@ -43,6 +48,9 @@ void rebuild(PState& s);              // the sections and lines again (the snaps
 bool row_line(const PState& s, int i);
 inline bool inside(const ImVec4& r, float x, float y) { return r.z > r.x && x >= r.x && x < r.z && y >= r.y && y < r.w; }
 
+bool options_tick(PState& s, const PageInput& p, bool& changed);          // trk_options.cpp: true while the "On screen" list has the input
+bool options_pointer(PState& s, float x, float y, bool click);            // the rows under the pointer; true when something changed
+float draw_options(ui::Ctx& c, PState& s, float x0, float x1, float top, float k);   // the heading and the rows; the y under them
 constexpr int kGameTabs = 3;          // the panel's own pages before ours: Key Items, Threads of Time, Map
 constexpr const char* kTabNames[kGameTabs + 1] = {"Key Items", "Threads of Time", "Map", "Tracker"};
 void draw_tabs(ui::Ctx& c, PState& s);                                  // trk_draw_tabs.cpp
@@ -56,5 +64,5 @@ void picture(ui::Ctx& c, const Loc& l, ImVec2 a, ImVec2 b, bool dim, ImU32 ink);
 float draw_view_toggle(ui::Ctx& c, PState& s, float right, float my);   // trk_draw_view.cpp: List | Cards; the x it begins at
 void mark(ui::Ctx& c, Access a, ImVec2 m);                              // trk_legend.cpp: a row's status mark
 ImU32 name_ink(Access a);                                               // its name's colour
-void draw_legend(ui::Ctx& c, float x0, float x1, float top);
+float draw_legend(ui::Ctx& c, float x0, float x1, float top, float k);   // k: the left column's scale (1: the page's own); the y under it
 }

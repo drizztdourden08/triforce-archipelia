@@ -137,4 +137,14 @@ void draw_icon(mkwvk::ui::Ctx& c, const mkwvk::ui::Art* t, ImVec2 a, ImVec2 b, b
     const ImVec2 m((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f);
     mkwvk::ui::image(c, t, ImVec2(m.x - w, m.y - h), ImVec2(m.x + w, m.y + h), mkwvk::ui::alpha(IM_COL32_WHITE, dim ? 0.45f : 1.0f));
 }
+void draw_silhouette(mkwvk::ui::Ctx& c, const mkwvk::ui::Art* t, ImVec2 a, ImVec2 b) {
+    // (the picture's shape alone: a black vertex colour keeps the texture's alpha, one dark half-clear tone, with a faint light edge)
+    const float k = std::min((b.x - a.x) / t->w, (b.y - a.y) / t->h), w = t->w * k * 0.5f, h = t->h * k * 0.5f;
+    const ImVec2 m((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f);
+    const float e = std::max(1.0f, (b.x - a.x) * 0.03f);
+    const ImVec2 off[4] = {{-e, 0}, {e, 0}, {0, -e}, {0, e}};
+    for (const ImVec2& o : off)
+        mkwvk::ui::image(c, t, ImVec2(m.x - w + o.x, m.y - h + o.y), ImVec2(m.x + w + o.x, m.y + h + o.y), IM_COL32(255, 255, 255, 34));
+    mkwvk::ui::image(c, t, ImVec2(m.x - w, m.y - h), ImVec2(m.x + w, m.y + h), IM_COL32(0, 0, 0, 150));
+}
 }
