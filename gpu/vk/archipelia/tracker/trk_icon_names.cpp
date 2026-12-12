@@ -41,6 +41,9 @@ const std::unordered_map<std::string, const char*>& exact() {
         {"Red Potion", "Item_Bottle_RedPotion"}, {"Green Potion", "Item_Bottle_GreenPotion"},   // (a shop's, "Buy " cut off)
         {"Fish", "Item_Bottle_Fish"}, {"Blue Fire", "Item_Bottle_BlueFire"}, {"Bottle Bug", "Item_Bottle_Bug"},
         {"Poe", "Item_Bottle_Poe"}, {"Fairy's Spirit", "Item_Bottle_Fairy"},
+        // (names the folder has pictures for: the Master Sword, the Longshot, the Ocarina of Time, the two gauntlets)
+        {"Master Sword", "Weapon_Sword_Master"}, {"Longshot", "Item_Longshot"}, {"Ocarina of Time", "Item_Ocarina_Time"},
+        {"Silver Gauntlets", "Armor_Adult_Gauntlet_Silver"}, {"Golden Gauntlets", "Armor_Adult_Gauntlet_Gold"},
     };
     return m;
 }

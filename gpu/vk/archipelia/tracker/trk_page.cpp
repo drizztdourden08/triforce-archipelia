@@ -49,6 +49,26 @@ bool step(PState& s, int dir, int rows) {
     return true;
 }
 
+/// the cursor `rows` grid rows on (cards), at most to the ends
+bool step_cards(PState& s, int dir, int rows) {
+    int at = s.sel;
+    for (int k = 0; k < rows; k++) {
+        const int to = card_step(s, at, dir);
+        if (to < 0) break;
+        at = to;
+    }
+    if (at == s.sel) return false;
+    s.sel = at, s.follow = true;
+    sound(0);
+    return true;
+}
+
+void set_layout(PState& s, Layout l) {   // (the cursor stays on its location: it is the same line; only the scroll starts again)
+    s.layout = l, s.first = 0, s.follow = true;
+    log(std::string("the Tracker's layout: ") + (l == Layout::Cards ? "cards" : "list"));
+    sound(1);
+}
+
 void log_view(const PState& s, const char* when) {
     int rows = 0;
     for (const Section& k : s.sections) rows += (int)k.rows.size();
@@ -72,12 +92,14 @@ void set_group(PState& s, int g) {   // (Region, Sphere)
 
 bool pointer(PState& s, const Input& in, bool click) {
     const float x = (float)in.mx, y = (float)in.my;
-    int hf = -1, hg = -1, ht = -1;
+    int hf = -1, hg = -1, ht = -1, hv = -1;
     for (int i = 0; i < 4; i++) if (inside(s.filter_rects[i], x, y)) hf = i;
     for (int i = 0; i < kGroups; i++) if (inside(s.group_rects[i], x, y)) hg = i;
     for (int i = 0; i < kGameTabs; i++) if (inside(s.tab_rects[i], x, y)) ht = i;
-    bool changed = hf != s.hover_filter || hg != s.hover_group || ht != s.hover_tab;
-    s.hover_filter = hf, s.hover_group = hg, s.hover_tab = ht;
+    for (int i = 0; i < 2; i++) if (inside(s.view_rects[i], x, y)) hv = i;
+    bool changed = hf != s.hover_filter || hg != s.hover_group || ht != s.hover_tab || hv != s.hover_view;
+    s.hover_filter = hf, s.hover_group = hg, s.hover_tab = ht, s.hover_view = hv;
+    if (click && hv >= 0 && hv != (int)s.layout) set_layout(s, (Layout)hv), changed = true;
     if (click && hf >= 0 && hf != (int)s.filter) set_filter(s, hf), changed = true;
     if (click && hg >= 0 && hg != (int)s.group) set_group(s, hg), changed = true;
     if (click && ht >= 0) s.leave = true, changed = true;
@@ -85,9 +107,9 @@ bool pointer(PState& s, const Input& in, bool click) {
         if (!row_line(s, i) || !inside(s.line_rects[i], x, y) || i == s.sel) continue;
         if (in.moved || click) s.sel = i, s.follow = false, changed = true;
     }
-    if (in.wheel && inside(s.list_rect, x, y)) {   // (the wheel scrolls the list; the cursor stays where it is)
-        const int last = std::max(0, (int)s.lines.size() - s.shown);
-        s.first = std::clamp(s.first - in.wheel * 3, 0, last), s.follow = false, changed = true;
+    if (in.wheel && inside(s.list_rect, x, y)) {   // (the wheel scrolls the list, three lines a notch, a grid row in cards; the cursor stays where it is)
+        const int last = std::max(0, scroll_total(s) - s.shown);
+        s.first = std::clamp(s.first - in.wheel * (s.layout == Layout::Cards ? 1 : 3), 0, last), s.follow = false, changed = true;
     }
     return changed;
 }
@@ -111,14 +133,24 @@ bool page_tick(const PageInput& p) {
     if (store().version() != s.snap.version) s.snap = store().snapshot(), rebuild(s), changed = true;
     if (p.filter) set_filter(s, (int)s.filter + 1), changed = true;
     if (p.group) set_group(s, (int)s.group + 1), changed = true;
-    if (in.press[1]) changed |= step(s, -1, 1);
-    if (in.press[2]) changed |= step(s, 1, 1);
-    if (in.sect_prev) changed |= step(s, -1, std::max(1, s.shown - 2));
-    if (in.sect_next) changed |= step(s, 1, std::max(1, s.shown - 2));
+    if (in.press[7] && !p.click) set_layout(s, s.layout == Layout::List ? Layout::Cards : Layout::List), changed = true;   // (a click's press is the pointer's)
+    if (s.layout == Layout::Cards) {   // (Up and Down a grid row, Left and Right a card; a page is the rows shown)
+        if (in.press[1]) changed |= step_cards(s, -1, 1);
+        if (in.press[2]) changed |= step_cards(s, 1, 1);
+        if (in.press[3]) changed |= step(s, -1, 1);
+        if (in.press[4]) changed |= step(s, 1, 1);
+        if (in.sect_prev) changed |= step_cards(s, -1, std::max(1, s.shown - 1));
+        if (in.sect_next) changed |= step_cards(s, 1, std::max(1, s.shown - 1));
+    } else {
+        if (in.press[1]) changed |= step(s, -1, 1);
+        if (in.press[2]) changed |= step(s, 1, 1);
+        if (in.sect_prev) changed |= step(s, -1, std::max(1, s.shown - 2));
+        if (in.sect_next) changed |= step(s, 1, std::max(1, s.shown - 2));
+    }
     if (in.press[15]) changed |= step(s, -1, (int)s.lines.size());   // (Home and End: the list's ends)
     if (in.press[16]) changed |= step(s, 1, (int)s.lines.size());
     if (in.stick) {   // (the right stick, held: scrolls the list a line a tick, the cursor where it is)
-        const int last = std::max(0, (int)s.lines.size() - s.shown), to = std::clamp(s.first + in.stick, 0, last);
+        const int last = std::max(0, scroll_total(s) - s.shown), to = std::clamp(s.first + in.stick, 0, last);
         if (to != s.first) s.first = to, s.follow = false, changed = true;
     }
     if (in.mouse) changed |= pointer(s, in, p.click);

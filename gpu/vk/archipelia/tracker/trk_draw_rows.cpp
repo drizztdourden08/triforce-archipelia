@@ -9,13 +9,14 @@
 #include "trk_page_state.h"
 
 namespace ap::trk {
-namespace {
-void heading(ui::Ctx& c, const Section& sec, float x0, float x1, float y, float h) {
+void draw_heading(ui::Ctx& c, const Section& sec, float x0, float x1, float y, float h) {
     ui::separator(c, x0, x1, y + h * 0.18f);
     ui::text_mid(c, c.f.strong, ui::lu(c, 50), x0 + ui::lu(c, 30), y + h * 0.62f, ui::kGoldHi, sec.title.c_str());
     const std::string n = std::to_string(sec.checked) + " / " + std::to_string(sec.total);
     ui::text_mid_right(c, c.f.number ? c.f.number : c.f.body, ui::lu(c, 44), x1 - ui::lu(c, 30), y + h * 0.62f, ui::kSoft, n.c_str());
 }
+
+namespace {
 
 /// the game's icon `name` in a square of side `side` from x, centred on my; its width and a gap, 0 when none is drawn
 float icon_at(ui::Ctx& c, const char* name, float x, float my, float side, bool dim) {
@@ -84,7 +85,7 @@ void draw_rows(ui::Ctx& c, PState& s, float x0, float x1, float bar0, float bar1
     int last = s.first;
     for (int i = s.first; i < n && y + height(i) - gap <= bottom; i++) {
         const Line& l = s.lines[i];
-        if (l.header) heading(c, s.sections[l.section], x0, x1, y, hh);
+        if (l.header) draw_heading(c, s.sections[l.section], x0, x1, y, hh);
         else row(c, s.snap.locs[l.loc], x0, x1, y, rh, i == s.sel);
         s.line_rects[i] = ImVec4(x0, y, x1, y + (l.header ? hh : rh));
         y += height(i), last = i;
