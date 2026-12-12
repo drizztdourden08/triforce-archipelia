@@ -186,7 +186,5 @@ dim ("soon"), and X cycles Region and Sphere only.
 Later:
 - **Map view**: the game's own Map page art with pins per area. OOTRR has location pins (`data/pins`); the map texture is
   the game's (its Map page), so no art of ours, but placing pins on it needs the map's projection: cut 2.
-- **Item and location icons**: the game's `UI/Tex/Icon/*.bntx.zs` (ASTC) read at run time by a loader beside
-  `vk_game_tex.h`; until then rows show names only.
 - **Detail panel** (the sphere mockup's right panel: region, sphere, required items) once the rule's items are listed.
 - Hints marked on rows (`ApView::hints`).
