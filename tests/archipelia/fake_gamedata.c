@@ -114,6 +114,13 @@ static int f_collected(void *self, uint64_t key) {
 
 static int f_event(void *self) { return me(self)->event_playing; }
 
+static int f_kill_link(void *self) {
+    FakeGame *g = me(self);
+    if (g->no_link) return 0;
+    g->kills++;
+    return 1;
+}
+
 void fake_init(FakeGame *g, ApGameData *gd) {
     memset(g, 0, sizeof *g);
     gd->self = g;
@@ -124,4 +131,5 @@ void fake_init(FakeGame *g, ApGameData *gd) {
     gd->set_int = f_set_int;
     gd->collected = f_collected;
     gd->event_playing = f_event;
+    gd->kill_link = f_kill_link;
 }

@@ -21,7 +21,8 @@ static void apply_kill(ApDeathlink *dl, ApShared *sh, const ApGameData *gd, int6
     } else if (life == 0) {
         dl->pending = 0;
         answer(sh, "2");
-    } else if (life != INT64_MIN && !gd->event_playing(gd->self) && gd->set_int(gd->self, AP_HASH_LIFE, 0)) {
+    } else if (life != INT64_MIN && !gd->event_playing(gd->self) && gd->kill_link(gd->self)) {
+        gd->set_int(gd->self, AP_HASH_LIFE, 0);   /* (the mirror, so the fall to 0 reads at once) */
         dl->pending = 0;
         dl->suppress = 1;
         dl->suppress_until = now + AP_DEATH_QUIET_NS;

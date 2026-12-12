@@ -293,7 +293,7 @@ static void test_deathlink(void) {
     game.event_playing = 0;
     tick(100);
     drain();
-    CHECK(game.life == 0 && has("k\t1") && has("Link dies when he is free"));
+    CHECK(game.life == 0 && game.kills == 1 && has("k	1") && has("Link dies when he is free"));   /* through Link's live life, not only the Int */
     tick(100);
     drain();
     CHECK(!has("Y\n"));   /* the death a K made is not sent back */
