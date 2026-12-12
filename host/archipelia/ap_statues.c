@@ -16,7 +16,6 @@ int heart_sarc_find(const uint8_t *d, size_t n, const char *name, size_t *start,
 static const struct { const char *pack, *param; float frames; } STATUES[] = {
     {"Obj_AmosStatue_A_01", "Obj_AmosStatue_A_01", 61}, {"Enemy_Amos", "Obj_AmosStatue_A_01", 61},
     {"Enemy_Amos_AlwaysRespawn", "Obj_AmosStatue_A_01", 61}, {"Obj_Goron_Statue_A_01", "Obj_MovableBox_A_05", 53},
-    {"Obj_ShadowTemple_Statue_A_01", "Obj_ShadowTemple_Statue_A_01", 130},
 };
 #define COUNT ((int)(sizeof STATUES / sizeof STATUES[0]))
 
