@@ -22,7 +22,7 @@ namespace {
 float icon_at(ui::Ctx& c, const char* name, float x, float my, float side, bool dim) {
     const ui::Art* t = icon(name);
     if (!t) return 0;
-    ui::image(c, t, ImVec2(x, my - side * 0.5f), ImVec2(x + side, my + side * 0.5f), ui::alpha(IM_COL32_WHITE, dim ? 0.45f : 1.0f));
+    draw_icon(c, t, ImVec2(x, my - side * 0.5f), ImVec2(x + side, my + side * 0.5f), dim);
     return side + ui::lu(c, 14);
 }
 

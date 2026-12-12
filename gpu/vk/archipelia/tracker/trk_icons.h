@@ -8,6 +8,8 @@ namespace ap::trk {
 /// the icon `name` (trk_icon_names.h) at most max_side px on its longer side (128 for rows, 256 for cards), or nullptr while
 /// it is read or when the game's files do not have it. Asking is what starts the read: ask for what is on screen only
 const mkwvk::ui::Art* icon(const char* name, int max_side = 128);
+/// a picture over a..b, its shape kept, centred (the hearts are wider than high)
+void draw_icon(mkwvk::ui::Ctx& c, const mkwvk::ui::Art* t, ImVec2 a, ImVec2 b, bool dim);
 /// true once reading `name` at that size failed (not in the files, or in a format that is not decoded): nothing will come
 bool icon_gone(const char* name, int max_side = 128);
 }

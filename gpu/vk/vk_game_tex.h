@@ -378,6 +378,10 @@ inline bool make_skin(std::vector<unsigned char>&& bntx_bytes, Skin& skin) {
         "HeartBase_00", "HeartFrame_00", "NumBaseAutoSave_00",
         // (and for the achievements' icons, vk_menu.cpp ach_icon: a song's, a Gold Skulltula's mark, a rupee)
         "OcarinaMelodyIcon_00", "MapIconCollectSkullSign_00", "RupeeIconNew_00",
+        // (Archipelia: the Tracker's pictures, archipelia/tracker/trk_icon_names.cpp: the other songs, and the hearts)
+        "OcarinaMelodyIcon_01", "OcarinaMelodyIcon_02", "OcarinaMelodyIcon_03", "OcarinaMelodyIcon_04", "OcarinaMelodyIcon_05", "OcarinaMelodyIcon_06",
+        "OcarinaMelodyIcon_07", "OcarinaMelodyIcon_08", "OcarinaMelodyIcon_09", "OcarinaMelodyIcon_10", "OcarinaMelodyIcon_11", "OcarinaMelodyIcon_12",
+        "CollectHeartBase_00", "CollectHeartPiece_00", "HeartW_00_ASTC4x4",
         // ((Triforce, 11-25) the plates the stones and the medallions sit in on the game's Load list: the three stones' alone
         // (_00), the six medallions round the three stones (_01); the archive spells them so)
         "DataFileImportantStateBase_DataDileImportantStateBase_00", "DataFileImportantStateBase_DataDileImportantStateBase_01"};

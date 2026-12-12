@@ -41,6 +41,7 @@ void Core::notice(const std::string& text) {
 
 void Core::location_checks(const std::vector<int64_t>& ids) {
     reported_.add(ids);   // (a dropped link: sent when the slot connects again)
+    trk::ap_checked(ids);   // (the client reports back only the checks others sent: the player's own are told here)
     if (client_) client_->location_checks(ids);
 }
 void Core::goal() {

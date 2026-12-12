@@ -16,10 +16,10 @@ struct VRow { int line; int count; };         // a grid row: its first line and 
 float units(const ui::Ctx& c, float v) { return ui::lu(c, v); }
 
 Grid grid_of(const ui::Ctx& c, float x0, float x1) {
-    const float gap = units(c, 40), want = units(c, 270);   // (about 4 cards in the pane at 16:9, more on a wider screen)
+    const float gap = units(c, 40), want = units(c, 450);   // (5 cards in the pane at 16:9, more on a wider screen)
     Grid g;
-    g.cols = std::clamp((int)std::lround((x1 - x0 + gap) / (want + gap)), 3, 6);
-    g.gap = gap, g.w = (x1 - x0 - gap * (g.cols - 1)) / g.cols, g.h = units(c, 320);
+    g.cols = std::clamp((int)std::lround((x1 - x0 + gap) / (want + gap)), 3, 8);
+    g.gap = gap, g.w = (x1 - x0 - gap * (g.cols - 1)) / g.cols, g.h = units(c, 386);
     return g;
 }
 
@@ -45,14 +45,15 @@ void two_lines(ui::Ctx& c, ImFont* font, float px, float cx, float y, float step
 void card(ui::Ctx& c, const Loc& l, ImVec2 a, ImVec2 b) {
     const bool done = l.access == Access::Checked, gold = l.progression && !done;
     const ImU32 ink = gold ? ui::kValueOnInk : done ? ui::kSoft : ui::kInk, sub = gold ? ui::kValueOnInk : ui::kSoft;
-    const float cx = (a.x + b.x) * 0.5f, pad = units(c, 16), w = b.x - a.x - 2 * pad, side = std::min(units(c, 180), b.x - a.x - units(c, 24));
+    const float cx = (a.x + b.x) * 0.5f, pad = units(c, 16), w = b.x - a.x - 2 * pad, side = std::min(units(c, 212), b.x - a.x - units(c, 24));
     ui::value_plate(c, a, b, gold, done ? 0.6f : 1.0f);
-    const ImVec2 top(cx - side * 0.5f, a.y + units(c, 12));
+    const ImVec2 top(cx - side * 0.5f, a.y + units(c, 14));
     picture(c, l, top, ImVec2(top.x + side, top.y + side), done, ink);
     const std::string item = l.item.empty() ? "-" : l.item;
-    centred(c, c.f.strong, units(c, 32), cx, a.y + units(c, 216), ink, item, w);
-    two_lines(c, c.f.body, units(c, 26), cx, a.y + units(c, 246), units(c, 28), sub, l.name, w);
-    if (!l.own && !l.player.empty()) centred(c, c.f.body, units(c, 24), cx, a.y + units(c, 302), sub, l.player, w);
+    const float big = units(c, 38), wide = ui::size_of(c.f.strong, big, item.c_str()).x;   // (a long name smaller, then cut)
+    centred(c, c.f.strong, std::max(big * 0.75f, std::min(big, big * w / std::max(wide, 1.0f))), cx, a.y + units(c, 256), ink, item, w);
+    two_lines(c, c.f.body, units(c, 31), cx, a.y + units(c, 294), units(c, 33), sub, l.name, w);
+    if (!l.own && !l.player.empty()) centred(c, c.f.body, units(c, 29), cx, a.y + units(c, 362), sub, l.player, w);
     if (l.access != Access::Unknown) {   // (the status mark in the corner, on a dark disc: the orange plate hides a gold mark)
         const ImVec2 m(b.x - units(c, 30), a.y + units(c, 30));
         c.d->AddCircleFilled(m, units(c, 24), ui::alpha(ui::kValue, 0.85f));
