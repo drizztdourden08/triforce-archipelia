@@ -173,5 +173,11 @@ std::string Client::item_name(int64_t item) const {
     return n.empty() || n.rfind("Unknown", 0) == 0 || n.rfind("Item Id", 0) == 0 ? "item " + std::to_string(item) : n;
 }
 
+std::string Client::location_name(int64_t id) const {
+    if (!impl_->ap) return {};
+    std::string n = impl_->ap->get_location_name(id, kGameName);
+    return n.rfind("Unknown", 0) == 0 || n.rfind("Location Id", 0) == 0 ? std::string() : n;
+}
+
 std::string Client::alias() const { return impl_->ap ? impl_->ap->get_player_alias(impl_->ap->get_player_number()) : impl_->slot; }
 }  // namespace ap

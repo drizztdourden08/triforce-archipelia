@@ -45,6 +45,7 @@ public:
     void set_deathlink(bool on);              // ConnectUpdate of the tags
     void say(const std::string& text);
     std::string item_name(int64_t item) const;   // our game's data package
+    std::string location_name(int64_t id) const; // our game's data package, empty when unknown
     std::string alias() const;                // our slot's name as the room shows it
 
 private:

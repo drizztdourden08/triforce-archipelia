@@ -2,6 +2,7 @@
 #include "ap_build.h"
 #include "ap_channel.h"   // P3
 #include "ap_core.h"
+#include "ap_detect_extra.h"
 #include "ap_errors.h"
 #include "ap_log.h"
 #include "ap_run.h"
@@ -69,6 +70,11 @@ void Core::on_slot_connected(const nlohmann::json& slot_data, const std::set<int
     SlotData sd;
     std::string err;
     if (!parse_slot_data(slot_data, sd, err)) { fail(err); return; }
+    if (client_) {   // (locations the world gives no detect for: ap_detect_extra.cpp)
+        std::set<int64_t> all(checked);
+        all.insert(missing.begin(), missing.end());
+        add_extra_detect(sd, all, [this](int64_t id) { return client_->location_name(id); });
+    }
     if (sd.unknown > 0)
         console("This room lists " + std::to_string(sd.unknown) + " locations that have no id (for example " + sd.unknown_example + "), so their checks cannot be sent.");
     std::string note;
