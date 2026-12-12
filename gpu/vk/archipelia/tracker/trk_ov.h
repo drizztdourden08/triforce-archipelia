@@ -3,6 +3,7 @@
 #pragma once
 #include "../../game_grid.h"
 #include "../../vk_ui.h"
+#include "trk_ov_feed.h"
 
 namespace ap::trk::ov {
 namespace ui = ::mkwvk::ui;
@@ -19,7 +20,6 @@ struct Hud {
 };
 
 void feed_set(int id, int value);   // vk_menu.cpp menu_option_set: HOS_OPT_AP_HUD_STATE .. HOS_OPT_AP_HUD_MAPS (any thread)
-int wanted();                       // HOS_OPT_AP_HUD_WANT: 1 while a category is on
 bool showing();                     // a category is on, a save is in play and the HUD is not hidden: draw this frame
 void draw(ui::Ctx& c, const Hud& hud);
 }

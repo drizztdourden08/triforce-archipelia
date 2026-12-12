@@ -34,7 +34,7 @@
 #include "archipelia/ap_service.h"   // Archipelia: ap::stop at the exit
 #include "archipelia/ap_channel.h"   // Archipelia: HOS_OPT_AP_DOWN / HOS_OPT_AP_ACTIVE
 #include "archipelia/tracker/trk_watch.h"   // Archipelia: HOS_OPT_AP_TRK_DOWN / HOS_OPT_AP_TRK_ACTIVE
-#include "archipelia/tracker/trk_ov.h"   // Archipelia: HOS_OPT_AP_HUD_WANT
+#include "archipelia/tracker/trk_ov_feed.h"   // Archipelia: HOS_OPT_AP_HUD_WANT
 #include "vk_n64.h"   // ((Triforce, N64 Classic) its frame rate for the host: HOS_OPT_N64_FPS)
 #include "colour_vision.h"   // ((Triforce) the Colour vision correction row: the picture to vk_framegen.cpp framegen_scale)
 #include "cpu_count.h"   // ((Triforce, 11-22, OS-49) the threads to size by: HOS_SIM_CPU

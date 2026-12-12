@@ -10,4 +10,5 @@ struct Feed {
     int maps = 0;          // bit d the map of dungeon d (Deku Tree, Dodongo, Jabu, Forest, Fire, Water, Shadow, Spirit, Well, Ice Cavern), bit 10 + d its compass
 };
 Feed feed();
+int wanted();   // HOS_OPT_AP_HUD_WANT: 1 while a category is on (vk_replay.cpp, which has no ImGui: so here, not in trk_ov.h)
 }
