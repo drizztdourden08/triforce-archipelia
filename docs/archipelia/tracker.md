@@ -79,15 +79,15 @@ So the Tracker is a page of our menu layer, opened from the panel:
    The header is the pause panel's own, the same on all four pages: its band (`MenuHeader_00`), the four names on the + menu's
    four-tab spacing (x -690, -230, 230, 690), the chosen one on its plate (`MenuHeaderSelect_00..03`, one per position, the
    minus panel's brown), L and R at +-990. A tab change drops the old plate at once and fades the new one in over 150 ms, as the
-   game does, also to and from the Tracker. The background is the Key Items page's (`MenuOpenBg_00` mirrored, over the whole
+   game does, also to and from the Tracker, timed from the change itself (`panel_turned`), however late the next frame is drawn. The background is the Key Items page's (`MenuOpenBg_00` mirrored, over the whole
    window: `trk_backdrop.cpp`). The textures are made into the skin at run time from the owner's game files
    (`trk_panel_skin.h`, `panel_band`, `panel_tab_0..3`, `panel_bg`); one missing falls back to the options' banner and column.
-   The page's live line starts 268 units down and stays within 1260 of the middle, clear of the band's curls at the sides. L or R on the
+   The page's live line starts 280 units down and stays within 1260 of the middle, clear of the band's curls at the sides. L or R on the
    Tracker, or a click on one of the game's names, closes it and the panel steps to the page asked: L the Map, R Key Items, a
    click the page clicked, whichever page is under the Tracker (the page under it is the one it was opened from; opened by
    a click it is any of the three). The renderer says the page it waits for (`HOS_OPT_AP_GOTO` (617) read as an option: the page
    + 1, 0 none; `trk_panel.cpp` `panel_goto`, `panel_leaving`) and keeps the Tracker up, empty, with that page's name already
-   chosen, so the pages between are not seen; `host/archipelia/ap_panelstep.c` gives the game the L or R at its own reads of the
+   chosen, so the pages between are not seen (read by the host, bits 0-1 are the page waited for + 1, bits 2-3 the page running + 1); `host/archipelia/ap_panelstep.c` gives the game the L or R at its own reads of the
    pad (one a page, the next once the page has settled), whether or not the mouse is in the window. After 3 s it closes anyway.
    **While the Tracker is shut and the panel runs**, our header is drawn over the game's (`vk_menu.cpp` `draw_panel_header`,
    from `showing_now`/`draw_overlays` and `menu_record_image`, as `draw_game_tab` does for the options): the four names of
@@ -98,8 +98,8 @@ So the Tracker is a page of our menu layer, opened from the panel:
    the host's (host/oot_menu.c, the panel's tab bar, in layout units: Key Items -920 to -460, Threads of Time -460 to 0, Map 0 to
    460, Tracker 460 to 920, L -1100 to -920, R 920 to 1100, y 880 to 1080): a name steps the panel there (`tab_goal`); the
    Tracker's name is told to the menu (`HOS_OPT_AP_GOTO` set to 1, `panel_open_ask`), which opens the Tracker at once from the page
-   that runs, not stepping through the Map. Our band is opaque and covers the game's names and L and R; a few
-   units of the game's own chosen plate can hang under its lower edge at positions the game's plates have and ours do not.
+   that runs, not stepping through the Map. Our band is opaque and 690 units tall, 32 more than the game's, so it covers
+   the game's names, its L and R and the whole of its own chosen plate, which hangs a few units under the game's band.
 3. While it shows the game gets no input (the menu's rule). B closes it and, as from our options' tabs, nn_hid.c taps the
    game's B so the pause menu closes too (`HOS_OPT_AP_PANEL` read as an option: 1 while the menu is on the Tracker). The
    panel gone, the Tracker goes with it.
@@ -235,13 +235,13 @@ There is no map view: it was built and taken out (owner, 2026-12-12: no use as i
 ### On-screen overlay
 
 A small tracker drawn over the game, bottom left of the HUD (owner, 2026-12-12). Ten settings, all off by default, saved in
-`triforce_options.ini` and set in the "On screen" list under the legend (R3 or O moves the cursor in; D-pad moves, A toggles,
+`triforce_options.ini` and set in the "On screen" list under the legend (R3, which the host passes as `HOS_MODS_PRESS_RS`, or O moves the cursor in; D-pad moves, A toggles,
 B or R3 goes back; the mouse clicks the rows; a toggle takes effect at once): `overlay_check_counts`, `overlay_items`,
 `overlay_equipment`, `overlay_upgrades`, `overlay_songs`, `overlay_stones_and_medallions`, `overlay_masks_and_trade_items`,
 `overlay_dungeons`, `overlay_hearts_and_magic`, `overlay_rupees` (the last above the minimap). Held items show the game's
-picture, the others a silhouette of it. Drawn only in play with a save loaded (not in menus, the pause panel, the title, a
+picture, the others its shape alone in one pale half-clear tone with a dark edge (`trk_shape.cpp`). Drawn only in play with a save loaded (not in menus, the pause panel, the title, a
 loading or with the HUD hidden). The layout (`trk_ov_layout.cpp`, tested by `tests/test_trk_ov_layout.py`) follows the HUD
-position (Middle or Screen edges) and the minimap's place (also Custom), stacks the blocks upward from the bottom, wraps them
+position (Middle or Screen edges) and the minimap's place (also Custom, which keeps the shift Screen edges gives it), stacks the blocks upward from the bottom, wraps them
 into columns and scales them evenly down if they do not fit; it sits above the room's plate when that shows.
 
 Where the values come from: the host (`ap_hudfeed.c`) sends, every 250 ms and only while a setting is on (ids 612 to 616:
@@ -250,7 +250,8 @@ dungeons) from the save's own values (CurrentRupee, MaxLife, DungeonInfo.*.IsGet
 held items come from the game's own inventory counts the renderer already keeps. Not readable from the save (no confirmed
 hash): small keys, boss keys, bottles and their contents, trade items. These come from the Tracker store's held items by
 the logic names (so only while a seed or room feeds the store). The check counts are the store's snapshot counts, taken again
-only when its version changes, and left out when no seed is listed.
+only when its version changes, and left out when no seed is listed. With no room, the seed this PC runs is listed as soon as a
+save is in play with a setting on (`seed_ask`), not only once the Tracker page was opened.
 
 ## Known limits of the first cut
 
@@ -288,6 +289,7 @@ gpu/vk/archipelia/tracker/
   trk_watch.h / .cpp                    the local watch, renderer half: detect list down, checked set up
   trk_icon_names.h / .cpp               an item or a location kind to the game's icon name
   trk_icons.h / .cpp                    the game's icons read from the owner's romfs at run time
+  trk_shape.h / .cpp                    a picture's shape alone: an item not held
   trk_legend.cpp                        the status marks, the names' colours and the legend
   trk_page.h, trk_page_state.h          the page's interface and its shared state
   trk_page.cpp                          its state and input

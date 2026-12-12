@@ -2,6 +2,7 @@
 #include "trk_ov_blocks.h"
 #include <string>
 #include "trk_icons.h"
+#include "trk_shape.h"
 
 namespace ap::trk::ov {
 void edged_at(const Pen& p, ImFont* font, float px, float x, float y, bool right, ImU32 col, const char* text) {

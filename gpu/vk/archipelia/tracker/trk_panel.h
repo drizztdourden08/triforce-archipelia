@@ -1,6 +1,7 @@
 // Archipelia: the game's pause panel as the host names it (HOS_OPT_AP_PANEL, gpu/vk/vk_api.h): which of its pages runs, for the
 // menu to open the Tracker beside them (docs/archipelia/tracker.md, Placement)
 #pragma once
+#include <cstdint>
 
 namespace mkwvk::ui { struct Ctx; }   // (vk_ui.h: kept out of this header, which the unit tests build without the UI)
 
@@ -14,6 +15,9 @@ bool panel_opens(bool l, bool r);
 /// 0 to 1: how much of the game's panel header shows its page strip as the panel fades in (120 ms after its first frame, 180 ms
 /// long) and out (60 ms after its last, 150 ms long): as vk_menu.cpp draw_game_tab does for the options' header
 float panel_fade();
+/// now_ms() when the header's chosen name last changed (a page of the panel to the next, the Tracker opened, left or closed), 0
+/// since the panel came: what the chosen plate's fade is timed from (trk_draw_tabs.cpp), however late the next frame is drawn
+int64_t panel_turned();
 /// HOS_OPT_AP_GOTO: the host's click on the Tracker's name asks the menu to open it from the page that runs (any thread); the menu
 /// takes it once, within a second of the ask
 void panel_open_ask();

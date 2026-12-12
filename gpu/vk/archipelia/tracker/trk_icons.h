@@ -10,8 +10,6 @@ namespace ap::trk {
 const mkwvk::ui::Art* icon(const char* name, int max_side = 128);
 /// a picture over a..b, its shape kept, centred (the hearts are wider than high)
 void draw_icon(mkwvk::ui::Ctx& c, const mkwvk::ui::Art* t, ImVec2 a, ImVec2 b, bool dim);
-/// the picture over a..b as a silhouette (an item not held): its shape in one dark half-clear tone, a faint light edge
-void draw_silhouette(mkwvk::ui::Ctx& c, const mkwvk::ui::Art* t, ImVec2 a, ImVec2 b);
 /// true once reading `name` at that size failed (not in the files, or in a format that is not decoded): nothing will come
 bool icon_gone(const char* name, int max_side = 128);
 }

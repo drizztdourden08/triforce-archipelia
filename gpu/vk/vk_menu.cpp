@@ -8780,10 +8780,13 @@ static void ap_rando_open_page() {   // Archipelia: the Randomizer tab chosen
     ap::page_set_host(&ap_menu_host());
     ap::rando::tab_open(ap_menu_host().game_folder, ap_menu_host().mods_folder);
 }
-static void ap_tracker_open_page() {   // Archipelia: the Tracker opened from the game's pause panel
+static void ap_tracker_seed() {   // Archipelia: the seed this PC runs is listed, when no room lists one
     ap::install_host_log();   // (a local seed may run with no room service, which installs it else)
     ap::page_set_host(&ap_menu_host());
-    ap::trk::local_open(ap_menu_host().game_folder, ap_menu_host().mods_folder);   // (no room: the seed switched on)
+    ap::trk::local_open(ap_menu_host().game_folder, ap_menu_host().mods_folder);
+}
+static void ap_tracker_open_page() {   // Archipelia: the Tracker opened from the game's pause panel
+    ap_tracker_seed();
     ap::trk::page_open();
 }
 /// Archipelia: at game start the service runs when a restart after "Build the seed" left its marker, so it reconnects
@@ -10410,6 +10413,7 @@ void menu_tick() {
     }
     if (open_now.load() && page == kTrackerPage && (ap::trk::panel_page() < 0 || (tracker_leaves && ap::trk::panel_leaving() == ap::trk::kPanelNone))) open_now = false, page = 0, menu_refresh = true;
     ap::trk::panel_note(menu_tracker_open());
+    if (ap::trk::ov::seed_ask()) ap_tracker_seed();
     bool changed = menu_refresh;
     menu_refresh = false;
     // (hookshot) the mouse, while the menu is open: the cursor in the window image's pixels (mx, my), tested against the

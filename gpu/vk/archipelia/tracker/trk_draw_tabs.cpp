@@ -5,6 +5,7 @@
 // textures are the owner's game files at run time (trk_panel_skin.h); a missing one falls back to the options' banner
 #include <algorithm>
 #include "trk_page_state.h"
+#include "trk_panel.h"
 #include "trk_panel_names.h"
 
 namespace ap::trk {
@@ -17,14 +18,10 @@ constexpr float kBandTop = 1080, kBandH = 690, kHitBottom = 880;
 std::string tab_name(int i) { return i < kGameTabs ? panel_name(i) : std::string(kTabNames[i]); }
 
 /// The chosen plate's strength, 0 to 1: the game's tab change keeps the band and the names still, drops the old plate at once and
-/// fades the new one in over about 150 ms (8 to 10 frames at 60 per second); the first picture is whole
-float plate_alpha(int sel) {
-    static int shown = -1;
-    static int64_t since = 0;
-    const int64_t now = now_ms();
-    if (shown < 0) shown = sel, since = now - (int64_t)kFadeMs;
-    if (sel != shown) shown = sel, since = now;
-    return std::clamp((float)(now - since) / kFadeMs, 0.0f, 1.0f);
+/// fades the new one in over about 150 ms (8 to 10 frames at 60 per second) from the change itself; the panel comes with it whole
+float plate_alpha() {
+    const int64_t at = panel_turned();
+    return at ? std::clamp((float)(now_ms() - at) / kFadeMs, 0.0f, 1.0f) : 1.0f;
 }
 
 /// The longest of the names fits a step with room (at least 20 units) between neighbours: all of them one size
@@ -67,7 +64,7 @@ void draw_tabs(ui::Ctx& c, PState& s, int sel) {
     else ui::banner(c, ui::banner_height(c));
     std::string names[tabs];
     for (int i = 0; i < tabs; i++) names[i] = tab_name(i);
-    const float px = name_px(c, names, tabs), ty = ui::at(c, 0, kNameY).y, a = plate_alpha(sel);
+    const float px = name_px(c, names, tabs), ty = ui::at(c, 0, kNameY).y, a = plate_alpha();
     for (int i = 0; i < tabs; i++) {
         const float u = (i - (tabs - 1) * 0.5f) * kStepU, x = ui::at(c, u, 0).x;
         if (i == sel) draw_plate(c, i, u, a);

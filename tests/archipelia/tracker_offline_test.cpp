@@ -112,6 +112,21 @@ int main() {
     std::this_thread::sleep_for(std::chrono::milliseconds(400));
     ap::trk::panel_set(3);   // (a frame after a gap: a new run, fading in again)
     CHECK(ap::trk::panel_fade() == 0.0f);
+    // the chosen plate: whole as the panel comes, timed from the page's change, and not touched by the pages under the Tracker
+    CHECK(ap::trk::panel_turned() == 0);
+    ap::trk::panel_set(2);
+    const int64_t turned = ap::trk::panel_turned();
+    CHECK(turned > 0);
+    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    ap::trk::panel_set(2);
+    CHECK(ap::trk::panel_turned() == turned);
+    ap::trk::panel_note(true);
+    const int64_t opened = ap::trk::panel_turned();
+    CHECK(opened > turned);
+    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    ap::trk::panel_set(3);
+    CHECK(ap::trk::panel_turned() == opened);
+    ap::trk::panel_note(false);
     ap::trk::panel_set(0);
     CHECK(ap::trk::panel_page() == ap::trk::kPanelNone);
 

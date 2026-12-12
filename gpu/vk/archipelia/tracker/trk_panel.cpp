@@ -16,13 +16,16 @@ std::atomic<int> g_page{kPanelNone};
 std::atomic<int64_t> g_open_ask{0}, g_goto_at{0};   // (HOS_OPT_AP_GOTO: when the host asked the Tracker open; when it was left)
 std::atomic<int> g_goto{kPanelNone};                 // (and the page it is left toward)
 std::atomic<int64_t> g_seen{0}, g_since{0};   // (the last frame the panel ran, and the first of this run of frames)
+std::atomic<int64_t> g_turned{0};            // (panel_turned)
+std::atomic<bool> g_open{false};             // (the Tracker is open, as the menu's tick last saw it)
 }
 
 void panel_set(int value) {
     if (value & 0x40000000) return panel_name_put(value);   // (a chunk of a header name, not the page: host/archipelia/ap_panel_names.c)
-    g_page.store(value >= 1 && value <= 3 ? value - 1 : kPanelNone, std::memory_order_relaxed);
+    const int page = value >= 1 && value <= 3 ? value - 1 : kPanelNone, last = g_page.exchange(page, std::memory_order_relaxed);
     const int64_t t = value ? now_ms() : 0, before = g_seen.load(std::memory_order_relaxed);
-    if (t && (!before || t - before >= kFresh)) g_since.store(t, std::memory_order_relaxed);   // (a new run: the panel just came)
+    if (t && (!before || t - before >= kFresh)) g_since.store(t, std::memory_order_relaxed), g_turned.store(0, std::memory_order_relaxed);   // (a new run: the panel just came)
+    else if (t && page != last && !g_open.load(std::memory_order_relaxed)) g_turned.store(t, std::memory_order_relaxed);   // (under the Tracker the plate is the Tracker's)
     g_seen.store(t, std::memory_order_relaxed);
 }
 
@@ -38,6 +41,8 @@ float panel_fade() {
     return in * out;
 }
 
+int64_t panel_turned() { return g_turned.load(std::memory_order_relaxed); }
+
 void panel_open_ask() { g_open_ask.store(now_ms(), std::memory_order_relaxed); }
 
 bool panel_open_take() {
@@ -46,7 +51,8 @@ bool panel_open_take() {
 }
 
 void panel_goto(int page) {
-    g_goto_at.store(now_ms(), std::memory_order_relaxed), g_goto.store(page, std::memory_order_relaxed);
+    const int64_t t = now_ms();
+    g_goto_at.store(t, std::memory_order_relaxed), g_goto.store(page, std::memory_order_relaxed), g_turned.store(t, std::memory_order_relaxed);
 }
 
 int panel_leaving() {
@@ -67,6 +73,8 @@ void panel_note(bool open) {
     static bool was = false;   // (the menu's tick alone calls it)
     if (open == was) return;
     was = open;
+    g_open.store(open, std::memory_order_relaxed);
+    if (open) g_turned.store(now_ms(), std::memory_order_relaxed);   // (left: timed by panel_goto, so the plate does not fade twice)
     const int p = panel_page();
     log(std::string("the Tracker ") + (open ? "opened" : "closed") + " (the game's panel: " +
         (p == kPanelKeyItems ? "Key Items" : p == kPanelThreads ? "Threads of Time" : p == kPanelMap ? "Map" : "shut") + ")");

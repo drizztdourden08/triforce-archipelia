@@ -8631,7 +8631,11 @@ void do_present(const nvn_tex* t, const int crop[4]) {
             // (RX_VK_SHOT_MENU=1, a debug aid: without a window the Insert menu is neither ticked nor drawn; this ticks it
             // at each present and draws it into the shots, for pictures of it from a headless run)
             static const bool shot_menu = getenv("RX_VK_SHOT_MENU") != nullptr;
-            if (shot_menu && dev.offscreen) menu_tick();
+            if (shot_menu && dev.offscreen) {
+                const PresentSourceRect from = present_source_rect(sw, sh, crop);   // Archipelia: (the picture's sizes too, as a window's present: our pages over the game's panes stand on its grid)
+                menu_note_present_sizes((uint32_t)from.w, (uint32_t)from.h, kShotW, kShotH);
+                menu_tick();
+            }
             ask_menu = shot_menu && dev.offscreen && shot_ask_due();
             // (RX_VK_SHOT_MADE=1: the frame interpolation made before it too, written beside it as vk_N_made.png)
             static const bool shot_made = getenv("RX_VK_SHOT_MADE") != nullptr;

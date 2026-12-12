@@ -6,6 +6,7 @@
 #include "trk_ov_feed.h"
 #include "trk_ov_settings.h"
 #include "trk_panel.h"
+#include "trk_store.h"
 #include "trk_types.h"
 
 namespace ap::trk::ov {
@@ -33,6 +34,13 @@ Feed feed() {
 }
 
 int wanted() { return any_on() ? 1 : 0; }
+
+bool seed_ask() {
+    static bool asked = false;   // (the menu's tick alone calls it)
+    if (!any_on() || store().source() != Source::None) return asked = false;
+    if (asked || !feed().play) return false;
+    return asked = true;
+}
 
 bool showing() {   // (nothing on: one check. Else a save in play, the HUD up, and the game's pause panel not)
     if (!any_on()) return false;
