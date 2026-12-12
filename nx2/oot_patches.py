@@ -1711,6 +1711,46 @@ def patch_opening(s):
     return s, done
 
 
+# Archipelia: A on a learned song in the game's song sheet plays it (host/archipelia/ap_songsheet.c, docs/archipelia/song-sheet.md),
+# the supported build's functions: the sheet's input (f_832b4af0), the buttons held for a flow (f_8077d3c0), the notes read in a
+# frame (f_832b4df0), the two recognisers of a played song (f_832b7400, f_832b7600), the ocarina's display mode being set
+# (f_832b4390), its start over and its stop (f_832b3610, f_832b3b10), and the sheet's A prompt (f_834133e0, at its second look-up of
+# a message). The first five ask the host, which answers 1 when it did the function's work; the rest only tell it.
+_SONG_HEAD = "void %s(Ctx *__restrict A64_NOESC c) {\n"
+_SONG_ASK = "    if (hos_ap_song_%s(c)) return;   /* (Archipelia: the song sheet) */\n"
+_SONG_TELL = "    hos_ap_song_%s(c);   /* (Archipelia: the song sheet) */\n"
+_SONG_LABEL = "c->x[30] = 0x834134a4ULL; f_80a8afe0(c);\n"
+SONG_SHEET_SITES = (   # (the function, the text of it the line goes before, or None for its head, the line)
+    ("f_832b4af0", None, _SONG_ASK % "sheet"), ("f_8077d3c0", None, _SONG_ASK % "held"), ("f_832b4df0", None, _SONG_ASK % "notes"),
+    ("f_832b7400", None, _SONG_ASK % "known"), ("f_832b7600", None, _SONG_ASK % "known"),
+    ("f_832b4390", None, _SONG_TELL % "display"), ("f_832b3610", None, _SONG_TELL % "reset"), ("f_832b3b10", None, _SONG_TELL % "reset"),
+    ("f_834133e0", _SONG_LABEL, _SONG_TELL % "prompt"),
+)
+SONG_SHEET_DECL = ("".join("extern int hos_ap_song_%s(Ctx *c);\n" % n for n in ("sheet", "held", "notes", "known"))
+                   + "".join("extern void hos_ap_song_%s(Ctx *c);\n" % n for n in ("display", "reset", "prompt")))
+
+
+def patch_song_sheet(s):
+    """Archipelia: the song sheet's calls: (s, how many of the nine places are in s with theirs, made now or before)"""
+    done = 0
+    for name, before, line in SONG_SHEET_SITES:
+        head_text = _SONG_HEAD % name
+        at = _function(s, head_text)
+        if at is None:
+            continue
+        head, end = at
+        body = s[head:end]
+        old, new = (head_text, head_text + line) if before is None else (before, line + before)
+        if body.count(new) == 1:
+            done += 1
+        elif body.count(old) == 1 and line not in body:
+            s = s[:head] + body.replace(old, new, 1) + s[end:]
+            done += 1
+    if done and SONG_SHEET_DECL not in s:
+        s = s.replace('#include "a64.h"\n', '#include "a64.h"\n' + SONG_SHEET_DECL, 1)
+    return s, done
+
+
 # Autosave (host/oot_autosave.c; the System tab's row), the supported build's function: f_80bc72d0 asks the save manager for a
 # save (x1 the reason, x2 the mode; its answer in x0, bit 0 "queued"). At its head the host is asked first: with the row Off
 # and the request one of a crossing's autosaves it answers 1, x0 is 0 ("not queued") and the function returns; otherwise
@@ -2143,6 +2183,7 @@ def apply(gen, *, protect_hearts=False, required=False):
     text_size_sites = 0   # ((Triforce) patch_text_size: the Text size row's one call)
     centering_sites = 0   # ((Triforce) patch_camera_centering: the Camera centering row's one test)
     damage_sites = 0   # ((Triforce) patch_damage: the Damage taken row's one call)
+    song_sheet_sites = 0   # (Archipelia: patch_song_sheet: A in the game's song sheet)
     opening_sites = 0   # ((Triforce) patch_opening: the Skip opening row's three calls)
     autosave_sites = 0   # ((Triforce) patch_autosave: the Autosave row's one call)
     amiibo_sites = 0   # ((Triforce) patch_amiibo_uses: the Unlimited amiibo uses row's one call)
@@ -2410,6 +2451,11 @@ def apply(gen, *, protect_hearts=False, required=False):
             if opened != out:
                 print("oot_patches: the Skip opening row's call(s) in", os.path.basename(path))
             out = opened
+            sheet, found = patch_song_sheet(out)   # (Archipelia)
+            song_sheet_sites += found
+            if sheet != out:
+                print("oot_patches: the song sheet's call(s) in", os.path.basename(path))
+            out = sheet
             autosaved, found = patch_autosave(out)
             autosave_sites += found
             if autosaved != out:
@@ -2492,6 +2538,8 @@ def apply(gen, *, protect_hearts=False, required=False):
         print("oot_patches: WARNING: the camera's yaw follow for the Camera centering row was found at %d of 1 place" % centering_sites)
     if protect_hearts and damage_sites != 1:   # (without it the Damage taken row does nothing: host/oot_damage.c)
         print("oot_patches: WARNING: the life write for the Damage taken row was found at %d of 1 place" % damage_sites)
+    if protect_hearts and song_sheet_sites != len(SONG_SHEET_SITES):   # (Archipelia: without them A in the song sheet is the game's, or half ours)
+        print("oot_patches: WARNING: the song sheet's functions were found at %d of %d places" % (song_sheet_sites, len(SONG_SHEET_SITES)))
     if protect_hearts and opening_sites != len(OPENING_SITES):   # (without them the Skip opening row does nothing, or half: host/oot_opening.c)
         print("oot_patches: WARNING: the Skip opening row's functions were found at %d of %d places" % (opening_sites, len(OPENING_SITES)))
     if protect_hearts and autosave_sites != 1:   # (without it the Autosave row does nothing: host/oot_autosave.c)
