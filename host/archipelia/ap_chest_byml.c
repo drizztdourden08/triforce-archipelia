@@ -146,3 +146,20 @@ int ap_chest_byml_chests(const uint8_t *d, size_t n, uint64_t skip, const float 
     }
     return got;
 }
+
+int ap_chest_byml_dynamic(const uint8_t *d, size_t n, uint64_t hash, const char *key, size_t *dyn, size_t *word) {
+    Byml b;
+    uint32_t count;
+    size_t types, values;
+    if (!actors(&b, d, n, &count, &types, &values)) return -1;
+    for (uint32_t i = 0; i < count && types + i < n; i++) {
+        uint64_t h;
+        size_t w;
+        const size_t off = rd(&b, values + 4 * (size_t)i, 4);
+        if (d[types + i] != 0xc1 || !hash_of(&b, off, &h) || h != hash) continue;
+        if (get(&b, off, "Dynamic", &w) != 0xc1) return 0;
+        *dyn = rd(&b, w, 4);
+        return get(&b, *dyn, key, word);
+    }
+    return 0;
+}

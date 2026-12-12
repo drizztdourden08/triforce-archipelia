@@ -6,6 +6,8 @@
 #include "ap_link.h"
 #include "ap_flag_tool.h"
 #include "ap_gamedata.h"
+#include "ap_lizalfos_flags.h"
+#include "ap_lizalfos_map.h"
 #include "ap_mapcompass.h"
 #include "ap_names.h"
 #include "ap_osfs.h"
@@ -83,11 +85,23 @@ static void hold_mapcompass(Ctx *c, int64_t now_ns) {
     if (cleared) hos_log("archipelia: the seed removes maps and compasses: %d map and compass flag(s) cleared", cleared);
 }
 
+/* A seed's mod on, its map file has the Dodongo's Cavern Lizalfos standing (ap_lizalfos_map.h) and a save is in play: both
+   rooms' saved values are true, so the pair is there from either door (ap_lizalfos_flags.h) */
+static void hold_lizalfos(Ctx *c, int64_t now_ns) {
+    static ApLizalfosFlags lf;
+    if (!mod_seed[0] || !ap_lizalfos_map_ok()) return;
+    ApGameData gd;
+    ap_gamedata_oot(c, &gd);
+    const int set = ap_lizalfos_flags_tick(&lf, &gd, oot_save_loaded(c), now_ns);
+    if (set) hos_log("archipelia: Dodongo's Cavern's Lizalfos rooms: %d saved value(s) set so the pair stands from either door", set);
+}
+
 static void tick(Ctx *c, int64_t now_ns) {
     static int64_t play_ns;   /* (whether a save is loaded, ten times a second, before the checks below judge it) */
     if (ap_slots()->on && (now_ns < play_ns || now_ns - play_ns >= AP_PLAY_EVERY_NS))
         play_ns = now_ns, ap_slotgate_play(ap_slots(), oot_save_loaded(c));
     hold_mapcompass(c, now_ns);
+    hold_lizalfos(c, now_ns);
     ap_hudfeed_tick(c, now_ns);   /* (the on-screen tracker's values: idle unless a category is on) */
     ap_trklink_tick(c, now_ns);   /* (the Tracker's local watch: its own channel, idle unless a local seed is listed) */
     if (!rx_option(AP_OPT_ACTIVE, 0)) {   /* (the service wants no host side: one option call, nothing else) */
@@ -156,4 +170,9 @@ void hos_archipelia_start(const char *image_path) {
     if (renames >= 0) hos_log("archipelia: mod switch done, %d folder(s) renamed", renames);
     ap_modswitch_unfinished(&fs, mods);
     if (ap_modswitch_active(&fs, mods, mod_seed)) hos_log("archipelia: the seed %s's mod is on", mod_seed);
+}
+
+/* hos_main.c, once the mods are indexed: the Lizalfos rooms' map file (ap_lizalfos_map.h), with a seed's mod on */
+void hos_archipelia_maps(void) {
+    if (mod_seed[0]) ap_lizalfos_map_start(mod_seed);
 }

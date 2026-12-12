@@ -92,6 +92,12 @@ def main():
              str(ROOT / "tests" / "archipelia" / "mapcompass_test.c"), str(ROOT / "tests" / "archipelia" / "fake_gamedata.c"),
              str(ROOT / "host" / "archipelia" / "ap_mapcompass.c"), str(ROOT / "host" / "archipelia" / "ap_seedopts.c"), "-o", str(mapcompass)])
         run([str(mapcompass)], says="mapcompass ok", cwd=tmp)
+        lizalfos = Path(tmp) / "lizalfos.exe"   # (the Dodongo's Cavern Lizalfos fix: the raw zstd frame, the four bools, the saved values: ap_lizalfos_patch.h)
+        run([a.cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-I" + str(ROOT / "host" / "archipelia"), "-I" + str(ROOT / "tests" / "archipelia"),
+             str(ROOT / "tests" / "archipelia" / "lizalfos_test.c"), str(ROOT / "tests" / "archipelia" / "fake_gamedata.c")]
+            + [str(ROOT / "host" / "archipelia" / n) for n in ("ap_zstd_raw.c", "ap_byml_refs.c", "ap_chest_byml.c", "ap_lizalfos_patch.c", "ap_lizalfos_flags.c")]
+            + ["-o", str(lizalfos), "-lm"])
+        run([str(lizalfos)], says="lizalfos ok", cwd=tmp)
         order = Path(tmp) / "loadorder.exe"   # (the Load list's entries: ap_caption.h, ap_loadorder.h, header only)
         run([a.cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-I" + str(ROOT / "host" / "archipelia"),
              str(ROOT / "tests" / "archipelia" / "loadorder_test.c"), "-o", str(order)])

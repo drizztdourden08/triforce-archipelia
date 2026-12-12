@@ -18,3 +18,9 @@ typedef struct ApChestPlace {
 /* The actor hash in Banc/<folder>/<map>_Dynamic.bcett.byml.zs, else <map>_Static, and the chests near it in both: 1 found,
    0 in neither, -1 the map files or their dictionary could not be read. Reads files: a test command's cost, once per ask */
 int ap_chest_romfs_place(const char *folder, const char *map, uint64_t hash, ApChestPlace *out);
+
+/* The map file rel ("Banc/<folder>/<map>_Static.bcett.byml.zs") where the game reads it (a mod's, else the RomFS's), unpacked:
+   its bytes (freed by the caller) and size, *from_mod 1 for a mod's. NULL when it cannot be read. */
+uint8_t *ap_chest_romfs_map(const char *rel, int *from_mod, size_t *n);
+/* A map file's zstd frame unpacked with the map files' dictionary: as above, NULL when it does not decode */
+uint8_t *ap_chest_romfs_unpack(const uint8_t *frame, size_t n, size_t *out_n);
