@@ -7,6 +7,7 @@
 // 2. lobby.started of file-download.jsonl lists the file, and FileFetch takes the fixture's chunks to the 5 bytes;
 // 3. FileFetch refuses a wrong sha, a wrong size, a gap, and takes chunks out of order;
 // 4. addresses, lobby codes, the file.get frame; the OOTRR player YAML.
+#include <algorithm>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -451,6 +452,42 @@ static void LeaveRules() {
     Check(left.state.token.empty() && left.state.forgetToken, "Leave did not clear the token");
 }
 
+static bool Reconnects(const L::Step& step) {
+    return std::any_of(step.effects.begin(), step.effects.end(),
+                       [](const L::Effect& e) { return e.kind == L::Effect::Kind::ReconnectIn && e.delaySec >= 1 && e.delaySec <= 15; });
+}
+
+// Archipelia closed and opened again while its room is played (I-110): the link is opened again for as long as it takes, the
+// seat's token resumes it, and the repeated lobby.started hands the room over again.
+static void ReconnectRules() {
+    L::Step step = L::Reduce(Uploading().state, L::ServerMessage(L::StartedMsg()));
+    Check(step.state.phase == L::LobbyPhase::Started, "lobby.started did not start the session");
+    for (int i = 0; i < 40; ++i) {
+        step = L::OnClosed(step.state, 0, i == 0);
+        Check(Reconnects(step) && step.state.reconnecting, "a closed link was not opened again after the start");
+    }
+    step = L::OnConnected(step.state);
+    Check(Sends(step, "hello") && !step.state.reconnecting, "the link is open again and no hello was sent");
+    Check(step.state.token == "tok", "the reconnect lost the token");
+    L::Welcome welcome;
+    welcome.memberId = "m_1";
+    welcome.token = "tok";
+    welcome.resumed = true;
+    welcome.admission = L::Admission::Approved;
+    step = L::Reduce(step.state, L::ServerMessage(welcome));
+    step = L::Reduce(step.state, L::ServerMessage(L::StartedMsg()));
+    Check(step.state.phase == L::LobbyPhase::Started, "the repeated lobby.started did not start the session again");
+    Check(std::any_of(step.effects.begin(), step.effects.end(), [](const L::Effect& e) { return e.kind == L::Effect::Kind::RoomReady; }),
+          "the repeated lobby.started did not hand the room over");
+    const L::Step replaced = L::OnClosed(step.state, 4412, true);
+    Check(replaced.state.phase == L::LobbyPhase::Failed && !Reconnects(replaced), "a replaced session was opened again");
+    L::Problem problem;
+    problem.code = "tls-certificate-rejected";
+    Check(L::Abort(step.state, problem).state.phase == L::LobbyPhase::Failed, "a refused certificate did not end the session");
+    const L::Step fresh = L::OnClosed(L::NewSession(TestedPlan(""), false), 0, false);
+    Check(fresh.state.phase == L::LobbyPhase::Failed, "a first join that reached nothing did not fail");
+}
+
 int main(int argc, char** argv) {
     if (argc < 2) {
         std::printf("usage: lobby_test <fixtures-dir>\n");
@@ -467,6 +504,7 @@ int main(int argc, char** argv) {
     ZipManifests(argv[2]);
     SavedSeats(argv[2]);
     LeaveRules();
+    ReconnectRules();
     std::printf(gFails == 0 ? "lobby_test: ok\n" : "lobby_test: %d failed\n", gFails);
     return gFails == 0 ? 0 : 1;
 }

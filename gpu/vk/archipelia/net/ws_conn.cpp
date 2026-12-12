@@ -31,8 +31,8 @@ std::string WsConn::fingerprint() const { return ""; }
 
 namespace ap { namespace net {
 namespace {
-const ULONGLONG kPingAfterMs = 30000;   // nothing heard for this long: a ping
-const ULONGLONG kDeadAfterMs = 90000;   // nothing heard for this long: the connection is taken as lost
+const ULONGLONG kPingAfterMs = 10000;   // nothing heard for this long: a ping
+const ULONGLONG kDeadAfterMs = 25000;   // nothing heard for this long (a ping unanswered): the connection is taken as lost
 const size_t kMaxHead = 16384;          // the server's handshake answer may not be longer
 }  // namespace
 
@@ -121,7 +121,8 @@ struct WsConn::Impl {
                 if (!ws.ping(why)) return why;
                 pinged = true;
             }
-            if (sock.wait(wake_ev, 10000) == TcpSocket::Wake::Abort) return "";
+            const ULONGLONG due = pinged ? kDeadAfterMs : kPingAfterMs;   // (the idle clock's next moment)
+            if (sock.wait(wake_ev, (DWORD)(due > quiet ? due - quiet : 1)) == TcpSocket::Wake::Abort) return "";
         }
     }
 

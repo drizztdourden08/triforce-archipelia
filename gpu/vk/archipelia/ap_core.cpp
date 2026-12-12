@@ -85,7 +85,9 @@ void Core::update_counts() {
     v_.seed_offline = !active_seed_.empty() && v_.stage == Stage::Options;
     v_.mod_seed = active_seed_;
     v_.can_rejoin = can_rejoin();
-    if (v_.stage == Stage::Playing)
+    v_.link_lost = !v_.room.empty() && !(client_ && client_->slot_connected());
+    if (v_.stage == Stage::Playing && v_.link_lost) v_.status = "Connection to the room lost. Trying again; your checks are kept.";
+    else if (v_.stage == Stage::Playing)
         v_.status = v_.room + " | " + v_.slot + " | " + std::to_string(v_.checked) + "/" + std::to_string(v_.total) + " | " + v_.game_state;
 }
 
@@ -108,7 +110,7 @@ void Core::start_connect(const std::string& server, const std::string& slot, con
     if (bridge_.started()) bridge_.end();
     channel_reset();
     channel_set_active(true);
-    closing_ = 0;
+    closing_ = 0, socket_note_.clear();
     in_room_ = false; v_.error.clear(); v_.room.clear();
     room_server_ = server; room_slot_ = slot; room_password_ = password;
     client_.reset(new Client(*this, paths_.data_packages));

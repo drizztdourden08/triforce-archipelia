@@ -10,6 +10,7 @@
 #include "ap_errors.h"
 #include "ap_hints.h"
 #include "ap_records.h"
+#include "ap_reported.h"
 #include "ap_settings.h"
 #include "ap_slotdata.h"
 #include "ap_start_checks.h"
@@ -135,6 +136,18 @@ static void bridge(SlotData sd) {
     CHECK(!f.con.empty());                                   // the empty line was reported
 }
 
+static void reported() {   // what the server lacks is sent again at each connection, for the same seed and slot only
+    Reported r;
+    r.enter("seed\tMe");
+    r.add({10, 11}); r.add({12}); r.goal = true;
+    CHECK_EQ(r.lacking({11}), (std::vector<int64_t>{10, 12}));
+    r.enter("seed\tMe");
+    CHECK_EQ(r.lacking({}), (std::vector<int64_t>{10, 11, 12}));
+    CHECK(r.lacking({10, 11, 12}).empty() && r.goal);
+    r.enter("seed\tOther");
+    CHECK(r.lacking({}).empty() && !r.goal);
+}
+
 static void misc() {
     ApSettings s; s.mode = Mode::Lobby; s.server = "h:1"; s.slot = "Me"; s.password = "secret"; s.lobby_url = "u";
     s.preset = "p"; s.settings_string = "abc=def"; s.deathlink = true; s.auto_connect = false;
@@ -174,6 +187,7 @@ int main(int argc, char** argv) {
     vectors(argv[1]);
     entries();
     bridge(slotdata());
+    reported();
     misc();
     start_checks();
     if (failures) { std::printf("%d failure(s)\n", failures); return 1; }

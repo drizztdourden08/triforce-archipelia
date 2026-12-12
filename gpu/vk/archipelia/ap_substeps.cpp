@@ -62,7 +62,7 @@ void seed_steps(State& s, const ApView& v, bool lobby) {
     step_add(s, mark_at(1, cur, failed), "Patch file received", mark_at(1, cur, failed) == M::Failed ? why : "");
     step_add(s, mark_at(2, cur, failed), "Seed built into a mod", mark_at(2, cur, failed) == M::Failed ? why : "");
     step_add(s, mark_at(3, cur, failed), "Game restarted with the seed", mark_at(3, cur, failed) == M::Failed ? why : "");
-    const bool room = !v.room.empty();   // (Connecting with the room known: the link is made, a save is what is missing)
+    const bool room = !v.room.empty() && !v.link_lost;   // (Connecting with the room known: the link is made, a save is what is missing)
     const M link = cur == 4 && room && !failed ? M::Done : mark_at(4, cur, failed);
     step_add(s, link, room ? "Connected to the room" : "Connecting to the room", link == M::Failed ? why : "");
     if (cur == 4 && room && !failed) step_add(s, M::Active, "A save loaded in the game");

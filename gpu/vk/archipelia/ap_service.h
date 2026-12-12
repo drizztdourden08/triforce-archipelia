@@ -32,6 +32,7 @@ struct RoomView {                 // the lobby we are in, from lobby.state (tab-
     std::vector<RoomSlot> slots;                        // ours
     int others_approved = -1, others_pending = -1;      // the other members (-1: the server did not say)
     bool stopped = false;                               // the host stopped the room (room.status "stopped"): the seat is kept
+    bool reconnecting = false;                          // Archipelia's lobby cannot be reached: it is tried again until it can
 };
 struct HintRow { std::string finder, receiver, item, location, entrance; bool found = false; };
 struct ApSettings { Mode mode = Mode::Lobby; LobbyWhere lobby_where = LobbyWhere::Local;
@@ -51,6 +52,7 @@ struct ApView {
     LobbyCheckView check; RoomView lobby_room; bool saved_seat = false; std::string seat_name, seat_server; bool in_lobby = false; bool join_failed = false;
     bool seed_offline = false;                                  // a seed mod is on and no room is connected: its checks wait
     std::string mod_seed;                                       // the seed key of the seed mod on at start, "" none
+    bool link_lost = false;                                     // in a room whose connection is down: it is tried again (Failed: it is not)
     bool can_rejoin = false;                                    // a saved lobby seat (lobby mode) or a saved server and slot (server mode)
     bool loaded = false;                                        // Core::init ran: settings.ini is read, settings() is true
 };
@@ -60,7 +62,9 @@ void stop();                                   // the exit: vk_replay.cpp option
 ApView view();                                 // copy under the service mutex
 // What the title and its save list show of the room (ap_saves.h, ap_badge.cpp): a few fields, cheap to copy every frame
 struct RoomInfo {
-    bool joined = false;          // the slot is connected (room, slot and seed known)
+    bool joined = false;          // the slot has been accepted (room, slot and seed known); link_lost says whether it is connected now
+    bool link_lost = false;       // joined, but the connection is down
+    bool failed = false;          // joined, but the connection was given up (the tab says why)
     bool in_room = false;         // joined, in a lobby, or on the way to a room: the save list follows the room's rule
     std::string label, game, seed, slot, game_state, mod_seed;   // label: the lobby's name, else the server; seed: "" not known yet
 };

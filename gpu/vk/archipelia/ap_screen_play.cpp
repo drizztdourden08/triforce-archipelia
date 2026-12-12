@@ -20,6 +20,7 @@ void panel_play(State& s, const ApView& v) {
 }
 
 void play_rows(State& s, const ApView& v) {
+    if (v.link_lost) add(s, Row::Status, "Connection to the room lost. Trying again; your checks are kept.", "", 0), s.rows.back().say = Say::Bad;
     add(s, Row::Status, "Checks " + std::to_string(v.checked) + " of " + std::to_string(v.total) + (v.goal ? "  (goal done)" : ""), "", 0);
     s.rows.back().say = v.goal ? Say::Good : Say::Info;
     add(s, Row::Status, v.game_state.empty() ? "Playing as " + v.slot : "Game: " + v.game_state, "", 0);

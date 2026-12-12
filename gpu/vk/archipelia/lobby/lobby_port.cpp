@@ -30,6 +30,7 @@
 namespace ap {
 namespace LM = Archipelia::Lobby::LobbyMode;
 
+static const char* const kUnreachable = "Archipelia cannot be reached. Trying again.";
 static const char* const kRoomStopped =
     "The room is stopped. The host can resume it in Archipelia; you join it by yourself when it runs again.";
 
@@ -151,6 +152,10 @@ LobbyReport LobbyPortImpl::report() const {
         r.status = kRoomStopped;
     }
     r.room.stopped = view.roomStopped;
+    r.room.reconnecting = view.reconnecting;
+    if (view.reconnecting && r.stage != Stage::Failed) {
+        r.status = kUnreachable;
+    }
     r.joined = r.stage != Stage::Failed;
     if (!notice_.empty() && r.stage != Stage::Failed) {
         r.status += " (" + notice_ + ")";

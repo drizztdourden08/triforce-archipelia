@@ -31,8 +31,9 @@ void lobby_panel(State& s, const ApView& v) {
     s.panel.title = lobby;
     if (!server.empty()) pan(s, PanelLine::Fact, "Server", server);
     pan(s, PanelLine::Fact, "Name", s.st.slot);
-    if (!v.room.empty()) pan(s, PanelLine::Fact, "Room", v.room);
-    if (!r.phase.empty()) pan(s, PanelLine::Fact, "Lobby", r.stopped ? "stopped" : r.phase);
+    if (!v.room.empty()) pan(s, PanelLine::Fact, "Room", v.link_lost ? v.room + " (not connected)" : v.room);
+    if (r.reconnecting) pan(s, PanelLine::Fact, "Lobby", "not connected");
+    else if (!r.phase.empty()) pan(s, PanelLine::Fact, "Lobby", r.stopped ? "stopped" : r.phase);
     worlds(s, r);
     if (r.others_approved >= 0 && r.others_pending >= 0)
         pan(s, PanelLine::Fact, "Other players",

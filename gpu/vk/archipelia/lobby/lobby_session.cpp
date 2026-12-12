@@ -28,7 +28,8 @@
 //                 follows it replaces the text with the reason
 //   lobby.progress phase failed: same as lobby.state; any other progress clears lastFailure (a new attempt)
 //   slots.ok: bookkeeping only (it starts the new uploads)
-//   OnClosed      Failed (closed early, rate limited, forbidden, ...) or a reconnect that resumes with the token
+//   OnClosed      Failed (closed early, rate limited, forbidden, ...) or, with a token, a reconnect that resumes with it: from
+//                 Started too, as often as it takes; the phase stays until OnConnected, and the server repeats lobby.started
 
 namespace Archipelia::Lobby {
 
@@ -136,7 +137,7 @@ LobbyState NewSession(std::shared_ptr<const HelloData> plan, bool preflight) {
 
 Step Abort(const LobbyState& in, Problem problem) {
     Step s{ in, {} };
-    if (s.state.active && !IsTerminal(s.state.phase)) {
+    if (s.state.active && s.state.phase != LobbyPhase::Failed) {
         Fail(s, std::move(problem), false);
     }
     return s;
