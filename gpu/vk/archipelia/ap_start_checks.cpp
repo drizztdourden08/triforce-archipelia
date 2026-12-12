@@ -12,16 +12,6 @@ const Rule kRules[] = {{"skip_child_zelda", {"HC Zeldas Letter", "Song from Impa
 bool on(const nlohmann::json& v) { return v.is_boolean() ? v.get<bool>() : v.is_string() && v.get<std::string>() == "true"; }
 }  // namespace
 
-bool patch_settings(const std::string& patch_text, std::string& settings, std::string& error) {
-    auto root = nlohmann::json::parse(patch_text, nullptr, false);
-    if (root.is_discarded() || !root.is_object() || !root.contains("settings") || !root["settings"].is_string()) {
-        error = "The seed's patch has no settings string.";
-        return false;
-    }
-    settings = root["settings"].get<std::string>();
-    return true;
-}
-
 bool start_checks_of(const std::string& patch_text, const std::string& decoded, std::vector<int64_t>& ids, std::string& error) {
     ids.clear();
     auto patch = nlohmann::json::parse(patch_text, nullptr, false);
@@ -29,7 +19,7 @@ bool start_checks_of(const std::string& patch_text, const std::string& decoded, 
     auto out = a != std::string::npos && b != std::string::npos && b > a ? nlohmann::json::parse(decoded.substr(a, b - a + 1), nullptr, false) : nlohmann::json();
     if (patch.is_discarded() || !patch.is_object() || !patch.contains("location_ids") || !patch["location_ids"].is_object() ||
         out.is_discarded() || !out.is_object() || !out.contains("settings") || !out["settings"].is_object()) {
-        error = "The seed's patch or its settings could not be read.";
+        error = "The seed's patch or its settings could not be read";
         return false;
     }
     for (const Rule& r : kRules) {

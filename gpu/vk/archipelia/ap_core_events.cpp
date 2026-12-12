@@ -6,19 +6,19 @@
 #include "ap_errors.h"
 #include "ap_log.h"
 #include "ap_run.h"
+#include "ap_seed_settings.h"
 #include "ap_settings.h"
 #include "ap_start_checks.h"
 #include "tracker/trk_feed.h"
 
 namespace ap {
 namespace {
-// The checks this seed's settings make the game give at New Game, from its patch (the one picked, or <seed key>.apootrr); said on a console line when unreadable.
+// The checks this seed's settings make the game give at New Game, from its patch (the one picked, or <seed key>.apootrr; a zip: ap_seed_settings.h); said on a console line when unreadable.
 std::vector<int64_t> start_checks(const Paths& paths, const std::string& picked, const std::string& seed_key, std::string& note) {
     std::vector<int64_t> ids;
     std::string text, settings, output;
     const auto file = paths.patches / (picked.empty() ? seed_key + ".apootrr" : picked);
-    if (!read_text_file(file, text)) note = "The seed's patch " + file.string() + " could not be read";
-    else if (!patch_settings(text, settings, note)) {}
+    if (!patch_json_of_file(file.string(), text, note) || !patch_settings_of(text, seed_key, settings, note)) {}
     else if (paths.ootrr_exe.empty()) note = "The randomizer was not found";
     else if (!decode_output(paths.ootrr_exe.string(), settings, output, note)) {}
     else start_checks_of(text, output, ids, note);
