@@ -31,6 +31,7 @@ struct PState {
     int units = 0;                     // what the cards scroll in (their rows, headings too), as last drawn
     bool follow = true;                // keep the cursor in view (off once the wheel scrolls)
     bool leave = false;
+    int leave_to = 0;   // (the game's page that click was on)
     // (the pointer's places, pixels, as drawn: x0, y0, x1, y1)
     ImVec4 filter_rects[4] = {}, group_rects[kGroups] = {}, tab_rects[4] = {}, view_rects[2] = {};
     std::vector<ImVec4> line_rects;   // (by line; zero when not shown)

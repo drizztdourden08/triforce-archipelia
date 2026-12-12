@@ -11095,6 +11095,7 @@ void fill_replay_table(MkwVkRenderer& t) {
         if (id == HOS_OPT_AP_DOWN) return ap::channel_take_down();   // Archipelia: the next byte of the service's line for the host
         if (id == HOS_OPT_AP_OPEN) return menu_ap_open();   // Archipelia: the test hook's read (the menu is open on our tab)
         if (id == HOS_OPT_AP_PANEL) return menu_tracker_state();   // Archipelia: the Tracker open (bit 0) and the panel's page + 1 (host/nn_hid.c)
+        if (id == HOS_OPT_AP_GOTO) return menu_tracker_goto();   // Archipelia: the page the Tracker was left toward, once (host/oot_menu.c)
         if (id == HOS_OPT_AP_ACTIVE) return ap::channel_active();   // Archipelia: a service session wants the host side running
         if (id == HOS_OPT_AP_TRK_DOWN) return ap::trk::watch_take_down();   // Archipelia: the Tracker's local watch, a byte down
         if (id == HOS_OPT_AP_TRK_ACTIVE) return ap::trk::watch_active();   // Archipelia: a local seed is listed

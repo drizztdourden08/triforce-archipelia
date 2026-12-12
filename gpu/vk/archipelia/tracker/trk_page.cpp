@@ -103,7 +103,7 @@ bool pointer(PState& s, const Input& in, bool click) {
     if (click && hv >= 0 && hv != (int)s.layout) set_layout(s, (Layout)hv), changed = true;
     if (click && hf >= 0 && hf != (int)s.filter) set_filter(s, hf), changed = true;
     if (click && hg >= 0 && hg != (int)s.group) set_group(s, hg), changed = true;
-    if (click && ht >= 0) s.leave = true, changed = true;
+    if (click && ht >= 0) s.leave = true, s.leave_to = ht, changed = true;
     for (int i = 0; i < (int)s.line_rects.size(); i++) {
         if (!row_line(s, i) || !inside(s.line_rects[i], x, y) || i == s.sel) continue;
         if (in.moved || click) s.sel = i, s.follow = false, changed = true;
@@ -125,6 +125,7 @@ void page_open() {
 }
 
 bool page_leave() { return pstate().leave; }
+int page_leave_to() { return pstate().leave_to; }
 bool page_back_taken() { return pstate().back_taken; }
 
 bool page_tick(const PageInput& p) {

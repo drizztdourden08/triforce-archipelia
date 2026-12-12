@@ -77,15 +77,21 @@ So the Tracker is a page of our menu layer, opened from the panel:
    window: `trk_backdrop.cpp`). The textures are made into the skin at run time from the owner's game files
    (`trk_panel_skin.h`, `panel_band`, `panel_tab_0..3`, `panel_bg`); one missing falls back to the options' banner and column.
    The page's live line starts 268 units down and stays within 1260 of the middle, clear of the band's curls at the sides. L or R on the
-   Tracker, or a click on one of the game's pages, closes it: the panel is on the page it was.
+   Tracker, or a click on one of the game's names, closes it and the panel steps to the page asked: L the Map, R Key Items, a
+   click the page clicked, whichever page is under the Tracker (the page under it is the one it was opened from; opened by
+   a click it is any of the three). The renderer tells the host (`HOS_OPT_AP_GOTO` (617) read as an option: the page + 1, taken once,
+   `trk_panel.cpp` `panel_goto`), and host/oot_menu.c steps the panel there with its `tab_goal` (one L or R at a time, as for a
+   click on the panel's own tabs, three pages).
    **While the Tracker is shut and the panel runs**, our header is drawn over the game's (`vk_menu.cpp` `draw_panel_header`,
    from `showing_now`/`draw_overlays` and `menu_record_image`, as `draw_game_tab` does for the options): the four names of
    `kTabNames` with the panel's running page chosen (`trk_draw_tabs.cpp` `draw_tabs(c, s, sel)`, called through
    `panel_header_draw`, `trk_panel_draw.cpp`), so "Tracker" is seen as the page after Map. It is drawn on the game's grid
    (`pages_column`, `put_on_grid`), exactly over the game's header in every picture shape, faded in 120 ms after the panel's
-   first frame and out 60 ms after its last (`panel_fade`), and only while the panel ran within the last 250 ms. Clicks on it
-   stay the game's: the pointer path of the options' tabs (`hits`, `hover_tab`) is not wired to the panel, and the game's own
-   header is under ours, so only L and R open the Tracker. Our band is opaque and covers the game's names and L and R; a few
+   first frame and out 60 ms after its last (`panel_fade`), and only while the panel ran within the last 250 ms. Clicks on it are
+   the host's (host/oot_menu.c, the panel's tab bar, in layout units: Key Items -920 to -460, Threads of Time -460 to 0, Map 0 to
+   460, Tracker 460 to 920, L -1100 to -920, R 920 to 1100, y 880 to 1080): a name steps the panel there (`tab_goal`); the
+   Tracker's name is told to the menu (`HOS_OPT_AP_GOTO` set to 1, `panel_open_ask`), which opens the Tracker at once from the page
+   that runs, not stepping through the Map. Our band is opaque and covers the game's names and L and R; a few
    units of the game's own chosen plate can hang under its lower edge at positions the game's plates have and ours do not.
 3. While it shows the game gets no input (the menu's rule). B closes it and, as from our options' tabs, nn_hid.c taps the
    game's B so the pause menu closes too (`HOS_OPT_AP_PANEL` read as an option: 1 while the menu is on the Tracker). The

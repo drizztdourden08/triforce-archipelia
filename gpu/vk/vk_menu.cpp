@@ -8601,6 +8601,7 @@ void menu_set_gpu_count(int count) {
 
 bool menu_is_open() { return open_now.load(std::memory_order_relaxed); }
 bool menu_ap_open() { return open_now.load(std::memory_order_relaxed) && page == kArchipeliaPage; }   // Archipelia: the test hook's read
+int menu_tracker_goto() { return ap::trk::panel_goto_take(); }   // Archipelia: host/oot_menu.c steps the panel there
 int menu_tracker_state() { return (int)menu_tracker_open() | (ap::trk::panel_page() + 1) << 1; }   // Archipelia: host/nn_hid.c
 bool menu_tracker_open() { return open_now.load(std::memory_order_relaxed) && page == kTrackerPage; }   // Archipelia: host/nn_hid.c's Back
 bool menu_backdrop_blurred() { return files_blur.load(std::memory_order_relaxed); }
@@ -9203,6 +9204,7 @@ void menu_option_set(int id, int value) {
         return;
     }
     if (id >= HOS_OPT_AP_LOAD_X && id <= HOS_OPT_AP_LOAD_COUNT) return ap::load_marks_set(id - HOS_OPT_AP_LOAD_X, value);   // Archipelia: the Load list's marks
+    if (id == HOS_OPT_AP_GOTO) return ap::trk::panel_open_ask();   // Archipelia: the host's click on the Tracker's name in the panel's header
     if (id == HOS_OPT_AP_PANEL) return ap::trk::panel_set(value);   // Archipelia: the game's pause panel's page, for the Tracker
     if (id >= HOS_OPT_AP_HUD_STATE && id <= HOS_OPT_AP_HUD_MAPS) return ap::trk::ov::feed_set(id, value);   // Archipelia: the on-screen tracker's feed
     if (id == HOS_OPT_AP_TRK_UP) return ap::trk::watch_put_up(value);   // Archipelia: the Tracker's local watch, a byte up
@@ -10395,7 +10397,7 @@ void menu_tick() {
             lr[side] |= game_lr[side];
             if (tracker_mp & (side ? HOS_MODS_PRESS_R : HOS_MODS_PRESS_L)) lr[side] = by_pad = true;   // (the host's, a test's too)
         }
-        if (ap::trk::panel_opens(lr[0], lr[1])) {
+        if (ap::trk::panel_open_take() || ap::trk::panel_opens(lr[0], lr[1])) {   // (or the host's click on the Tracker's name: open it from the page that runs)
             open_now = true, page = kTrackerPage, cur_tab = TAB_SYSTEM, pad_last = auto_pad = by_pad;
             ui::want_glyphs();
             opts.pad_layout = detect_pad_layout();
@@ -11004,7 +11006,12 @@ void menu_tick() {
         }
         changed |= ap::trk::page_tick(t);
         // (Back closes it and the game's panel with it, host/nn_hid.c; L, R or a click on one of the game's pages: the panel again)
-        if ((press[5] && !ap::trk::page_back_taken()) || tab_left || tab_right || ap::trk::page_leave()) open_now = false, page = 0, changed = true;
+        // (Archipelia: L, R or a click on a name tells the host the page to step the panel to: L the Map, R Key Items, as the pages go round)
+        if ((press[5] && !ap::trk::page_back_taken()) || tab_left || tab_right || ap::trk::page_leave()) {
+            const int to = ap::trk::page_leave() ? ap::trk::page_leave_to() : tab_left ? ap::trk::kPanelMap : tab_right ? ap::trk::kPanelKeyItems : -1;
+            if (to >= 0) ap::trk::panel_goto(to);
+            open_now = false, page = 0, changed = true;
+        }
         ap::trk::panel_note(menu_tracker_open());
         tick_sound_done = true;   // (the page sounds its own steps)
     } else if (open_now.load() && page == kModsPage) {   // (Triforce) the Mods page
