@@ -36,15 +36,15 @@ constexpr Cell kCellsUpgrades[] = {   // (8 columns, one line)
     {{{"Item_NutBag_Small"}, {"Item_NutBag_Medium"}, {"Item_NutBag_Large"}}, 3},
 };
 // (the songs' colours: the game's songbook, lifted about 12% toward their brighter tone so they read on the game's picture)
-constexpr unsigned kSongWhite = 0xEFE8CF, kMinuet = 0x69AD56, kBolero = 0xCA5149, kSerenade = 0x5574D1, kRequiem = 0xC87D3D,
+constexpr unsigned kSongWhite = 0xFFFBEE, kMinuet = 0x69AD56, kBolero = 0xCA5149, kSerenade = 0x5574D1, kRequiem = 0xC87D3D,
                    kNocturne = 0x885ADF, kPrelude = 0xCDC159;
 constexpr Cell kCellsSongs[] = {
-    {{{"Item_Melody_ZeldaLullaby", "menu:OcarinaMelodyIcon_00"}}, 1, false, nullptr, kSongWhite},
-    {{{"Item_Melody_EponaSong", "menu:OcarinaMelodyIcon_01"}}, 1, false, nullptr, kSongWhite},
-    {{{"Item_Melody_SariaSong", "menu:OcarinaMelodyIcon_02"}}, 1, false, nullptr, kSongWhite},
-    {{{"Item_Melody_SunSong", "menu:OcarinaMelodyIcon_03"}}, 1, false, nullptr, kSongWhite},
-    {{{"Item_Melody_TimeSong", "menu:OcarinaMelodyIcon_04"}}, 1, false, nullptr, kSongWhite},
-    {{{"Item_Melody_StormSong", "menu:OcarinaMelodyIcon_05"}}, 1, false, nullptr, kSongWhite},
+    {{{"Item_Melody_ZeldaLullaby", "menu:OcarinaMelodyIcon_00"}}, 1, false, nullptr, kSongWhite, true},
+    {{{"Item_Melody_EponaSong", "menu:OcarinaMelodyIcon_01"}}, 1, false, nullptr, kSongWhite, true},
+    {{{"Item_Melody_SariaSong", "menu:OcarinaMelodyIcon_02"}}, 1, false, nullptr, kSongWhite, true},
+    {{{"Item_Melody_SunSong", "menu:OcarinaMelodyIcon_03"}}, 1, false, nullptr, kSongWhite, true},
+    {{{"Item_Melody_TimeSong", "menu:OcarinaMelodyIcon_04"}}, 1, false, nullptr, kSongWhite, true},
+    {{{"Item_Melody_StormSong", "menu:OcarinaMelodyIcon_05"}}, 1, false, nullptr, kSongWhite, true},
     {{{"Item_Melody_ForestMinuet", "menu:OcarinaMelodyIcon_07"}}, 1, false, nullptr, kMinuet},
     {{{"Item_Melody_FireBolero", "menu:OcarinaMelodyIcon_08"}}, 1, false, nullptr, kBolero},
     {{{"Item_Melody_WaterSerenade", "menu:OcarinaMelodyIcon_09"}}, 1, false, nullptr, kSerenade},
@@ -125,7 +125,7 @@ Look look_of(const Cell& cell, const Held& held) {
         const int count = count_of(cell.steps[i], held);
         if (count <= 0) continue;
         const int amount = cell.of ? count_of(Step{cell.of}, held) : cell.amount ? count : -1;
-        return Look{icon_of(cell.steps[i]), true, amount, cell.n > 1 ? i + 1 : -1, cell.tint};
+        return Look{icon_of(cell.steps[i]), true, amount, cell.n > 1 ? i + 1 : -1, cell.tint, cell.rim};
     }
     return Look{icon_of(cell.steps[0]), false};
 }

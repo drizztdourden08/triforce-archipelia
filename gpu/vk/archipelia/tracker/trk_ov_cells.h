@@ -17,13 +17,14 @@ struct Cell {
     bool amount = false;   // the count of the best step held, at the icon's bottom right
     const char* of = nullptr;   // the pouch whose count is the amount instead (a weapon shows its ammunition), when the cell is held
     unsigned tint = 0;     // 0xRRGGBB the picture is drawn in once held (a song's colour in the game's songbook); 0 none
+    bool rim = false;      // a thin gold edge once held (the white songs, which are near a silhouette's tone without it)
 };
 struct Group { const Cell* cells; int n; int cols; };
 Group group_of(int cat);   // trk_ov_settings.h's Cat: Items, Equipment, Upgrades, Songs, Quest, Masks, Hearts (others: n 0)
 
 /// What a cell shows now: the picture, whether it is held (else a silhouette), the amount (-1 none), the tier (the
-/// best step held, 1 to n, of a cell of more than one step; -1 none) and the tint (0 none)
-struct Look { std::string icon; bool held = false; int amount = -1; int tier = -1; unsigned tint = 0; };
+/// best step held, 1 to n, of a cell of more than one step; -1 none), the tint (0 none) and the gold edge
+struct Look { std::string icon; bool held = false; int amount = -1; int tier = -1; unsigned tint = 0; bool rim = false; };
 struct Held {
     std::map<std::string, int> store;   // the Tracker's store, by the logic's item name
     Feed feed;

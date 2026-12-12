@@ -228,7 +228,7 @@ struct Options {
     int achievements = 1;
     int achievement_notices = 1;
     // Archipelia: the on-screen tracker's categories, each 0 or 1 (archipelia/tracker/trk_ov_settings.h: its order)
-    int overlay[10] = {};
+    int overlay[17] = {};
     int tracker_items = 0;   // Archipelia: the Tracker page always shows the items under the checks (archipelia/tracker/trk_items_shown.h)
     int discord = 1;   // (hookshot) the Discord status (host/discord_rpc.c): 1 on, shown while a Discord client runs on this PC
     int language = 0;  // (Triforce) Game language: the row's entry among the languages language.txt names (game_language.h). Not kept in
@@ -300,7 +300,8 @@ bool menu_is_open();
 bool menu_ap_open();   // Archipelia: the menu is open on the Archipelia tab (HOS_OPT_AP_OPEN)
 int menu_tracker_goto();   // Archipelia: HOS_OPT_AP_GOTO's value for the host: the panel page + 1 the Tracker is being left toward, and the page + 1 that runs << 2; else 0
 int menu_tracker_state();   // Archipelia: HOS_OPT_AP_PANEL's value: bit 0 the Tracker is open, bits 1 and 2 the panel's page + 1, bit 3 left with Back
-int menu_overlay_get(int category);   // Archipelia: the on-screen tracker's category 0..9, 0 or 1 (trk_ov_settings.h)
+int menu_overlay_get(int category);   // Archipelia: the on-screen tracker's category, 0 or 1 (trk_ov_settings.h)
+constexpr int kOverlayCategories = sizeof(Options::overlay) / sizeof(int);
 void menu_overlay_set(int category, int value);   // Archipelia: sets it and saves the options file
 int menu_tracker_items_get();   // Archipelia: the Tracker page's "Always shown" (trk_items_shown.h), 0 or 1
 void menu_tracker_items_set(int value);

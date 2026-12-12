@@ -1,8 +1,11 @@
 // Archipelia: a picture's shape alone (see trk_shape.h)
 #include "trk_shape.h"
 #include <algorithm>
+#include <cmath>
 #include <unordered_map>
+#include <utility>
 #include <vector>
+#include "trk_icons.h"
 #include "imgui_internal.h"   // (RegisterUserTexture)
 
 namespace ap::trk {
@@ -43,6 +46,15 @@ const mkwvk::ui::Art* shape_of(const mkwvk::ui::Art* t) {
     copy->UseColors = true;
     ImGui::RegisterUserTexture(copy);
     return &(made[t->tex] = mkwvk::ui::Art{copy, t->w, t->h, true});
+}
+
+void draw_rim(mkwvk::ui::Ctx& c, const mkwvk::ui::Art* t, ImVec2 a, ImVec2 b, ImU32 col) {
+    const float gold = std::max(1.0f, (b.x - a.x) * 0.035f), dark = gold * 2.2f;   // (a dark edge outside the gold one: it stands off a bright sky too)
+    for (const auto& [off, ink] : {std::pair<float, ImU32>{dark, IM_COL32(20, 14, 6, 90)}, {gold, col}})
+        for (int i = 0; i < 8; i++) {
+            const float x = off * std::cos(i * 0.785398f), y = off * std::sin(i * 0.785398f);
+            draw_icon_tinted(c, t, ImVec2(a.x + x, a.y + y), ImVec2(b.x + x, b.y + y), ink);
+        }
 }
 
 void draw_silhouette(mkwvk::ui::Ctx& c, const mkwvk::ui::Art* t, ImVec2 a, ImVec2 b) {

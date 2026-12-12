@@ -1,6 +1,7 @@
 // Archipelia: the on-screen tracker drawn over the game's HUD (docs/archipelia/tracker.md, On-screen overlay): blocks stack
 // upward from the HUD's bottom left, wrap into columns, and scale down evenly to fit between the hearts (top) and the minimap
-// (right); the rupees sit left of the minimap, at its foot, whatever the hearts' rows
+// (right). Only blocks whose pictures are all read are stacked: none hangs over an empty place. The counters (rupees and the
+// consumables) go down from under the item box, their right end at its right edge
 #include <algorithm>
 #include <chrono>
 #include <map>
@@ -8,6 +9,7 @@
 #include <vector>
 #include "trk_ov.h"
 #include "trk_ov_blocks.h"
+#include "trk_ov_counters.h"
 #include "trk_ov_layout.h"
 #include "trk_ov_settings.h"
 #include "trk_store.h"
@@ -16,7 +18,6 @@ namespace ap::trk::ov {
 namespace {
 constexpr float kCell = 72, kGap = 6, kSep = 22;   // (layout units of the 3840 x 2160 grid)
 constexpr float kLeft = -1810, kBottom = -980, kTop = 500, kClear = 60;   // (the HUD's free corner: units from the middle, y up)
-constexpr float kRupeeGap = 40, kRupeeRoom = 260, kRupeeUp = 61;   // (from the map's paper: across, what "9999" and its rupee take, up from its foot)
 
 /// the store's held items, a copy kept for half a second; and the check counts, taken again only when its version changed
 struct Cache {
@@ -41,6 +42,18 @@ void refresh(Cache& k, bool want_counts) {
 }
 
 struct Item { int cat; Block block; };
+
+/// The blocks that can be drawn whole. After a start none is until all are, so the stack comes up once and does not jump as each is
+/// read; a category turned on later joins when its own pictures are there, and the others stay
+void keep_ready(std::vector<Item>& items, const Held& held) {
+    static unsigned settled = 0;   // (by category)
+    unsigned wanted = 0;
+    bool all = true;
+    for (const Item& i : items)
+        if (i.cat != kCounts) wanted |= 1u << i.cat, all &= i.cat == kDungeons ? dungeons_ready() : group_ready(group_of(i.cat), held);
+    if (all) settled |= wanted;
+    items.erase(std::remove_if(items.begin(), items.end(), [&](const Item& i) { return i.cat != kCounts && !(settled >> i.cat & 1); }), items.end());
+}
 }
 
 void draw(ui::Ctx& c, const Hud& hud) {
@@ -55,12 +68,10 @@ void draw(ui::Ctx& c, const Hud& hud) {
     const float ex = hud.screen_edges && wider ? half - 1920.0f : 0.0f;
     const auto down = [&](float u) { return g.y + (1080.0f - u) * ky; };
     const Box mini = minimap_box(hud.custom && wider, hud.minimap_x, hud.minimap_y, hud.minimap_scale, ex, half);
-    const Box paper = map_paper(mini);
     Cache& cache_now = cache();
     refresh(cache_now, on(kCounts));
     Held held;
     held.store = cache_now.held, held.feed = feed(), held.seed = store().source() != Source::None;
-    const bool rupees = on(kRupees) && held.feed.rupees >= 0;
     Pen pen;
     pen.c = &c, pen.edged = hud.edged, pen.digits = c.f.number ? c.f.number : c.f.strong;
     pen.cell = kCell * k, pen.gap = kGap * k;
@@ -74,11 +85,12 @@ void draw(ui::Ctx& c, const Hud& hud) {
     if (on(kDungeons)) items.push_back({kDungeons, Block{kDungeonCols, kDungeonRows}});
     if (on(kHearts)) items.push_back({kHearts, Block{group_of(kHearts).cols, 1}});
 
+    keep_ready(items, held);
     if (!items.empty()) {
         const float x0 = left(kLeft), top = down(kTop);
         float bottom = down(kBottom);
         if (hud.plate) bottom = std::min(bottom, c.h - 64.0f * c.s);   // (the room's plate: ap_badge's 34 tall, 18 from the corner, at the window's)
-        const float area_w = across(rupees ? paper.x0 - kRupeeGap - kRupeeRoom : mini.x0 - kClear) - x0, area_h = bottom - top;
+        const float area_w = across(mini.x0 - kClear) - x0, area_h = bottom - top;
         if (area_w > 0 && area_h > 0) {
             std::vector<Block> blocks;
             for (const Item& i : items) blocks.push_back(i.block);
@@ -94,6 +106,7 @@ void draw(ui::Ctx& c, const Hud& hud) {
             }
         }
     }
-    if (rupees) draw_rupees(pen, held.feed.rupees, across(paper.x0 - kRupeeGap), down(paper.y0 + kRupeeUp));
+    const Placed at = under_items(item_frame(hud.custom && wider, hud.buttons_x, hud.buttons_y, hud.buttons_scale, ex, half));
+    draw_counters(pen, held, across(at.x), down(at.y));
 }
 }

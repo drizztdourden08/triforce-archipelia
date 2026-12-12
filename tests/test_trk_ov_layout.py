@@ -40,10 +40,13 @@ int main() {
     // the minimap: the game's frame, then Custom's (clamped on the canvas, scaled about its middle)
     Box d = minimap_box(false, 0, 0, 100);
     CHECK(near(d.x0, 1200) && near(d.x1, 1860) && near(d.y0, -1040) && near(d.y1, -360));
-    const Box paper = map_paper(d);      // (the rupees sit to its left, at its foot)
-    CHECK(near(paper.x0, 1261) && near(paper.x1, 1809) && near(paper.y0, -965) && near(paper.y1, -415));
+    const Box items = item_frame(false, 0, 0, 100);   // (the counters start under its key, at the box's right edge)
+    CHECK(near(items.x0, 1464.5f) && near(items.x1, 1787.5f) && near(items.y0, 613) && near(items.y1, 1031));
+    CHECK(near(under_items(items).x, 1749) && near(under_items(items).y, 569));
+    const Box item_small = item_frame(true, 0, -10, 80);   // Custom: smaller, a tenth of the height lower
+    CHECK(near(under_items(item_small).x, 1626 + 123 * 0.8f) && near(item_small.y0, 822 - 216 - 209 * 0.8f));
     Box small = minimap_box(true, 0, 0, 80);
-    CHECK(near(map_paper(small).x0, 1530 - 269 * 0.8f) && near(map_paper(small).y0, -700 - 265 * 0.8f));
+    CHECK(near(small.x1 - small.x0, 528) && near(small.y1, -700 + 272));
     Box same = minimap_box(true, 0, 0, 100);
     CHECK(near(same.x0, d.x0) && near(same.y1, d.y1));
     Box moved = minimap_box(true, -10, 5, 100);   // 10% left, 5% up

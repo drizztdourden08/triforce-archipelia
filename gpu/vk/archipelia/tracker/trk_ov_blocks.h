@@ -22,5 +22,9 @@ void draw_cell(const Pen& p, ImVec2 a, const Look& look);
 void draw_group(const Pen& p, const Group& g, const Held& held, ImVec2 origin);
 void draw_counts(const Pen& p, const Counts& n, ImVec2 origin);        // done, available, locked, total (the page's marks and colours)
 void draw_dungeons(const Pen& p, const Held& held, ImVec2 origin);     // a table: a column a dungeon, rows map, compass, small keys, boss key
-void draw_rupees(const Pen& p, int rupees, float right, float y);      // the green rupee and the total, right end at `right`, middle at y
+/// The pictures are read from the game's files one at a time after a start. These ask for a block's and say when it can be drawn whole
+/// (a picture the files do not have counts as read)
+bool ready(const char* name);
+bool group_ready(const Group& g, const Held& held);
+bool dungeons_ready();
 }

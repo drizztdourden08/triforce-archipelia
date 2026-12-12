@@ -64,10 +64,10 @@ void entry(ui::Ctx& c, ImVec4& rect, float x0, float x1, float y, const char* na
     rect = ImVec4(a.x, a.y, b.x, b.y);
 }
 
-/// The left column: Filter, Group by, the legend and the options. They need about 1690 units of height; on a shorter page
+/// The left column: Filter, Group by, the legend and the options. They need about 1940 units of height; on a shorter page
 /// (4:3, a small window) all of them shrink evenly by k so the list ends above the prompts
 void draw_side(ui::Ctx& c, PState& s, float x0, float x1, float top, float bottom) {
-    const float k = std::min(1.0f, (bottom - top) * 3.0f / c.s / 1690.0f);
+    const float k = std::min(1.0f, (bottom - top) * 3.0f / c.s / 1940.0f);
     const float cap = ui::lu(c, 64 * k), step = ui::lu(c, 74 * k);
     const Counts& n = s.snap.counts;
     const int counts[4] = {n.available, n.locked, n.checked, n.total};

@@ -2563,6 +2563,13 @@ Row rows[] = {
     {TAB_HIDDEN, "Overlay dungeons", &opts.overlay[7], 0, 1, 1, tx_onoff, nullptr},
     {TAB_HIDDEN, "Overlay hearts and magic", &opts.overlay[8], 0, 1, 1, tx_onoff, nullptr},
     {TAB_HIDDEN, "Overlay rupees", &opts.overlay[9], 0, 1, 1, tx_onoff, nullptr},
+    {TAB_HIDDEN, "Overlay bombs", &opts.overlay[10], 0, 1, 1, tx_onoff, nullptr},
+    {TAB_HIDDEN, "Overlay bombchus", &opts.overlay[11], 0, 1, 1, tx_onoff, nullptr},
+    {TAB_HIDDEN, "Overlay arrows", &opts.overlay[12], 0, 1, 1, tx_onoff, nullptr},
+    {TAB_HIDDEN, "Overlay deku seeds", &opts.overlay[13], 0, 1, 1, tx_onoff, nullptr},
+    {TAB_HIDDEN, "Overlay deku nuts", &opts.overlay[14], 0, 1, 1, tx_onoff, nullptr},
+    {TAB_HIDDEN, "Overlay deku sticks", &opts.overlay[15], 0, 1, 1, tx_onoff, nullptr},
+    {TAB_HIDDEN, "Overlay magic beans", &opts.overlay[16], 0, 1, 1, tx_onoff, nullptr},
     {TAB_HIDDEN, "Tracker always show items", &opts.tracker_items, 0, 1, 1, tx_onoff, nullptr},   // Archipelia: trk_items_shown.h
 
 };
@@ -8812,9 +8819,9 @@ int menu_mods_music() {
     return mods_list_fresh() || mods_title_fading() ? 1 : 0;
 }
 // Archipelia: the on-screen tracker's settings and inventory, for archipelia/tracker/trk_ov_*.cpp
-int menu_overlay_get(int category) { return category >= 0 && category < 10 ? opts.overlay[category] != 0 : 0; }
+int menu_overlay_get(int category) { return category >= 0 && category < kOverlayCategories ? opts.overlay[category] != 0 : 0; }
 void menu_overlay_set(int category, int value) {
-    if (category < 0 || category >= 10 || (opts.overlay[category] != 0) == (value != 0)) return;
+    if (category < 0 || category >= kOverlayCategories || (opts.overlay[category] != 0) == (value != 0)) return;
     opts.overlay[category] = value != 0;
     save();
 }
@@ -11453,6 +11460,7 @@ void draw_tracker_overlay(ui::Ctx& c, uint32_t w, uint32_t h) {
     ap::trk::ov::Hud hud;
     hud.grid = menu_grid((float)w, (float)h), hud.screen_edges = opts.wide_hud != 0, hud.custom = opts.hud_placement == 1;
     hud.minimap_x = opts.hud_minimap_x, hud.minimap_y = opts.hud_minimap_y, hud.minimap_scale = opts.hud_minimap_scale;
+    hud.buttons_x = opts.hud_buttons_x, hud.buttons_y = opts.hud_buttons_y, hud.buttons_scale = opts.hud_buttons_scale;
     hud.plate = ap::badge_showing(), hud.edged = &edged_text;
     ap::trk::ov::draw(c, hud);
 }

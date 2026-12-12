@@ -13,18 +13,28 @@ Span hud_span(bool edges, float pic_x, float pic_w, float pic_h, float grid_x, f
     return Span{x0, x0 + w};
 }
 
-Box minimap_box(bool custom, int x, int y, int scale, float ex, float half_x) {
-    const float cx = 1530.0f, cy = -700.0f, hw = 330.0f, hh = 340.0f;
+namespace {
+/// a HUD group's frame, hw x hh either side of (cx, cy) in the game's own place, where its Custom place puts it
+Box group_frame(float cx, float cy, float hw, float hh, bool custom, int x, int y, int scale, float ex, float half_x) {
     float fx = x / 100.0f, fy = y / 100.0f, k = scale / 100.0f;
     if (!custom || (x == 0 && y == 0 && scale == 100) || std::fabs(fx) > 0.15f || std::fabs(fy) > 0.15f || k < 0.75f || k > 1.25f) k = 1, fx = fy = 0;
     const float lx = std::max(0.0f, half_x * 0.99f - hw * k), ly = std::max(0.0f, 1080.0f * 0.99f - hh * k);
     const float mx = std::min(lx, std::max(-lx, cx + ex + 2.0f * half_x * fx)), my = std::min(ly, std::max(-ly, cy + 2.0f * 1080.0f * fy));
     return Box{mx - hw * k, my - hh * k, mx + hw * k, my + hh * k};
 }
+}
 
-Box map_paper(const Box& m) {
-    const float k = (m.x1 - m.x0) / 660.0f;
-    return Box{m.x0 + 61.0f * k, m.y0 + 75.0f * k, m.x1 - 51.0f * k, m.y1 - 55.0f * k};
+Box minimap_box(bool custom, int x, int y, int scale, float ex, float half_x) {
+    return group_frame(1530.0f, -700.0f, 330.0f, 340.0f, custom, x, y, scale, ex, half_x);
+}
+
+Box item_frame(bool custom, int x, int y, int scale, float ex, float half_x) {
+    return group_frame(1626.0f, 822.0f, 161.5f, 209.0f, custom, x, y, scale, ex, half_x);
+}
+
+Placed under_items(const Box& f) {
+    const float k = (f.x1 - f.x0) / 323.0f;
+    return Placed{(f.x0 + f.x1) * 0.5f + 123.0f * k, f.y0 - 44.0f};   // (44: half the digits' height and a small gap)
 }
 
 namespace {

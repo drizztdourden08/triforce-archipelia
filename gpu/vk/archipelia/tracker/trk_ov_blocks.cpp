@@ -16,6 +16,7 @@ void draw_cell(const Pen& p, ImVec2 a, const Look& look) {
     if (!art) return;
     const ImVec2 b(a.x + p.cell, a.y + p.cell);
     if (!look.held) return draw_silhouette(*p.c, art, a, b);
+    if (look.rim) draw_rim(*p.c, art, a, b, ui::kGoldHi);
     if (look.tint) draw_icon_tinted(*p.c, art, a, b, IM_COL32((look.tint >> 16) & 255, (look.tint >> 8) & 255, look.tint & 255, 255));
     else draw_icon(*p.c, art, a, b, false);
     // (an amount in white; a tier, the step of a progressive item, in gold at the same place: told apart by colour)
@@ -27,6 +28,15 @@ void draw_cell(const Pen& p, ImVec2 a, const Look& look) {
 void draw_group(const Pen& p, const Group& g, const Held& held, ImVec2 origin) {
     for (int i = 0; i < g.n; i++)
         draw_cell(p, ImVec2(origin.x + (i % g.cols) * (p.cell + p.gap), origin.y + (i / g.cols) * (p.cell + p.gap)), look_of(g.cells[i], held));
+}
+
+bool ready(const char* name) { return icon(name, 128) || icon_gone(name, 128); }
+
+bool group_ready(const Group& g, const Held& held) {
+    bool all = true;   // (every one is asked for at once, not one after the other)
+    for (int i = 0; i < g.n; i++)
+        if (const Look look = look_of(g.cells[i], held); !look.icon.empty()) all &= ready(look.icon.c_str());
+    return all;
 }
 
 void draw_counts(const Pen& p, const Counts& n, ImVec2 origin) {
@@ -48,16 +58,6 @@ void draw_counts(const Pen& p, const Counts& n, ImVec2 origin) {
         const ImU32 ink = i == 0 ? ui::alpha(ui::kSoft, 0.9f) : i == 1 ? ui::kGoldHi : i == 2 ? ui::kSoft : ui::kInk;
         if (i == 3) edged_at(p, c.f.strong, p.cell * 0.5f, x, y, false, ink, "/");   // (the total: "of", the digits' font has no slash)
         edged_at(p, p.digits, p.cell * 0.5f, x + (i < 3 ? p.cell * 0.8f : p.cell * 0.3f), y, false, ink, std::to_string(numbers[i]).c_str());
-    }
-}
-
-void draw_rupees(const Pen& p, int rupees, float right, float y) {
-    const std::string text = std::to_string(rupees);
-    const float px = p.cell * 0.9f, w = ui::size_of(p.digits, px, text.c_str()).x;
-    edged_at(p, p.digits, px, right, y, true, ui::kInk, text.c_str());
-    if (const ui::Art* art = icon("Obj_Rupee_Green", 128)) {
-        const float s = p.cell * 0.85f;
-        draw_icon(*p.c, art, ImVec2(right - w - p.gap - s, y - s * 0.5f), ImVec2(right - w - p.gap, y + s * 0.5f), false);
     }
 }
 }

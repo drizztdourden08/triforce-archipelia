@@ -3,7 +3,8 @@
 #pragma once
 
 namespace ap::trk::ov {
-enum Cat { kCounts, kItems, kEquipment, kUpgrades, kSongs, kQuest, kMasks, kDungeons, kHearts, kRupees, kCats };
+enum Cat { kCounts, kItems, kEquipment, kUpgrades, kSongs, kQuest, kMasks, kDungeons, kHearts,
+           kRupees, kBombs, kBombchus, kArrows, kSeeds, kNuts, kSticks, kBeans, kCats };   // (from kRupees on: the counters under the item box, trk_ov_counters.h)
 const char* label(int cat);   // the Tracker page's list: "Check counts", "Items", ...
 bool on(int cat);
 void set(int cat, bool value);   // saved at once
