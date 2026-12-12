@@ -1239,8 +1239,7 @@ void hos_oot_menu_tick(Ctx *c, uint64_t screen) {
     }
     {   /* (Archipelia: the panel's page that runs, named to the renderer for the Tracker beside it: HOS_OPT_AP_PANEL) */
         const int pp = panel_page(screen);
-        void hos_archipelia_panel_page(int page, int64_t now);
-        if (pp >= 0) rx_option_set(HOS_OPT_AP_PANEL, pp + 1), hos_archipelia_panel_page(pp, now), InterlockedExchange64(&panel_seen_ns, (LONG64)now);
+        if (pp >= 0) rx_option_set(HOS_OPT_AP_PANEL, pp + 1), InterlockedExchange64(&panel_seen_ns, (LONG64)now);
     }
     const Seen *front = NULL;
     for (int i = 0; i < (int)(sizeof seen / sizeof *seen); i++)

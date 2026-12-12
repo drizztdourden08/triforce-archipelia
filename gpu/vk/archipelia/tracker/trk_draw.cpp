@@ -11,7 +11,7 @@
 
 namespace ap::trk {
 namespace {
-constexpr float kLiveTop = 268, kLiveHalf = 1260;   // (units: the band's lower edge is 258 deep at 1280 from the middle, 200 at 800, 176 in the middle)
+constexpr float kLiveTop = 280, kLiveHalf = 1260;   // (units: the band's lower edge is 258 deep at 1280 from the middle, 200 at 800, 176 in the middle)
 std::string ago(int64_t ms) {
     const int64_t s = ms / 1000;
     if (s < 5) return "updated just now";

@@ -297,7 +297,7 @@ const std::string& menu_gpu_name();
 void menu_tick();             // (each frame shown: the keys, while the game's window has the focus)
 bool menu_is_open();
 bool menu_ap_open();   // Archipelia: the menu is open on the Archipelia tab (HOS_OPT_AP_OPEN)
-int menu_tracker_goto();   // Archipelia: HOS_OPT_AP_GOTO's value for the host: the panel page + 1 the Tracker is being left toward, else 0
+int menu_tracker_goto();   // Archipelia: HOS_OPT_AP_GOTO's value for the host: the panel page + 1 the Tracker is being left toward, and the page + 1 that runs << 2; else 0
 int menu_tracker_state();   // Archipelia: HOS_OPT_AP_PANEL's value: bit 0 the Tracker is open, the rest the panel's page + 1
 int menu_overlay_get(int category);   // Archipelia: the on-screen tracker's category 0..9, 0 or 1 (trk_ov_settings.h)
 void menu_overlay_set(int category, int value);   // Archipelia: sets it and saves the options file

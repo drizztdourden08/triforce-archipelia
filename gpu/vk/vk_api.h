@@ -322,7 +322,7 @@ enum { HOS_OPT_AP_HUD_WANT = 612, HOS_OPT_AP_HUD_STATE = 613, HOS_OPT_AP_HUD_RUP
 /* Archipelia: HOS_OPT_AP_GOTO, the pause panel and the Tracker asking each other (host/oot_menu.c, gpu/vk/archipelia/tracker/trk_panel.h).
    option_set by the host: 1 a click on the Tracker's name in the panel's header, the menu opens the Tracker from the page that runs.
    option, read by the host: the panel page + 1 (1 Key Items, 2 Threads of Time, 3 Map) the Tracker is being left toward (L, R or a
-   click on one of the names), 0 none: the host steps the panel there (host/archipelia/ap_panelstep.c), the Tracker up till it shows */
+   click on one of the names), with the page + 1 that runs now << 2; 0 none: the host steps the panel there (host/archipelia/ap_panelstep.c), the Tracker up till it shows */
 enum { HOS_OPT_AP_GOTO = 617 }; // Archipelia
 /* ((Triforce) 11-24: the Graphics and Display tabs' feature rows, 240 to 279 theirs. HOS_OPT_SHADOW_RES, option: the
    Graphics tab's Shadow resolution row, the size the sun's shadow cascades are drawn at: 0 the game's own (1600), 1 2200,

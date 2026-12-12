@@ -8602,7 +8602,7 @@ void menu_set_gpu_count(int count) {
 
 bool menu_is_open() { return open_now.load(std::memory_order_relaxed); }
 bool menu_ap_open() { return open_now.load(std::memory_order_relaxed) && page == kArchipeliaPage; }   // Archipelia: the test hook's read
-int menu_tracker_goto() { return ap::trk::panel_leaving() + 1; }   // Archipelia: host/archipelia/ap_panelstep.c steps the panel there
+int menu_tracker_goto() { const int to = ap::trk::panel_leaving(); return to == ap::trk::kPanelNone ? 0 : (to + 1) | (ap::trk::panel_page() + 1) << 2; }   // Archipelia: host/archipelia/ap_panelstep.c steps the panel there
 int menu_tracker_state() { return ap::trk::panel_leaving() != ap::trk::kPanelNone ? 0 : (int)menu_tracker_open() | (ap::trk::panel_page() + 1) << 1; }   // Archipelia: host/nn_hid.c
 bool menu_tracker_open() { return open_now.load(std::memory_order_relaxed) && page == kTrackerPage; }   // Archipelia: host/nn_hid.c's Back
 bool menu_backdrop_blurred() { return files_blur.load(std::memory_order_relaxed); }

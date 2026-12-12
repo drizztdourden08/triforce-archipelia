@@ -9,8 +9,10 @@
 
 namespace ap::trk {
 namespace {
-constexpr float kStepU = 460, kNameY = 996, kPlateY = 966, kPlateW = 540, kPlateH = 260, kEndU = 990, kFadeMs = 150;
-constexpr float kBandTop = 1080, kBandH = 658, kHitBottom = 880;
+constexpr float kStepU = 460, kNameY = 996, kPlateY = 958, kPlateW = 540, kPlateH = 276, kEndU = 990, kFadeMs = 150;
+// (the band is 32 units taller than the game's, 658: the game's own chosen plate, at its three-tab places under ours, hangs a few
+// units below its band's edge, and this covers it whole; our plates reach as far below ours)
+constexpr float kBandTop = 1080, kBandH = 690, kHitBottom = 880;
 
 std::string tab_name(int i) { return i < kGameTabs ? panel_name(i) : std::string(kTabNames[i]); }
 
