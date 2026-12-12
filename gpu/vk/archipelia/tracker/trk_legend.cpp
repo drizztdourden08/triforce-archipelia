@@ -17,12 +17,12 @@ ImU32 name_ink(Access a) {
     return a == Access::Checked ? ui::alpha(ui::kSoft, 0.7f) : a == Access::Locked ? ui::kSoft : ui::kInk;
 }
 
-void draw_legend(ui::Ctx& c, float x0, float x1, float top) {
+float draw_legend(ui::Ctx& c, float x0, float x1, float top, float k) {
     struct Status { Access access; const char* text; };
     const Status states[] = {{Access::Available, "Can be reached now"}, {Access::Locked, "Not reachable yet"}, {Access::Checked, "Already checked"}};
-    const float cap = ui::lu(c, 84), step = ui::lu(c, 66), px = ui::lu(c, 38 * ui::kType), pad = ui::lu(c, 30);
+    const float cap = ui::lu(c, 64 * k), step = ui::lu(c, 50 * k), px = ui::lu(c, 38 * ui::kType * k), pad = ui::lu(c, 30);
     const float mark_x = x0 + pad + ui::lu(c, 30), text_x = x0 + pad + ui::lu(c, 84), text_w = x1 - text_x;
-    ui::text_mid(c, c.f.strong, ui::lu(c, 50), x0 + pad, top + cap * 0.55f, ui::kGoldHi, "Legend");
+    ui::text_mid(c, c.f.strong, ui::lu(c, 50 * k), x0 + pad, top + cap * 0.55f, ui::kGoldHi, "Legend");
     float my = top + cap + step * 0.5f;
     for (const Status& s : states) {
         mark(c, s.access, ImVec2(mark_x, my));
@@ -30,10 +30,11 @@ void draw_legend(ui::Ctx& c, float x0, float x1, float top) {
         my += step;
     }
     for (const bool gold : {true, false}) {
-        const float w = ui::lu(c, 30), h = ui::lu(c, 20);
+        const float w = ui::lu(c, 30 * k), h = ui::lu(c, 20 * k);
         ui::value_plate(c, ImVec2(mark_x - w, my - h), ImVec2(mark_x + w, my + h), gold);
         ui::text_mid_fit(c, c.f.body, px, text_x, my, ui::kInk, gold ? "Progress item" : "Other item", text_w);
         my += step;
     }
+    return my - step * 0.5f;   // (the y under it)
 }
 }

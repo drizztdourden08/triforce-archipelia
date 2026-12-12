@@ -92,12 +92,13 @@ void set_group(PState& s, int g) {   // (Region, Sphere)
 
 bool pointer(PState& s, const Input& in, bool click) {
     const float x = (float)in.mx, y = (float)in.my;
+    bool changed = options_pointer(s, x, y, click);
     int hf = -1, hg = -1, ht = -1, hv = -1;
     for (int i = 0; i < 4; i++) if (inside(s.filter_rects[i], x, y)) hf = i;
     for (int i = 0; i < kGroups; i++) if (inside(s.group_rects[i], x, y)) hg = i;
     for (int i = 0; i < kGameTabs; i++) if (inside(s.tab_rects[i], x, y)) ht = i;
     for (int i = 0; i < 2; i++) if (inside(s.view_rects[i], x, y)) hv = i;
-    bool changed = hf != s.hover_filter || hg != s.hover_group || ht != s.hover_tab || hv != s.hover_view;
+    changed |= hf != s.hover_filter || hg != s.hover_group || ht != s.hover_tab || hv != s.hover_view;
     s.hover_filter = hf, s.hover_group = hg, s.hover_tab = ht, s.hover_view = hv;
     if (click && hv >= 0 && hv != (int)s.layout) set_layout(s, (Layout)hv), changed = true;
     if (click && hf >= 0 && hf != (int)s.filter) set_filter(s, hf), changed = true;
@@ -118,19 +119,21 @@ bool pointer(PState& s, const Input& in, bool click) {
 void page_open() {
     PState& s = pstate();
     s.snap = store().snapshot();
-    s.sel = 0, s.first = 0, s.follow = true, s.leave = false;
+    s.sel = 0, s.first = 0, s.follow = true, s.leave = false; s.opt_cur = -1;
     rebuild(s);
     log_view(s, "page opens");
 }
 
 bool page_leave() { return pstate().leave; }
+bool page_back_taken() { return pstate().back_taken; }
 
 bool page_tick(const PageInput& p) {
     PState& s = pstate();
     const Input& in = p.in;
-    s.leave = false;
+    s.leave = false, s.back_taken = false;
     bool changed = false;
     if (store().version() != s.snap.version) s.snap = store().snapshot(), rebuild(s), changed = true;
+    if (options_tick(s, p, changed)) return changed;   // (the "On screen" list has the pad: the list below waits)
     if (p.filter) set_filter(s, (int)s.filter + 1), changed = true;
     if (p.group) set_group(s, (int)s.group + 1), changed = true;
     if (in.press[7] && !p.click) set_layout(s, s.layout == Layout::List ? Layout::Cards : Layout::List), changed = true;   // (a click's press is the pointer's)

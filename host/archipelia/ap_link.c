@@ -11,6 +11,7 @@
 #include "ap_osfs.h"
 #include "ap_session.h"
 #include "ap_slothook.h"
+#include "ap_hudfeed.h"
 #include "ap_trklink.h"
 #include "oot_gamedata.h"
 
@@ -87,6 +88,7 @@ static void tick(Ctx *c, int64_t now_ns) {
     if (ap_slots()->on && (now_ns < play_ns || now_ns - play_ns >= AP_PLAY_EVERY_NS))
         play_ns = now_ns, ap_slotgate_play(ap_slots(), oot_save_loaded(c));
     hold_mapcompass(c, now_ns);
+    ap_hudfeed_tick(c, now_ns);   /* (the on-screen tracker's values: idle unless a category is on) */
     ap_trklink_tick(c, now_ns);   /* (the Tracker's local watch: its own channel, idle unless a local seed is listed) */
     if (!rx_option(AP_OPT_ACTIVE, 0)) {   /* (the service wants no host side: one option call, nothing else) */
         if (was_active) {

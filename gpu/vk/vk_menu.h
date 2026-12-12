@@ -227,6 +227,8 @@ struct Options {
     // one earned shows its notice and plays its sound. HOS_ACHIEVEMENTS=0 still turns them off whole
     int achievements = 1;
     int achievement_notices = 1;
+    // Archipelia: the on-screen tracker's categories, each 0 or 1 (archipelia/tracker/trk_ov_settings.h: its order)
+    int overlay[10] = {};
     int discord = 1;   // (hookshot) the Discord status (host/discord_rpc.c): 1 on, shown while a Discord client runs on this PC
     int language = 0;  // (Triforce) Game language: the row's entry among the languages language.txt names (game_language.h). Not kept in
                        // the options file: the choice is that file's line, which the host reads at the start (host/nn_applet.c)
@@ -296,6 +298,9 @@ void menu_tick();             // (each frame shown: the keys, while the game's w
 bool menu_is_open();
 bool menu_ap_open();   // Archipelia: the menu is open on the Archipelia tab (HOS_OPT_AP_OPEN)
 int menu_tracker_state();   // Archipelia: HOS_OPT_AP_PANEL's value: bit 0 the Tracker is open, the rest the panel's page + 1
+int menu_overlay_get(int category);   // Archipelia: the on-screen tracker's category 0..9, 0 or 1 (trk_ov_settings.h)
+void menu_overlay_set(int category, int value);   // Archipelia: sets it and saves the options file
+int menu_item_held(const char* pouch_name);   // Archipelia: the count of an inventory item by the game's name ("Item_Hookshot"): -1 not known
 bool menu_tracker_open();   // Archipelia: the menu is open on the Tracker, over the game's pause panel (HOS_OPT_AP_PANEL)
 /// ((Triforce, 11-26) the picture behind the menu wanted out of focus, whole: Save Select over the title, as the game's own
 /// system menus there have the title blurred behind them (vk_framegen.cpp wide_sides). Any thread

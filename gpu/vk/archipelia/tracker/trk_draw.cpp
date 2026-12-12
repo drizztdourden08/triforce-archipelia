@@ -44,37 +44,41 @@ float draw_note(ui::Ctx& c, const std::string& text, float x0, float x1, float t
 }
 
 /// One entry of the left column: its plate, its name, its count at the right; the chosen one's gold bar
-void entry(ui::Ctx& c, ImVec4& rect, float x0, float x1, float y, const char* name, const std::string& count, bool chosen, bool hover) {
-    const float h = ui::lu(c, 92);
+void entry(ui::Ctx& c, ImVec4& rect, float x0, float x1, float y, const char* name, const std::string& count, bool chosen, bool hover, float k) {
+    const float h = ui::lu(c, 70 * k);
     const ImVec2 a(x0, y), b(x1, y + h);
     ui::plate(c, a, b, hover, true);
     if (chosen) c.d->AddRectFilled(ImVec2(a.x - 10 * c.s, a.y + 8 * c.s), ImVec2(a.x - 4 * c.s, b.y - 8 * c.s), ui::kGoldHi);
     const ImU32 ink = chosen ? ui::kGoldHi : ui::kInk;
-    ui::text_mid(c, c.f.strong, ui::lu(c, 44 * ui::kType), x0 + ui::lu(c, 30), y + h * 0.5f, ink, name);
-    if (!count.empty()) ui::text_mid_right(c, c.f.body, ui::lu(c, 42), x1 - ui::lu(c, 30), y + h * 0.5f, ui::kSoft, count.c_str());
+    ui::text_mid(c, c.f.strong, ui::lu(c, 44 * ui::kType * k), x0 + ui::lu(c, 30), y + h * 0.5f, ink, name);
+    if (!count.empty()) ui::text_mid_right(c, c.f.body, ui::lu(c, 42 * k), x1 - ui::lu(c, 30), y + h * 0.5f, ui::kSoft, count.c_str());
     rect = ImVec4(a.x, a.y, b.x, b.y);
 }
 
-void draw_side(ui::Ctx& c, PState& s, float x0, float x1, float top) {
-    const float cap = ui::lu(c, 84), step = ui::lu(c, 92) + 6 * c.s;
+/// The left column: Filter, Group by, the legend and the "On screen" list. They need about 1550 units of height; on a shorter page
+/// (4:3, a small window) all of them shrink evenly by k so the list ends above the prompts
+void draw_side(ui::Ctx& c, PState& s, float x0, float x1, float top, float bottom) {
+    const float k = std::min(1.0f, (bottom - top) * 3.0f / c.s / 1550.0f);
+    const float cap = ui::lu(c, 64 * k), step = ui::lu(c, 74 * k);
     const Counts& n = s.snap.counts;
     const int counts[4] = {n.available, n.locked, n.checked, n.total};
     float y = top;
-    ui::text_mid(c, c.f.strong, ui::lu(c, 50), x0 + ui::lu(c, 30), y + cap * 0.55f, ui::kGoldHi, "Filter");
+    ui::text_mid(c, c.f.strong, ui::lu(c, 50 * k), x0 + ui::lu(c, 30), y + cap * 0.55f, ui::kGoldHi, "Filter");
     y += cap;
     for (int i = 0; i < 4; i++, y += step)
-        entry(c, s.filter_rects[i], x0, x1, y, filter_name((Filter)i), std::to_string(counts[i]), (int)s.filter == i, s.hover_filter == i);
-    y += ui::lu(c, space::kHeadAbove) * 0.5f;
-    ui::text_mid(c, c.f.strong, ui::lu(c, 50), x0 + ui::lu(c, 30), y + cap * 0.55f, ui::kGoldHi, "Group by");
+        entry(c, s.filter_rects[i], x0, x1, y, filter_name((Filter)i), std::to_string(counts[i]), (int)s.filter == i, s.hover_filter == i, k);
+    y += ui::lu(c, 20 * k);
+    ui::text_mid(c, c.f.strong, ui::lu(c, 50 * k), x0 + ui::lu(c, 30), y + cap * 0.55f, ui::kGoldHi, "Group by");
     y += cap;
     for (int i = 0; i < kGroups; i++, y += step)
-        entry(c, s.group_rects[i], x0, x1, y, group_name((Group)i), "", (int)s.group == i, s.hover_group == i);
-    draw_legend(c, x0, x1, y + ui::lu(c, space::kHeadAbove) * 0.5f);
+        entry(c, s.group_rects[i], x0, x1, y, group_name((Group)i), "", (int)s.group == i, s.hover_group == i, k);
+    y = draw_legend(c, x0, x1, y + ui::lu(c, 20 * k), k);
+    draw_options(c, s, x0, x1, y + ui::lu(c, 20 * k), k);
 }
 
 void draw_prompts(ui::Ctx& c, const PState& s) {
     const ui::Prompt list[] = {{ui::kUpDown, "Choose"}, {ui::kConfirm, s.layout == Layout::List ? "Cards" : "List"},
-                               {ui::kFaceY, "Filter", "F"}, {ui::kFaceX, "Group", "G"}, {ui::kTabs, "Pages"}, {ui::kBack, "Back"}};
+                               {ui::kFaceY, "Filter", "F"}, {ui::kFaceX, "Group", "G"}, {ui::kKey, "On screen", "O"}, {ui::kTabs, "Pages"}, {ui::kBack, "Back"}};
     ui::prompt_bar(c, list, (int)(sizeof list / sizeof *list));
 }
 }
@@ -86,7 +90,7 @@ void page_draw(ui::Ctx& c) {
     const float sc = c.s, top = ui::banner_height(c) + 18 * sc, bottom = ui::prompt_bar_top(c) - 10 * sc;
     const Bounds bd = page_bounds(c);
     const float body = draw_live(c, s, bd.side0, bd.bar1, top);
-    draw_side(c, s, bd.side0, bd.side1, body);
+    draw_side(c, s, bd.side0, bd.side1, body, bottom);
     std::string note = s.snap.status;
     if (s.snap.source == Source::None && note.empty()) note = "Join a room on the Archipelia tab, or switch a seed on with the Randomizer tab, and its checks show here.";
     else if (!s.lines.size() && note.empty()) note = "Nothing here with this filter.";

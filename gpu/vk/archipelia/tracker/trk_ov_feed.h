@@ -1,0 +1,13 @@
+// Archipelia: what the host feeds the on-screen tracker (host/archipelia/ap_hudfeed.c), as the renderer holds it
+#pragma once
+
+namespace ap::trk::ov {
+struct Feed {
+    bool play = false;     // a save is in play and not loading, told within the last 1.5 s
+    bool hidden = false;   // the HUD is hidden (its toggle)
+    int rupees = -1;       // -1 not read
+    int quarters = -1;     // his most life in quarter hearts, -1 not read
+    int maps = 0;          // bit d the map of dungeon d (Deku Tree, Dodongo, Jabu, Forest, Fire, Water, Shadow, Spirit, Well, Ice Cavern), bit 10 + d its compass
+};
+Feed feed();
+}

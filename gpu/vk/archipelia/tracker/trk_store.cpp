@@ -71,6 +71,11 @@ void Store::set_checked_names(uint64_t gen, const std::set<std::string>& names) 
     if (any) dirty_ = true, touched_locked();
 }
 
+std::map<std::string, int> Store::held() const {
+    const std::lock_guard lock(mu_);
+    return held_;
+}
+
 void Store::set_held(const std::map<std::string, int>& held) {
     std::lock_guard<std::mutex> lk(mu_);
     if (held == held_) return;

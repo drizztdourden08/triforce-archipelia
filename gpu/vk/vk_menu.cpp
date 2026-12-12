@@ -60,10 +60,12 @@
 #include "archipelia/ap_log.h"         // Archipelia: its lines in the game's log
 #include "archipelia/ap_grey.h"        // Archipelia: a refused card in grey shades
 #include "archipelia/ap_load_marks.h"  // Archipelia: the game's Load list's entries greyed and marked
+#include "archipelia/ap_badge.h"       // Archipelia: the room's plate (the on-screen tracker sits above it)
 #include "archipelia/rando/rando_global.h"   // Archipelia: the Randomizer tab's service and opening
 #include "archipelia/tracker/trk_feed.h"    // Archipelia: the Tracker's rows (its local seed as it opens)
 #include "archipelia/tracker/trk_page.h"    // Archipelia: the Tracker's page
 #include "archipelia/tracker/trk_panel.h"   // Archipelia: the game's pause panel, HOS_OPT_AP_PANEL
+#include "archipelia/tracker/trk_ov.h"   // Archipelia: the on-screen tracker (overlay)
 #include "archipelia/tracker/trk_watch.h"   // Archipelia: the Tracker's local watch, HOS_OPT_AP_TRK_UP
 #include "archipelia/rando/rando_page.h"     // Archipelia: the Randomizer tab's page
 #include "vk_draw.h"   // (pipeline_cache_save: Restart now keeps what was built)
@@ -2549,6 +2551,17 @@ Row rows[] = {
     {TAB_HIDDEN, "Auto for", &opts.auto_for, 0, 0x7fffffff, 1, nullptr, nullptr},
     // ((Triforce, N64 Classic, step 5) F7's preset from Off (n64_rules.h Toggle): saved as n64_classic_last, its name's key)
     {TAB_HIDDEN, "N64 Classic last", &opts.n64_last, n64_rules::FAITHFUL, n64_rules::REMEMBERED, 1, nullptr, nullptr},
+    // Archipelia: the on-screen tracker's categories (trk_ov_settings.h), shown on the Tracker page, saved as overlay_<name>
+    {TAB_HIDDEN, "Overlay check counts", &opts.overlay[0], 0, 1, 1, tx_onoff, nullptr},
+    {TAB_HIDDEN, "Overlay items", &opts.overlay[1], 0, 1, 1, tx_onoff, nullptr},
+    {TAB_HIDDEN, "Overlay equipment", &opts.overlay[2], 0, 1, 1, tx_onoff, nullptr},
+    {TAB_HIDDEN, "Overlay upgrades", &opts.overlay[3], 0, 1, 1, tx_onoff, nullptr},
+    {TAB_HIDDEN, "Overlay songs", &opts.overlay[4], 0, 1, 1, tx_onoff, nullptr},
+    {TAB_HIDDEN, "Overlay stones and medallions", &opts.overlay[5], 0, 1, 1, tx_onoff, nullptr},
+    {TAB_HIDDEN, "Overlay masks and trade items", &opts.overlay[6], 0, 1, 1, tx_onoff, nullptr},
+    {TAB_HIDDEN, "Overlay dungeons", &opts.overlay[7], 0, 1, 1, tx_onoff, nullptr},
+    {TAB_HIDDEN, "Overlay hearts and magic", &opts.overlay[8], 0, 1, 1, tx_onoff, nullptr},
+    {TAB_HIDDEN, "Overlay rupees", &opts.overlay[9], 0, 1, 1, tx_onoff, nullptr},
 
 };
 constexpr int kRowsEnd = sizeof rows / sizeof rows[0];   // (the table's end: tests read the table up to here)
@@ -8793,6 +8806,21 @@ int menu_mods_music() {
     if (open_now.load(std::memory_order_relaxed) && page == kModsPage) return 2;
     return mods_list_fresh() || mods_title_fading() ? 1 : 0;
 }
+// Archipelia: the on-screen tracker's settings and inventory, for archipelia/tracker/trk_ov_*.cpp
+int menu_overlay_get(int category) { return category >= 0 && category < 10 ? opts.overlay[category] != 0 : 0; }
+void menu_overlay_set(int category, int value) {
+    if (category < 0 || category >= 10 || (opts.overlay[category] != 0) == (value != 0)) return;
+    opts.overlay[category] = value != 0;
+    save();
+}
+#define OOT_MENU_ITEM_POUCH(label, name, kind) name,
+#define OOT_MENU_NO_HEADING(title)
+int menu_item_held(const char* pouch_name) {   // (the game's name of an item: the third column of oot_cheat_items.h)
+    static constexpr const char* pouch[] = {OOT_CHEAT_ITEMS(OOT_MENU_NO_HEADING, OOT_MENU_ITEM_POUCH)};
+    for (int i = 0; i < kItems; ++i)
+        if (!std::strcmp(pouch[i], pouch_name)) return item_counts[i].load(std::memory_order_relaxed);
+    return -1;
+}
 // ((Triforce) the HUD placement rows for host/hos_wide_ui.c (vk_replay.cpp's option): pack_placement above
 int menu_hud_option(int id) {
     switch (id) {
@@ -9174,6 +9202,7 @@ void menu_option_set(int id, int value) {
     }
     if (id >= HOS_OPT_AP_LOAD_X && id <= HOS_OPT_AP_LOAD_COUNT) return ap::load_marks_set(id - HOS_OPT_AP_LOAD_X, value);   // Archipelia: the Load list's marks
     if (id == HOS_OPT_AP_PANEL) return ap::trk::panel_set(value);   // Archipelia: the game's pause panel's page, for the Tracker
+    if (id >= HOS_OPT_AP_HUD_STATE && id <= HOS_OPT_AP_HUD_MAPS) return ap::trk::ov::feed_set(id, value);   // Archipelia: the on-screen tracker's feed
     if (id == HOS_OPT_AP_TRK_UP) return ap::trk::watch_put_up(value);   // Archipelia: the Tracker's local watch, a byte up
     if (id == HOS_OPT_AP_UP) {   // Archipelia: a byte of a line from the host (gpu/vk/archipelia/ap_channel.h)
         ap::channel_put_up(value);
@@ -10963,9 +10992,17 @@ void menu_tick() {
             (i ? t.group : t.filter) = go;
             if (go) pad_last = !key;
         }
+        {   // Archipelia: the right stick's click (R3), or O: the "On screen" list (the Overlay categories, trk_options.cpp)
+            static bool o_held;
+            const int p = host && host->binding ? host->binding(HOS_BIND_PAD, HOS_SW_RS, 0) : -1;
+            const bool key = mine && (GetAsyncKeyState('O') & 0x8000) != 0;
+            t.options = (hos_pad_bindable(p) && pad(p)) || (key && !o_held);
+            o_held = key;
+            if (t.options && !key) pad_last = true;
+        }
         changed |= ap::trk::page_tick(t);
         // (Back closes it and the game's panel with it, host/nn_hid.c; L, R or a click on one of the game's pages: the panel again)
-        if (press[5] || tab_left || tab_right || ap::trk::page_leave()) open_now = false, page = 0, changed = true;
+        if ((press[5] && !ap::trk::page_back_taken()) || tab_left || tab_right || ap::trk::page_leave()) open_now = false, page = 0, changed = true;
         ap::trk::panel_note(menu_tracker_open());
         tick_sound_done = true;   // (the page sounds its own steps)
     } else if (open_now.load() && page == kModsPage) {   // (Triforce) the Mods page
@@ -11367,13 +11404,21 @@ Showing showing_now() {
     s.panel_tab = !s.open && !s.start && !s.game_tab && ap::trk::panel_page() >= 0;   // Archipelia
     s.mods_row = !s.open && !s.start && (mods_list_fresh() || mods_title_fading());   // ((Triforce) the Mods entry under the game's list)
     s.earned = !s.start && ach_notice >= 0 && prof_now() - ach_notice_at < kAchNoticeMs * 1000000;   // ((Triforce) an achievement's notice)
-    s.earned = s.earned || (!s.start && (ap::notice_showing() || ap::load_marks_showing()));   // Archipelia: or one of its toasts, or the Load list's marks
+    s.earned = s.earned || (!s.start && (ap::notice_showing() || ap::load_marks_showing() || ap::trk::ov::showing()));   // Archipelia: or one of its toasts, the Load list's marks, or the on-screen tracker
     return s;
 }
 /// The overlays of a w x h window, after ui::begin. ((Triforce, 11-22, N64 Classic) under: the list the options' own screens
 /// go into (the open menu, the game tab's header, the Mods entry; the Full panel while it is under them), for N64 Classic's TV
 /// to take in (menu_tv_layer); null: one list for all, as before. The FPS counter, the notice and benchmark mode's panel stay
 /// over the window, flat: a counter in a corner the curve takes away is no counter)
+/// Archipelia: the on-screen tracker over the game's HUD (tracker/trk_ov_draw.cpp): the HUD's settings, and the HUD's soft edge
+void draw_tracker_overlay(ui::Ctx& c, uint32_t w, uint32_t h) {
+    ap::trk::ov::Hud hud;
+    hud.grid = menu_grid((float)w, (float)h), hud.screen_edges = opts.wide_hud != 0, hud.custom = opts.hud_placement == 1;
+    hud.minimap_x = opts.hud_minimap_x, hud.minimap_y = opts.hud_minimap_y, hud.minimap_scale = opts.hud_minimap_scale;
+    hud.plate = ap::badge_showing(), hud.edged = &edged_text;
+    ap::trk::ov::draw(c, hud);
+}
 void draw_overlays(uint32_t w, uint32_t h, const Showing& s, ImDrawList* under) {
     {   // (the easing's step: the time since the last drawing, a quarter of the way in 1/60 s)
         static int64_t last = 0;
@@ -11407,6 +11452,7 @@ void draw_overlays(uint32_t w, uint32_t h, const Showing& s, ImDrawList* under) 
     if (s.fps && !full) draw_fps(c, (s.open && page != kModsRowPage && page != kTrackerPage) || s.game_tab);   // ((Triforce) the Mods entry: the counter stays where the game list has it; Archipelia: the pause panel and the Tracker, between the header's R and the rupees)
     if (s.note) draw_notice(c);
     if (s.earned && !s.open) ap::load_marks_draw(c, menu_grid((float)w, (float)h));   // Archipelia: the game's Load list's entries greyed and marked, on the game's grid
+    if (s.earned && !s.open) draw_tracker_overlay(c, w, h);   // Archipelia: the on-screen tracker (nothing when none of its categories shows)
     if (s.earned) draw_ach_notice(c);   // ((Triforce, 11-23) flat on top, as the notice
     if (s.earned) ap::notice_draw(c);   // Archipelia: and its toasts
     if (s.bench_on) {   // ((Triforce) benchmark mode's panel, in the overlay's own fonts, over the rest
@@ -11487,7 +11533,7 @@ void menu_record_image(VkCommandBuffer cmd, VkImage image, VkImageView view, uin
     static MkwVkBench bench;   // ((Triforce) benchmark mode's panel, in the shots too)
     const bool bench_on = bench_now(&bench);
     const bool earned = ach_notice >= 0 && prof_now() - ach_notice_at < kAchNoticeMs * 1000000;   // ((Triforce) as menu_record)
-    const bool ap_on = ap::notice_showing() || ap::load_marks_showing();   // Archipelia: its toasts, and the Load list's marks
+    const bool ap_on = ap::notice_showing() || ap::load_marks_showing() || ap::trk::ov::showing();   // Archipelia: its toasts, the Load list's marks, the on-screen tracker
     if (!ap_on && !open && !fps && !note && !game_tab && !panel_tab && !mods_row && !bench_on && !earned) return;
     if (!ui::begin(w, h)) return;
     // ((Triforce) a still: with no window's frames stepping the easing (menu_record), the lists stand where the selection asks.
@@ -11507,6 +11553,7 @@ void menu_record_image(VkCommandBuffer cmd, VkImage image, VkImageView view, uin
     if (fps && !full) draw_fps(c, (open && page != kModsRowPage && page != kTrackerPage) || game_tab);   // ((Triforce) the Mods entry: the counter stays where the game list has it; Archipelia: the pause panel and the Tracker, between the header's R and the rupees)
     if (note) draw_notice(c);
     if (ap_on && !open) ap::load_marks_draw(c, menu_grid((float)w, (float)h));   // Archipelia: the Load list's marks, as menu_record
+    if (ap_on && !open) draw_tracker_overlay(c, w, h);   // Archipelia: the on-screen tracker, as menu_record
     if (earned) draw_ach_notice(c);
     if (ap_on) ap::notice_draw(c);   // (Archipelia: and its toasts)
     if (bench_on) {

@@ -311,6 +311,11 @@ enum { HOS_OPT_AP_PANEL = 608 }; // Archipelia
    of its own beside the room's: HOS_OPT_AP_TRK_DOWN, option: the next byte of a renderer line, 0 none. HOS_OPT_AP_TRK_UP,
    option_set: one byte 1..255 of a host line. HOS_OPT_AP_TRK_ACTIVE, option: 1 while a local seed is listed */
 enum { HOS_OPT_AP_TRK_DOWN = 609, HOS_OPT_AP_TRK_UP = 610, HOS_OPT_AP_TRK_ACTIVE = 611 }; // Archipelia
+/* Archipelia: the on-screen tracker's feed (host/archipelia/ap_hudfeed.c). HOS_OPT_AP_HUD_WANT, option: 1 while an overlay
+   category is on. option_set: HOS_OPT_AP_HUD_STATE bit 0 a save in play (not loading), bit 1 the HUD hidden; HOS_OPT_AP_HUD_RUPEES
+   the rupees, HOS_OPT_AP_HUD_MAXLIFE his most life in quarter hearts (-1 not read), HOS_OPT_AP_HUD_MAPS a mask: bit d the map of
+   dungeon d, bit 10 + d its compass (d: Deku Tree, Dodongo, Jabu, Forest, Fire, Water, Shadow, Spirit, Well, Ice Cavern) */
+enum { HOS_OPT_AP_HUD_WANT = 612, HOS_OPT_AP_HUD_STATE = 613, HOS_OPT_AP_HUD_RUPEES = 614, HOS_OPT_AP_HUD_MAXLIFE = 615, HOS_OPT_AP_HUD_MAPS = 616 }; // Archipelia
 /* ((Triforce) 11-24: the Graphics and Display tabs' feature rows, 240 to 279 theirs. HOS_OPT_SHADOW_RES, option: the
    Graphics tab's Shadow resolution row, the size the sun's shadow cascades are drawn at: 0 the game's own (1600), 1 2200,
    2 3072 (host/oot_shadow.c, read each frame; host/oot_shadow_fit.c keeps the nearest cascade steady at 3072) */

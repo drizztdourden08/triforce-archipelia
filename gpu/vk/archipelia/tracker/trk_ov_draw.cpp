@@ -1,0 +1,93 @@
+// Archipelia: the on-screen tracker drawn over the game's HUD (docs/archipelia/tracker.md, On-screen overlay): blocks stack
+// upward from the HUD's bottom left, wrap into columns, and scale down evenly to fit between the hearts (top) and the minimap
+// (right); the rupees sit above the minimap
+#include <algorithm>
+#include <chrono>
+#include <map>
+#include <string>
+#include <vector>
+#include "trk_ov.h"
+#include "trk_ov_blocks.h"
+#include "trk_ov_layout.h"
+#include "trk_ov_settings.h"
+#include "trk_store.h"
+
+namespace ap::trk::ov {
+namespace {
+constexpr float kCell = 72, kGap = 6, kSep = 22;   // (layout units of the 3840 x 2160 grid)
+constexpr float kLeft = -1810, kBottom = -980, kTop = 500, kClear = 60;   // (the HUD's free corner: units from the middle, y up)
+
+/// the store's held items, a copy kept for half a second; and the check counts, taken again only when its version changed
+struct Cache {
+    std::map<std::string, int> held;
+    std::chrono::steady_clock::time_point held_at{};
+    uint64_t version = ~0ull;
+    Counts counts;
+    Source source = Source::None;
+};
+
+Cache& cache() {
+    static Cache k;
+    return k;
+}
+
+void refresh(Cache& k, bool want_counts) {
+    const auto now = std::chrono::steady_clock::now();
+    if (now - k.held_at > std::chrono::milliseconds(500)) k.held = store().held(), k.held_at = now;
+    if (!want_counts) return;
+    k.source = store().source();
+    if (const uint64_t v = store().version(); v != k.version) k.version = v, k.counts = store().snapshot().counts;
+}
+
+struct Item { int cat; Block block; };
+}
+
+void draw(ui::Ctx& c, const Hud& hud) {
+    if (!showing() || !hud.edged || hud.grid.w <= 0 || hud.grid.h <= 0) return;
+    const ::mkwvk::game_grid::Place& g = hud.grid;
+    const float kx = g.w / 3840.0f, ky = g.h / 2160.0f, k = std::min(kx, ky);
+    const Span span = hud_span(hud.screen_edges, g.pic_x, g.pic_w, g.pic_h, g.x, g.w);
+    const auto left = [&](float u) { return span.x0 + (u + 1920.0f) * kx; };
+    const auto right = [&](float u) { return span.x1 - (1920.0f - u) * kx; };
+    const auto down = [&](float u) { return g.y + (1080.0f - u) * ky; };
+    const Box mini = minimap_box(hud.custom, hud.minimap_x, hud.minimap_y, hud.minimap_scale);
+    Cache& cache_now = cache();
+    refresh(cache_now, on(kCounts));
+    Held held;
+    held.store = cache_now.held, held.feed = feed();
+    Pen pen;
+    pen.c = &c, pen.edged = hud.edged, pen.digits = c.f.number ? c.f.number : c.f.strong;
+    pen.cell = kCell * k, pen.gap = kGap * k;
+
+    std::vector<Item> items;   // (in the categories' order, the first at the bottom)
+    if (on(kCounts) && cache_now.source != Source::None) items.push_back({kCounts, Block{kCountsCols, 1}});
+    for (int cat : {kItems, kEquipment, kUpgrades, kSongs, kQuest, kMasks}) {
+        const Group grp = group_of(cat);
+        if (on(cat)) items.push_back({cat, Block{grp.cols, (grp.n + grp.cols - 1) / grp.cols}});
+    }
+    if (on(kDungeons)) items.push_back({kDungeons, Block{kDungeonCols, kDungeonRows}});
+    if (on(kHearts)) items.push_back({kHearts, Block{group_of(kHearts).cols, 1}});
+
+    if (!items.empty()) {
+        const float x0 = left(kLeft), top = down(kTop);
+        float bottom = down(kBottom);
+        if (hud.plate) bottom = std::min(bottom, c.h - 64.0f * c.s);   // (the room's plate: ap_badge's 34 tall, 18 from the corner, at the window's)
+        const float area_w = right(mini.x0 - kClear) - x0, area_h = bottom - top;
+        if (area_w > 0 && area_h > 0) {
+            std::vector<Block> blocks;
+            for (const Item& i : items) blocks.push_back(i.block);
+            const Plan plan_now = plan(blocks, area_w, area_h, pen.cell, pen.gap, kSep * k);
+            Pen drawn = pen;
+            drawn.cell *= plan_now.scale, drawn.gap *= plan_now.scale;
+            for (size_t i = 0; i < items.size(); i++) {
+                const ImVec2 at(x0 + plan_now.at[i].x, top + plan_now.at[i].y);
+                const int cat = items[i].cat;
+                if (cat == kCounts) draw_counts(drawn, cache_now.counts, at);
+                else if (cat == kDungeons) draw_dungeons(drawn, held, at);
+                else draw_group(drawn, group_of(cat), held, at);
+            }
+        }
+    }
+    if (on(kRupees) && held.feed.rupees >= 0) draw_rupees(pen, held.feed.rupees, right(mini.x1), down(mini.y1 + 62.0f));
+}
+}
