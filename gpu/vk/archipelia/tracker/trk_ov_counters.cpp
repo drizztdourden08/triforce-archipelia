@@ -19,7 +19,16 @@ static_assert(sizeof kCounters / sizeof kCounters[0] == kCats - kRupees);
 struct Row { const ui::Art* art; std::string text; };
 }
 
+bool counters_ready() {
+    bool all = true;
+    for (const Counter& k : kCounters)
+        if (on(k.cat)) all &= ready(k.icon);
+    return all;
+}
+
 void draw_counters(const Pen& p, const Held& held, float right, float y) {
+    static bool up = false;   // (once up, a row turned on later joins when its own picture is there)
+    if (!(up |= counters_ready())) return;
     const float px = p.cell * 0.9f, side = p.cell * 0.85f;
     std::vector<Row> rows;
     float widest = 0;

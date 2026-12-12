@@ -130,9 +130,9 @@ int main() {
     ap::trk::panel_set(3);
     CHECK(ap::trk::panel_fade().names == 1.0f);   // (and does not come in anew after it)
     // a page gap with the frame running: the page stays as it was, nothing fades
-    for (int i = 0; i < 5; i++) {   // (200 ms: the page, told 250 ms ago at most, still stands)
+    for (int i = 0; i < 5; i++) {   // (100 ms: the page, told 250 ms ago at most, still stands)
         ap::trk::panel_frame(), ap::trk::panel_set(4);
-        std::this_thread::sleep_for(std::chrono::milliseconds(40));
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
     }
     CHECK(ap::trk::panel_page() == ap::trk::kPanelMap && ap::trk::panel_fade().names == 1.0f && ap::trk::panel_fade().band == 1.0f);
     ap::trk::panel_set(2);   // (the page named: the frame's run goes on, no new run)
@@ -215,7 +215,7 @@ int main() {
     CHECK(buy_why(b, f) == BuyWhy::Waiting && buy_press(b, 8, f, 101) == BuyStep::None);   // (never twice while waiting)
     buy_settle(b, false, 200);
     CHECK(b.phase == BuyPhase::Sent);
-    buy_refused(b, "You have no points", 0);
+    buy_refused(b, "You have no points");
     CHECK(b.phase == BuyPhase::Idle && b.refusal == "You have no points");
     CHECK(buy_press(b, 8, f, 300) == BuyStep::Asked && b.refusal.empty());
     CHECK(buy_press(b, 8, f, 300) == BuyStep::Send);

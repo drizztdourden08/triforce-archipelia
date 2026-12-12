@@ -54,10 +54,42 @@ void keep_ready(std::vector<Item>& items, const Held& held) {
     if (all) settled |= wanted;
     items.erase(std::remove_if(items.begin(), items.end(), [&](const Item& i) { return i.cat != kCounts && !(settled >> i.cat & 1); }), items.end());
 }
+
+Held held_now(const Cache& k) {
+    Held held;
+    held.store = k.held, held.feed = feed(), held.seed = store().source() != Source::None;
+    return held;
+}
+
+/// the blocks turned on, in the categories' order, the first at the bottom
+std::vector<Item> items_on(const Cache& k) {
+    std::vector<Item> items;
+    if (on(kCounts) && k.source != Source::None) items.push_back({kCounts, Block{kCountsCols, 1}});
+    for (int cat : {kItems, kEquipment, kUpgrades, kSongs, kQuest, kMasks}) {
+        const Group grp = group_of(cat);
+        if (on(cat)) items.push_back({cat, Block{grp.cols, (grp.n + grp.cols - 1) / grp.cols}});
+    }
+    if (on(kDungeons)) items.push_back({kDungeons, Block{kDungeonCols, kDungeonRows}});
+    if (on(kHearts)) items.push_back({kHearts, Block{group_of(kHearts).cols, 1}});
+    return items;
+}
+
+/// A save is in play and the HUD is away (a cutscene, an arrival): the pictures are read now, so the stack is there when it comes back
+void warm() {
+    Cache& k = cache();
+    refresh(k, false);
+    std::vector<Item> items = items_on(k);
+    keep_ready(items, held_now(k));
+    counters_ready();
+}
 }
 
 void draw(ui::Ctx& c, const Hud& hud) {
-    if (!showing() || !hud.edged || hud.grid.w <= 0 || hud.grid.h <= 0) return;
+    if (!showing()) {
+        if (any_on() && feed().play) warm();
+        return;
+    }
+    if (!hud.edged || hud.grid.w <= 0 || hud.grid.h <= 0) return;
     const ::mkwvk::game_grid::Place& g = hud.grid;
     const float kx = g.w / 3840.0f, ky = g.h / 2160.0f, k = std::min(kx, ky);
     const Span span = hud_span(hud.screen_edges, g.pic_x, g.pic_w, g.pic_h, g.x, g.w);
@@ -70,21 +102,12 @@ void draw(ui::Ctx& c, const Hud& hud) {
     const Box mini = minimap_box(hud.custom && wider, hud.minimap_x, hud.minimap_y, hud.minimap_scale, ex, half);
     Cache& cache_now = cache();
     refresh(cache_now, on(kCounts));
-    Held held;
-    held.store = cache_now.held, held.feed = feed(), held.seed = store().source() != Source::None;
+    const Held held = held_now(cache_now);
     Pen pen;
     pen.c = &c, pen.edged = hud.edged, pen.digits = c.f.number ? c.f.number : c.f.strong;
     pen.cell = kCell * k, pen.gap = kGap * k;
 
-    std::vector<Item> items;   // (in the categories' order, the first at the bottom)
-    if (on(kCounts) && cache_now.source != Source::None) items.push_back({kCounts, Block{kCountsCols, 1}});
-    for (int cat : {kItems, kEquipment, kUpgrades, kSongs, kQuest, kMasks}) {
-        const Group grp = group_of(cat);
-        if (on(cat)) items.push_back({cat, Block{grp.cols, (grp.n + grp.cols - 1) / grp.cols}});
-    }
-    if (on(kDungeons)) items.push_back({kDungeons, Block{kDungeonCols, kDungeonRows}});
-    if (on(kHearts)) items.push_back({kHearts, Block{group_of(kHearts).cols, 1}});
-
+    std::vector<Item> items = items_on(cache_now);
     keep_ready(items, held);
     if (!items.empty()) {
         const float x0 = left(kLeft), top = down(kTop);

@@ -4,7 +4,9 @@
 #include "trk_ov_blocks.h"
 
 namespace ap::trk::ov {
+/// Every picture of the rows turned on is read (asked for at once)
+bool counters_ready();
 /// The rows turned on (kRupees .. kBeans), their numbers' right end at `right`, the first row's middle at y, their pictures in one
-/// column left of the widest number. A row whose number is not known yet, or whose picture is still being read, takes no place
+/// column left of the widest number. A row whose number is not known yet takes no place; none is drawn until every picture is read
 void draw_counters(const Pen& p, const Held& held, float right, float y);
 }
