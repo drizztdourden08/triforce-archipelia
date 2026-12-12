@@ -434,10 +434,19 @@ static void test_new_game_auto_link(void) {
     drain();
     CHECK(fake_named_value(&game, "OOTRR.Seed.", KEY) == 1 && ses.state == 1);
     CHECK(!has("unlinked"));
+    send("F\t309,310");   /* I-97: the checks the game gave at this New Game go to the room, once */
+    drain();
+    CHECK(has("C\t309") && has("C\t310"));
+    send("F\t311");
+    drain();
+    CHECK(!has("C\t311"));
     ap_session_free(&ses);
     play_with_gate(1);    /* slot_01 read: a loaded save, recorded for this seed, not linked */
     drain();
     CHECK(fake_named_value(&game, "OOTRR.Seed.", KEY) == 0 && ses.state == 0);
+    send("F\t309");   /* a loaded save is not a New Game: nothing is given */
+    drain();
+    CHECK(!has("C\t309"));
     ap_session_free(&ses);
 }
 

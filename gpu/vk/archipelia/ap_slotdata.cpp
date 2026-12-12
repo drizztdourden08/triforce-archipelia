@@ -64,6 +64,11 @@ bool parse_slot_data(const nlohmann::json& sd, SlotData& out, std::string& error
             int64_t item = 0;
             if (int_of(nlohmann::json(it.key()), item)) out.spare[item] = strings(it.value());
         }
+    if (sd.contains("start_checks") && sd["start_checks"].is_array())
+        for (const auto& e : sd["start_checks"]) {
+            int64_t id = 0;
+            if (int_of(e, id)) out.start_checks.push_back(id);
+        }
     if (sd.contains("quiet"))
         for (const auto& k : strings(sd["quiet"])) out.quiet.insert(k);
     return true;

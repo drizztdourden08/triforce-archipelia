@@ -330,6 +330,7 @@ Lines, renderer to host (down). Lists inside a field are comma separated.
 |---|---|---|
 | `S` | seed_key, version[, slot, game, room] | start a session for this seed (host loads its room file, answers `H`); the labels, sent when the slot is known, are kept with the save file's binding |
 | `L` | location_id, flags, object_keys | one watched location (empty list fields allowed) |
+| `F` | ids (csv) | the checks the game gave at a New Game (slot_data `start_checks`, minus the room's checked); the host takes it once, only after a fresh link, as unsent `C`s |
 | `E` | - | end of the watch list; watching starts |
 | `D` | record_key, quiet 0/1 | a record to deliver, in received order |
 | `A` | ids | locations the server has (0 alone = goal acknowledged) |

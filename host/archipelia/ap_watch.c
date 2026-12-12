@@ -72,6 +72,20 @@ static void send_goal(ApWatch *w, ApShared *sh, int64_t now) {
     w->goal_sent_ns = now;
 }
 
+void ap_watch_give(ApWatch *w, ApShared *sh, const char *ids) {
+    char text[AP_WIRE_LINE_MAX], *cursor = text, *item;
+    snprintf(text, sizeof text, "%s", ids);
+    while ((item = ap_csv_next(&cursor))) {
+        char *end;
+        const long long id = strtoll(item, &end, 10);
+        if (*end || id <= 0 || ap_roomfile_unsent_has(&sh->room, id)) continue;
+        for (int i = 0; i < w->n; i++)
+            if (w->loc[i].id == id) w->loc[i].found = 1;
+        if (ap_roomfile_unsent_add(&sh->room, id)) sh->room_dirty = 1;
+        send_found(sh, id);
+    }
+}
+
 void ap_watch_start(ApWatch *w, ApShared *sh, int64_t now) {
     w->running = 1;
     w->next_ns = 0;
