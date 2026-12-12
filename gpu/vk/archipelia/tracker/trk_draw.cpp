@@ -89,6 +89,11 @@ void draw_prompts(ui::Ctx& c, const PState& s) {
     std::vector<ui::Prompt> list = {{ui::kUpDown, "Choose"}, {ui::kConfirm, s.layout == Layout::List ? "Cards" : "List"},
                                {ui::kFaceY, "Filter", "F"}, {ui::kFaceX, "Group", "G"}, {ui::kKey, "Options", c.pad ? "R3" : "O"}, {ui::kTabs, "Pages"}, {ui::kBack, "Back"}};
     if (!items_always()) list.insert(list.begin() + 2, {ui::kKey, "Hold: show items", c.pad ? "L3" : "I"});
+    std::string buy;   // (offered: the question first, then the press that buys)
+    if (s.snap.source == Source::Archipelago && (s.buy.phase == BuyPhase::Confirm || s.buy_why == BuyWhy::Ok)) {
+        buy = s.buy.phase == BuyPhase::Confirm ? "Buy it" : "Buy hint (" + std::to_string(s.wallet.cost) + ")";
+        list.insert(list.begin() + 2, {ui::kKey, buy.c_str(), c.pad ? "Minus" : "H"});
+    }
     ui::prompt_bar(c, list.data(), (int)list.size());
 }
 }
@@ -101,10 +106,13 @@ void header_draw(ui::Ctx& c) {
 void page_draw(ui::Ctx& c) {
     if (panel_leaving() != kPanelNone) return;
     PState& s = pstate();
-    const float sc = c.s, top = ui::lu(c, kLiveTop), bottom = ui::prompt_bar_top(c) - 10 * sc;
+    const float sc = c.s, top = ui::lu(c, kLiveTop);
+    float bottom = ui::prompt_bar_top(c) - 10 * sc;
     const Bounds bd = page_bounds(c);
+    const float full = bottom;   // (the left column keeps its size whether the note shows or not)
+    bottom = draw_buy_line(c, s, bd.pane0, bd.pane1, bottom);   // (a note about the hint, when there is one: the list ends above it)
     const float body = draw_live(c, s, bd.side0, bd.bar1, top);
-    draw_side(c, s, bd.side0, bd.side1, body, bottom);
+    draw_side(c, s, bd.side0, bd.side1, body, full);
     std::string note = s.snap.status;
     if (s.snap.source == Source::None && note.empty()) note = "Join a room on the Archipelia tab, or switch a seed on with the Randomizer tab, and its checks show here.";
     else if (!s.lines.size() && note.empty()) note = "Nothing here with this filter.";

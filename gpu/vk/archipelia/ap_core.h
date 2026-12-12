@@ -51,6 +51,8 @@ private:
     void on_print(const std::string& line) override;
     void on_deathlink(const std::string& source) override;
     void on_hints(const std::vector<HintRow>& rows) override;
+    void on_command_result(const std::string& line) override;
+    void on_hint_points(int points, int cost) override;
     void on_socket_error(const std::string& text) override;
     void on_disconnected() override;
 

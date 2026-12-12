@@ -23,6 +23,8 @@ public:
     /// a line that stands over the status until begin or end (why the list is what this PC knows); empty clears it
     void set_standing(const std::string& text);
     void end();                                                  // the session ended: nothing listed
+    /// Archipelago: the checks of our world a hint names (location ids); they stay marked until the next seed begins
+    void set_hinted(const std::set<int64_t>& ids);
     void set_checked_ids(const std::set<int64_t>& ids);         // Archipelago: the server's whole checked set
     void add_checked_ids(const std::vector<int64_t>& ids);      // Archipelago: newly checked
     /// local: the whole checked set, by location name (the save in play: trk_watch.h); dropped when `gen` is not the seed's
@@ -49,6 +51,7 @@ private:
     mutable std::mutex mu_;
     Snapshot s_;
     std::string standing_;
+    std::set<int64_t> hinted_;
     std::map<std::string, int> held_;
     bool dirty_ = false;
     uint64_t gen_ = 0;   // the seed's generation: one more at each begin and end

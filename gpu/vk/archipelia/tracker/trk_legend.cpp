@@ -13,6 +13,12 @@ void mark(ui::Ctx& c, Access a, ImVec2 m) {
     }
 }
 
+float hint_mark(ui::Ctx& c, ImVec2 right_mid) {
+    const float px = ui::lu(c, 30);
+    ui::text_mid_right(c, c.f.strong, px, right_mid.x, right_mid.y, ui::kGoldHi, "Hint");
+    return ui::size_of(c.f.strong, px, "Hint").x;
+}
+
 ImU32 name_ink(Access a) {
     return a == Access::Checked ? ui::alpha(ui::kSoft, 0.7f) : a == Access::Locked ? ui::kSoft : ui::kInk;
 }

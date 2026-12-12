@@ -15,6 +15,7 @@ std::vector<HintRow> parse_hints(const nlohmann::json& hints, const HintNames& n
         if (!h.is_object()) continue;
         int finder = (int)num(h, "finding_player"), receiver = (int)num(h, "receiving_player");
         HintRow r;
+        r.finder_slot = finder, r.receiver_slot = receiver, r.location_id = num(h, "location");
         r.finder = names.player(finder);
         r.receiver = names.player(receiver);
         r.item = names.item(num(h, "item"), receiver);          // an item is named by its receiver's game

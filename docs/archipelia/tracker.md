@@ -253,6 +253,27 @@ list and in the cards; a check already made shows its item. They show while L3 (
 `HOS_MODS_HELD_LS`) or I is held, and always with "Always shown" on: the first of the page's options in the left column, above
 "On screen" (`trk_items_shown.cpp`; `tracker_always_show_items` in `triforce_options.ini`, off by default).
 
+### Hints (buying one, and what a hint reveals)
+
+Owner request, 2026-12-12: buy a hint with Archipelago's own hint points, and have it reveal that check's item for good, even
+while items are hidden.
+
+- **Points.** `Client` reads the slot's hint points and one hint's cost (`get_hint_points`, `get_hint_cost_points`) at connect and
+  at each `RoomUpdate`; `trk_wallet.h` holds them with whether the slot is connected (the service writes, the page reads).
+- **Buying.** In a room's list the check under the cursor offers a prompt "Buy hint (cost)" on Minus (pad) or H (keys); the
+  prompts are not clickable, so there is no mouse path. A first press asks in a note over the prompts ("Buy this hint for N of your M points?"); a
+  second press on the same check sends `!hint_location <exact location name>` through the client's Say. B, or moving the cursor, drops
+  the question. While the room has not answered no second command is sent (the wait ends on the hint, a refusal, or after 15 s). The
+  prompt is not offered, and the note says why when it is the points or the connection, for: a solo seed or no room, not
+  connected, not enough points, a check already made or already hinted. The room's refusal (its `CommandResult` reply) shows in the same note.
+  The state machine is `trk_buy.h` (pure, tested); the page side is `trk_page_buy.cpp`, the note `trk_draw_buy.cpp`.
+- **Reveal.** `HintRow` carries the finder's slot and the location id. The hints on the checks of our own world (finder = our slot)
+  mark those locations `Loc::hinted` in the store by location id; `as_shown` shows a hinted check's item and player whatever the
+  hide option says, in the list and the cards, with the tag "Hint". Any hint counts, bought or given by the server.
+- **Permanent.** The hinted ids are kept in the seed's run folder (`<archipelia>/tracker/runs/<seed_key>/hinted.txt`, next to
+  `received.txt`), with the slot's name from the patch; read back when the seed is listed, with or without a room, and only
+  for that seed and that slot (`trk_hinted.cpp`). A hint is never taken back, so the file only grows.
+
 ### On-screen overlay
 
 A small tracker drawn over the game, bottom left of the HUD (owner, 2026-12-12). Seventeen settings, all off by default, saved in
@@ -325,6 +346,10 @@ gpu/vk/archipelia/tracker/
   trk_feed.h / .cpp                     what feeds the store (the service's events, the local seed, an Archipelago seed with no room)
   trk_offline.h / .cpp                  the `~Archipelia <seed>` folder switched on and its patch
   trk_received.h / .cpp                 the received items kept in the seed's run folder, read back
+  trk_hinted.h / .cpp                   the hinted checks kept in the seed's run folder, per slot
+  trk_buy.h / .cpp                      the purchase of a hint: offer, ask, send, refused, done (pure)
+  trk_wallet.h / .cpp                   the hint points, the cost, the connection, the room's replies
+  trk_page_buy.cpp, trk_draw_buy.cpp    the page's press and the note over the prompts
   trk_panel_draw.cpp                    our header over the game's panel header while the Tracker is shut
   trk_panel_skin.h                      the panel's band, tab plates and background made into the skin
   trk_backdrop.h / .cpp                 the Tracker page's background

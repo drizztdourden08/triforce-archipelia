@@ -51,6 +51,7 @@ bool read_patch(const std::string& patch_file, SeedInfo& out, std::string& error
         return false;
     }
     out = SeedInfo{};
+    out.slot = p.value("slot", std::string());
     out.settings = p.value("settings", std::string());
     out.seed = p.value("seed", std::string());
     out.seed_key = p.value("seed_key", std::string());

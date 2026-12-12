@@ -2,10 +2,13 @@
 // to trk_page*.cpp and trk_draw*.cpp
 #pragma once
 #include <cstdint>
+#include <string>
 #include <vector>
 #include "../ap_page.h"
+#include "trk_buy.h"
 #include "trk_page.h"
 #include "trk_types.h"
+#include "trk_wallet.h"
 
 namespace ap::trk {
 /// One line of the list: a section's heading, or a location (an index into the snapshot's locs)
@@ -44,6 +47,10 @@ struct PState {
     int opt_cur = -1, opt_hover = -1;
     ImVec4 opt_rects[kOptRows] = {};
     bool back_taken = false;           // the last tick's Back went to the options' cursor, not out of the page
+    // (buying a hint, trk_page_buy.cpp: the purchase, the room's points as last taken, and why the cursor's check cannot be bought)
+    Buy buy;
+    Wallet wallet;
+    BuyWhy buy_why = BuyWhy::NoRoom;
     bool items = false;                // the items under the checks show: always, or the button held (trk_items_shown.h)
 };
 
@@ -54,6 +61,9 @@ inline bool inside(const ImVec4& r, float x, float y) { return r.z > r.x && x >=
 
 bool options_tick(PState& s, const PageInput& p, bool& changed);          // trk_options.cpp: true while the options have the input
 bool options_pointer(PState& s, float x, float y, bool click);            // the rows under the pointer; true when something changed
+bool buy_tick(PState& s, const PageInput& p);                              // trk_page_buy.cpp: true when something changed
+std::string buy_line(const PState& s);                                      // the note over the prompts (question, wait, refusal, reason); empty when none
+float draw_buy_line(ui::Ctx& c, const PState& s, float x0, float x1, float bottom);   // trk_draw_buy.cpp: the note on a plate above `bottom`; the bottom for the list
 float draw_options(ui::Ctx& c, PState& s, float x0, float x1, float top, float k);   // the headings and the rows; the y under them
 constexpr int kGameTabs = 3;          // the panel's own pages before ours: Key Items, Threads of Time, Map
 constexpr const char* kTabNames[kGameTabs + 1] = {"Key Items", "Threads of Time", "Map", "Tracker"};
@@ -67,6 +77,7 @@ void draw_heading(ui::Ctx& c, const Section& sec, float x0, float x1, float y, f
 void picture(ui::Ctx& c, const Loc& l, ImVec2 a, ImVec2 b, bool dim, ImU32 ink);   // trk_picture.cpp: a card's big picture in the square a..b
 float draw_view_toggle(ui::Ctx& c, PState& s, float right, float my);   // trk_draw_view.cpp: List | Cards; the x it begins at
 void mark(ui::Ctx& c, Access a, ImVec2 m);                              // trk_legend.cpp: a row's status mark
+float hint_mark(ui::Ctx& c, ImVec2 right_mid);                          // a hinted check's tag "Hint", its right end at right_mid; its width
 ImU32 name_ink(Access a);                                               // its name's colour
 float draw_legend(ui::Ctx& c, float x0, float x1, float top, float k);   // k: the left column's scale (1: the page's own); the y under it
 }

@@ -118,7 +118,16 @@ void Core::on_items(const std::vector<ReceivedItem>& items, int first) {
 void Core::on_checked(const std::vector<int64_t>& ids) { bridge_.on_checked(ids), trk::ap_checked(ids); }
 void Core::on_print(const std::string& line) { console(line); }
 void Core::on_deathlink(const std::string& source) { bridge_.on_deathlink(source); }
-void Core::on_hints(const std::vector<HintRow>& rows) { v_.hints = rows; }
+void Core::on_hints(const std::vector<HintRow>& rows) {
+    v_.hints = rows;
+    const int mine = client_ ? client_->slot_number() : 0;
+    std::vector<int64_t> own;   // (the hints on checks of our own world: the Tracker shows their items for good)
+    for (const HintRow& h : rows)
+        if (mine > 0 && h.finder_slot == mine && h.location_id > 0) own.push_back(h.location_id);
+    trk::ap_hinted(own);
+}
+void Core::on_command_result(const std::string& line) { trk::ap_reply(line); }
+void Core::on_hint_points(int points, int cost) { trk::ap_wallet(true, points, cost); }
 
 void Core::on_socket_error(const std::string& text) {
     if (text != socket_note_) console("Connection problem: " + text), socket_note_ = text;
@@ -129,6 +138,7 @@ void Core::on_socket_error(const std::string& text) {
 
 void Core::on_disconnected() {
     console("Disconnected from the server. Trying again.");
+    trk::ap_wallet(false, 0, 0);
     if (in_room_) say_offline("Connection to the multiworld room lost. Trying again; your checks are kept");
     if (v_.stage == Stage::Connecting) v_.status = "Disconnected. Trying again.";
 }

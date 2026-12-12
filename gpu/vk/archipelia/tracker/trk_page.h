@@ -10,6 +10,7 @@ struct PageInput {
     bool group = false;          // X (or G): the next grouping
     bool click = false;          // the mouse's left button pressed this tick (at in.mx, in.my)
     bool options = false;        // R3 (the right stick's click) or O: the cursor goes to the options in the left column, or back from them
+    bool buy = false;            // Minus or H: buy a hint for the check under the cursor (trk_page_buy.cpp; asks first, a second press buys)
     bool reveal = false;         // L3 (the left stick's click) or I, held: the items under the checks show (trk_items_shown.h)
 };
 void page_open();                         // the panel's Tracker chosen: the cursor at the top

@@ -17,6 +17,10 @@ void ap_reconnected(const std::set<int64_t>& checked);
 void ap_items(const std::vector<std::string>& names, int first);
 void ap_checked(const std::vector<int64_t>& ids);
 void ap_closed();   // the room closed: the rows go
+/// hints: the location ids of our world that a hint names (all of the room's list). Kept on disk with the seed and the slot
+void ap_hinted(const std::vector<int64_t>& ids);
+void ap_wallet(bool online, int points, int cost);   // the slot's hint points and one hint's cost; online false: not connected
+void ap_reply(const std::string& line);              // the room's reply to a command we said (a hint's refusal)
 /// the Tracker opened with no room: the seed switched on in the mods folder, when it is not the one listed already
 void local_open(const std::string& game_folder, const std::string& mods_folder);
 }

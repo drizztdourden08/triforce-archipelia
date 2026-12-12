@@ -6,9 +6,12 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <set>
 #include <string>
 #include <thread>
 #include <vector>
+#include "tracker/trk_buy.h"
+#include "tracker/trk_hinted.h"
 #include "tracker/trk_offline.h"
 #include "tracker/trk_panel.h"
 #include "tracker/trk_patch.h"
@@ -170,6 +173,72 @@ int main() {
     ap::trk::panel_note(false);
     ap::trk::panel_set(0);
     CHECK(ap::trk::panel_page() == ap::trk::kPanelNone);
+
+    // the hinted checks: kept per seed folder and slot (another slot, a damaged or missing file reads as none), and a hint marks only
+    // the store's check with that id, which a new seed forgets
+    const fs::path hrun = ap::trk::run_dir(paths, "hintseed");
+    CHECK(ap::trk::hinted_load(hrun, "Link").empty());
+    ap::trk::hinted_save(hrun, "Link", {7, 9});
+    CHECK(ap::trk::hinted_load(hrun, "Link") == std::set<int64_t>({7, 9}));
+    CHECK(ap::trk::hinted_load(hrun, "Zelda").empty());
+    CHECK(ap::trk::hinted_load(hrun, "").empty());
+    write(hrun / "hinted.txt", "hinted-locations 1\nslot Link\ncount 2\n7\n");   // (cut short)
+    CHECK(ap::trk::hinted_load(hrun, "Link").empty());
+    write(hrun / "hinted.txt", "hinted-locations 1\nslot Link\ncount 1\nx\n");
+    CHECK(ap::trk::hinted_load(hrun, "Link").empty());
+    ap::trk::Store hs;
+    std::vector<ap::trk::Loc> hl(2);
+    hl[0].name = "A", hl[0].ap_id = 7, hl[1].name = "B", hl[1].ap_id = 8;
+    hs.begin(ap::trk::Source::Archipelago, hl);
+    hs.set_hinted({7, 99});
+    CHECK(hs.snapshot().locs[0].hinted && !hs.snapshot().locs[1].hinted);
+    hs.begin(ap::trk::Source::Archipelago, hl, true);   // (the same seed again: the hint stays)
+    CHECK(hs.snapshot().locs[0].hinted);
+    hs.begin(ap::trk::Source::Archipelago, hl);          // (another seed: it does not)
+    CHECK(!hs.snapshot().locs[0].hinted && !hs.snapshot().locs[1].hinted);
+
+    // buying a hint: offered, asked, sent once, refused or done; a stray press, a move or B never spends
+    using namespace ap::trk;
+    BuyFacts f;
+    f.room = f.online = f.known = true, f.points = 20, f.cost = 10;
+    Buy b;
+    CHECK(buy_why(b, f) == BuyWhy::Ok);
+    CHECK(buy_press(b, 7, f, 100) == BuyStep::Asked && b.phase == BuyPhase::Confirm);
+    buy_cursor(b, 8);
+    CHECK(b.phase == BuyPhase::Idle);                                   // (the cursor moved: the question is dropped)
+    CHECK(buy_press(b, 8, f, 100) == BuyStep::Asked);
+    buy_cancel(b);
+    CHECK(b.phase == BuyPhase::Idle);                                   // (B)
+    CHECK(buy_press(b, 7, f, 100) == BuyStep::Asked);
+    CHECK(buy_press(b, 8, f, 100) == BuyStep::Asked && b.id == 8);       // (a press on another check asks again, never sends)
+    CHECK(buy_press(b, 8, f, 100) == BuyStep::Send && b.phase == BuyPhase::Sent);
+    CHECK(buy_why(b, f) == BuyWhy::Waiting && buy_press(b, 8, f, 101) == BuyStep::None);   // (never twice while waiting)
+    buy_settle(b, false, 200);
+    CHECK(b.phase == BuyPhase::Sent);
+    buy_refused(b, "You have no points", 0);
+    CHECK(b.phase == BuyPhase::Idle && b.refusal == "You have no points");
+    CHECK(buy_press(b, 8, f, 300) == BuyStep::Asked && b.refusal.empty());
+    CHECK(buy_press(b, 8, f, 300) == BuyStep::Send);
+    buy_settle(b, true, 400);
+    CHECK(b.phase == BuyPhase::Idle && b.refusal.empty());               // (done: the check is hinted)
+    CHECK(buy_press(b, 8, f, 500) == BuyStep::Asked && buy_press(b, 8, f, 500) == BuyStep::Send);
+    buy_settle(b, false, 500 + kBuyAnswerMs);
+    CHECK(b.phase == BuyPhase::Idle && !b.refusal.empty());              // (no answer in time)
+    BuyFacts g = f;
+    Buy c2;
+    g.points = 5;
+    CHECK(buy_why(c2, g) == BuyWhy::NoPoints && buy_press(c2, 7, g, 0) == BuyStep::None);
+    g = f, g.online = false;
+    CHECK(buy_why(c2, g) == BuyWhy::Offline);
+    g = f, g.room = false;
+    CHECK(buy_why(c2, g) == BuyWhy::NoRoom);
+    g = f, g.checked = true;
+    CHECK(buy_why(c2, g) == BuyWhy::Checked);
+    g = f, g.hinted = true;
+    CHECK(buy_why(c2, g) == BuyWhy::Hinted);
+    CHECK(buy_press(c2, 7, f, 0) == BuyStep::Asked);
+    g = f, g.points = 0;                                                  // (the points fell before the second press: nothing is sent)
+    CHECK(buy_press(c2, 7, g, 0) == BuyStep::None && c2.phase == BuyPhase::Idle);
 
     fs::remove_all(dir, ec);
     if (failed) return 1;

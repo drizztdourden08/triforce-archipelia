@@ -20,7 +20,7 @@ AP = ROOT / "gpu" / "vk" / "archipelia"
 # Windows: link the C++ runtime in, so the test exe loads without the compiler's DLLs beside it.
 STATIC = ["-static"] if os.name == "nt" else []
 
-SOURCES = ["tracker/trk_offline.cpp", "tracker/trk_received.cpp", "tracker/trk_patch.cpp", "tracker/trk_area.cpp", "tracker/trk_store.cpp",
+SOURCES = ["tracker/trk_offline.cpp", "tracker/trk_received.cpp", "tracker/trk_hinted.cpp", "tracker/trk_buy.cpp", "tracker/trk_patch.cpp", "tracker/trk_area.cpp", "tracker/trk_store.cpp",
            "tracker/trk_view.cpp", "tracker/trk_panel.cpp", "tracker/trk_panel_names.cpp", "ap_log.cpp", "ap_paths.cpp", "ap_build.cpp", "ap_settings.cpp", "ap_proc.cpp",
            "ap_run.cpp", "ap_seed_settings.cpp", "lobby/lobby_zip.cpp", "lobby/lobby_inflate.cpp"]
 

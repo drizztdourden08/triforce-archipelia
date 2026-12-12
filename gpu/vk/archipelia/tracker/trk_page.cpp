@@ -138,6 +138,7 @@ bool page_tick(const PageInput& p) {
     const bool options = options_tick(s, p, changed);
     if (const bool items = p.reveal || items_always(); items != s.items) s.items = items, changed = true;
     if (options) return changed;   // (the options have the pad: the list below waits)
+    changed |= buy_tick(s, p);
     if (p.filter) set_filter(s, (int)s.filter + 1), changed = true;
     if (p.group) set_group(s, (int)s.group + 1), changed = true;
     if (in.press[7] && !p.click) set_layout(s, s.layout == Layout::List ? Layout::Cards : Layout::List), changed = true;   // (a click's press is the pointer's)

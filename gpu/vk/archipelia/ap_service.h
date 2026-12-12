@@ -34,7 +34,8 @@ struct RoomView {                 // the lobby we are in, from lobby.state (tab-
     bool stopped = false;                               // the host stopped the room (room.status "stopped"): the seat is kept
     bool reconnecting = false;                          // Archipelia's lobby cannot be reached: it is tried again until it can
 };
-struct HintRow { std::string finder, receiver, item, location, entrance; bool found = false; };
+struct HintRow { std::string finder, receiver, item, location, entrance; bool found = false;
+                 int finder_slot = 0, receiver_slot = 0; int64_t location_id = 0; };   // the ids: the Tracker keys a hint by them, not by text
 struct ApSettings { Mode mode = Mode::Lobby; LobbyWhere lobby_where = LobbyWhere::Local;
                     LobbyDetect lobby_detect = LobbyDetect::Auto;
                     std::string server, slot = "Link", password, lobby_url, lobby_code, preset, settings_string;
