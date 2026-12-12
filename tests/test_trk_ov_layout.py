@@ -129,14 +129,14 @@ int main() {
     CHECK(minuet && !look_of(*minuet, none).held && look_of(*minuet, none).tint == 0);
     g_counts["Item_Melody_ForestMinuet"] = 1;
     CHECK(look_of(*minuet, none).held && look_of(*minuet, none).tint != 0);
-    // the pieces of heart: the glass always held, the quarters and the number written (0 too); unknown: no number
+    // the pieces of heart: the game's picture for each number, the clear glass for none, and the number written (0 too); unknown: no number
     const Cell* pieces = find(kHearts, "$pieces");
-    CHECK(pieces && look_of(*pieces, none).held && look_of(*pieces, none).icon == "menu:CollectHeartBase_00");
-    CHECK(look_of(*pieces, none).amount == -1 && look_of(*pieces, none).quarters == 0);
+    CHECK(pieces && look_of(*pieces, none).held && look_of(*pieces, none).icon == "menu:CollectHeartPiece_03");
+    CHECK(look_of(*pieces, none).amount == -1 && look_of(*pieces, none).tier == -1);
     Held zero; zero.feed.pieces = 0;
-    CHECK(look_of(*pieces, zero).amount == 0 && look_of(*pieces, zero).quarters == 0);
+    CHECK(look_of(*pieces, zero).amount == 0 && look_of(*pieces, zero).icon == "menu:CollectHeartPiece_03");
     Held two; two.feed.pieces = 2;
-    CHECK(look_of(*pieces, two).amount == 2 && look_of(*pieces, two).quarters == 2);
+    CHECK(look_of(*pieces, two).amount == 2 && look_of(*pieces, two).icon == "menu:CollectHeartPiece_01");
     if (!fails) std::puts("the on-screen tracker's cells");
     return fails ? 1 : 0;
 }

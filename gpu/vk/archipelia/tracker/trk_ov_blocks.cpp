@@ -18,10 +18,6 @@ void draw_cell(const Pen& p, ImVec2 a, const Look& look) {
     if (!look.held) return draw_silhouette(*p.c, art, a, b);
     if (look.tint) draw_icon_tinted(*p.c, art, a, b, IM_COL32((look.tint >> 16) & 255, (look.tint >> 8) & 255, look.tint & 255, 255));
     else draw_icon(*p.c, art, a, b, false);
-    for (int q = 0; q < look.quarters; q++) {   // (a heart's quarters held, on the glass, the same canvas)
-        const std::string name = "menu:CollectHeartPiece_0" + std::to_string(q);
-        if (const ui::Art* part = icon(name.c_str(), 128)) draw_icon(*p.c, part, a, b, false);
-    }
     // (an amount in white; a tier, the step of a progressive item, in gold at the same place: told apart by colour)
     const int number = look.amount >= 0 ? look.amount : look.tier;
     if (number >= 0)

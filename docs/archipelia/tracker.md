@@ -43,7 +43,7 @@ time a row asks for it and made an ImGui texture on the menu's thread the frame 
 - **The menu's own**: the folder has no picture of the Spiritual Stones, the medallions, the songs and the hearts; the menus'
   archive does (`UI/Layout2Archive/Common`), and the menu's skin loads them (`vk_game_tex.h` `make_skin`). They are named
   `menu:<texture>` in `trk_icon_names.cpp`: `DataFileImportantIcon_00` to `_08`, `OcarinaMelodyIcon_00` to `_12`,
-  `CollectHeartBase_00` (Heart Container), `CollectHeartPiece_00` (Piece of Heart), `HeartW_00_ASTC4x4` (a recovery heart).
+  `CollectHeartBase_00` (Heart Container), `MapIconCollectHeartPiece_00` (Piece of Heart), `HeartW_00_ASTC4x4` (a recovery heart).
 - **None of ours**: an item or a kind neither has a picture for (ice traps, magic jars, silver rupees, other games' items)
   shows its name only. No new art is drawn for them.
 - A picture in another format than BC4 or ASTC 4x4 (`vk_game_tex.h` decodes those two) is left out the same way.

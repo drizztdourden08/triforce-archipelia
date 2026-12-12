@@ -22,8 +22,8 @@ struct Group { const Cell* cells; int n; int cols; };
 Group group_of(int cat);   // trk_ov_settings.h's Cat: Items, Equipment, Upgrades, Songs, Quest, Masks, Hearts (others: n 0)
 
 /// What a cell shows now: the picture, whether it is held (else a silhouette), the amount (-1 none), the tier (the
-/// best step held, 1 to n, of a cell of more than one step; -1 none), the tint (0 none) and the quarters of a heart drawn over its glass (-1 none)
-struct Look { std::string icon; bool held = false; int amount = -1; int tier = -1; unsigned tint = 0; int quarters = -1; };
+/// best step held, 1 to n, of a cell of more than one step; -1 none) and the tint (0 none)
+struct Look { std::string icon; bool held = false; int amount = -1; int tier = -1; unsigned tint = 0; };
 struct Held {
     std::map<std::string, int> store;   // the Tracker's store, by the logic's item name
     Feed feed;

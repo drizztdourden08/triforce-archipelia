@@ -66,7 +66,7 @@ constexpr Cell kCellsMasks[] = {
     {{{"@Poachers Saw"}}}, {{{"@Broken Sword"}}}, {{{"@Prescription"}}}, {{{"@Eyeball Frog"}}}, {{{"@Eyedrops"}}}, {{{"@Claim Check"}}},
 };
 constexpr Cell kCellsHearts[] = {
-    {{{"$pieces", "menu:CollectHeartBase_00"}}, 1, true},   // (the glass heart, and over it the quarters held)
+    {{{"$pieces", "menu:CollectHeartPiece_03"}}, 1, true},   // (the clear glass heart: look_of picks the one of the pieces held)
     {{{"Item_FairyBless_MP"}, {"Item_FairyBless_MPDouble"}}, 2}, {{{"Item_FairyBless_DefenseDouble"}}},
     {{{"Item_Token_Gold"}}, 1, true},
 };
@@ -113,9 +113,9 @@ Look look_of(const Cell& cell, const Held& held) {
         }
         return s.pouch;
     };
-    if (!std::strcmp(cell.steps[0].pouch, "$pieces")) {   // (the glass heart always as itself: the quarters, and their number when known)
+    if (!std::strcmp(cell.steps[0].pouch, "$pieces")) {   // (the game's picture for each number; the clear glass for none, or not known)
         const int n = std::min(3, held.feed.pieces);
-        return Look{icon_of(cell.steps[0]), true, n >= 0 ? n : -1, -1, 0, std::max(0, n)};
+        return Look{n > 0 ? "menu:CollectHeartPiece_0" + std::to_string(n - 1) : icon_of(cell.steps[0]), true, n >= 0 ? n : -1};
     }
     for (int i = cell.n - 1; i >= 0; i--) {
         const int count = count_of(cell.steps[i], held);
