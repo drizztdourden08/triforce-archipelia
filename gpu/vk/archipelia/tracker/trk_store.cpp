@@ -113,6 +113,16 @@ uint64_t Store::gen() const {
     return gen_;
 }
 
+uint64_t Store::version() const {
+    std::lock_guard<std::mutex> lk(mu_);
+    return s_.version;
+}
+
+Source Store::source() const {
+    std::lock_guard<std::mutex> lk(mu_);
+    return s_.source;
+}
+
 Snapshot Store::snapshot() const {
     std::lock_guard<std::mutex> lk(mu_);
     return s_;

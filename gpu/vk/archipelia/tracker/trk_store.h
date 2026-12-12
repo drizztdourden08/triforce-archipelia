@@ -24,6 +24,8 @@ public:
     /// drops the rows not named (a local seed's spoiler lists fixed locations too; the world says which are shuffled)
     void keep_only(uint64_t gen, const std::set<std::string>& names);
     uint64_t gen() const;
+    uint64_t version() const;                                    // the snapshot's version, without the copy
+    Source source() const;
 
     Snapshot snapshot() const;                                   // a copy
     bool dirty() const;                                          // held items or checks changed since take_work()

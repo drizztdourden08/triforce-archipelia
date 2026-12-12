@@ -69,7 +69,7 @@ void ap_closed() {
 
 void local_open(const std::string& game_folder, const std::string& mods_folder) {
     std::lock_guard<std::mutex> lk(g_mu);
-    if (store().snapshot().source == Source::Archipelago) return;
+    if (store().source() == Source::Archipelago) return;
     const fs::path seed = active_local_seed(mods_folder);
     if (seed == g_local && !seed.empty()) return;
     g_local = seed;
