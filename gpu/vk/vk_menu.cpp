@@ -11025,7 +11025,7 @@ void menu_tick() {
             if (to != ap::trk::panel_page()) ap::trk::panel_goto(to), tracker_leaves = true;
             else {
                 open_now = false, page = 0;
-                if (turns) mods_sound(tab_right ? HOS_MENU_SOUND_TAB_RIGHT : HOS_MENU_SOUND_TAB_LEFT);   // (the page under it: no host steps, so the turn's sound is ours; a click on a name is toward the left; Back is the game's own)
+                if (turns) ap::trk::panel_turn(), mods_sound(tab_right ? HOS_MENU_SOUND_TAB_RIGHT : HOS_MENU_SOUND_TAB_LEFT);   // (the page under it: no host steps, so the turn's sound is ours; a click on a name is toward the left; Back is the game's own)
             }
             changed = true;
         }

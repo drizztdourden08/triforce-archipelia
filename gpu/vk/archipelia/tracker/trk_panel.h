@@ -29,6 +29,8 @@ PanelFade panel_fade();                    // by the panel's frame screen, not b
 /// now_ms() when the header's chosen name last changed (a page of the panel to the next, the Tracker opened, left or closed), 0
 /// since the panel came: what the chosen plate's fade is timed from (trk_draw_tabs.cpp), however late the next frame is drawn
 int64_t panel_turned();
+/// the Tracker is left by a tab change to the page already under it: the chosen plate fades in there (Back leaves it whole)
+void panel_turn();
 /// HOS_OPT_AP_GOTO: the host's click on the Tracker's name asks the menu to open it from the page that runs (any thread); the menu
 /// takes it once, within a second of the ask
 void panel_open_ask();

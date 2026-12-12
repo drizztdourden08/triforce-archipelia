@@ -336,6 +336,9 @@ static int is_nav(int id) { return is_tick(id) || id == HOS_MENU_SOUND_SYS_CURSO
 
 void hos_menu_sound_play(int id, int64_t now_ns) {
     if (id <= 0 || id >= SOUNDS) return;
+    static int trace = -1;   /* (Archipelia: which sound was asked for, for the hidden runs) */
+    if (trace < 0) trace = getenv("HOS_MENU_TRACE") != NULL;
+    if (trace) hos_log("menu sound: %d", id);
     if (is_nav(id) && now_ns - atomic_load(&last_start_ns) < NAV_GAP_NS) return;
     atomic_store(&last_start_ns, now_ns);
     if (atomic_load_explicit(&loaded, memory_order_acquire) != 2 || !sounds[id].pcm) return;

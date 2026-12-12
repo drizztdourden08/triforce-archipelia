@@ -95,6 +95,8 @@ void panel_goto(int page) {
     g_goto_at.store(t, std::memory_order_relaxed), g_goto.store(page, std::memory_order_relaxed), g_turned.store(t, std::memory_order_relaxed);
 }
 
+void panel_turn() { g_turned.store(now_ms(), std::memory_order_relaxed); }
+
 int panel_leaving() {
     const int to = g_goto.load(std::memory_order_relaxed);
     if (to == kPanelNone) return to;
@@ -114,7 +116,7 @@ void panel_note(bool open) {
     if (open == was) return;
     was = open;
     g_open.store(open, std::memory_order_relaxed);
-    if (open) g_turned.store(now_ms(), std::memory_order_relaxed);   // (left: timed by panel_goto, so the plate does not fade twice)
+    if (open) g_turned.store(now_ms(), std::memory_order_relaxed);   // (left: timed by panel_goto or panel_turn, so the plate does not fade twice)
     const int p = panel_page();
     log(std::string("the Tracker ") + (open ? "opened" : "closed") + " (the game's panel: " +
         (p == kPanelKeyItems ? "Key Items" : p == kPanelThreads ? "Threads of Time" : p == kPanelMap ? "Map" : "shut") + ")");
