@@ -20,7 +20,7 @@ constexpr uint32_t kLocalSignature = 0x04034b50;
 
 uint32_t Le(const std::string& z, size_t at, size_t bytes) {
     if (at + bytes > z.size()) {
-        throw std::runtime_error("The apworld is not a valid zip file.");
+        throw std::runtime_error("Not a valid zip file.");
     }
     uint32_t value = 0;
     for (size_t i = 0; i < bytes; ++i) {
@@ -38,22 +38,22 @@ size_t FindEnd(const std::string& z) {
             }
         }
     }
-    throw std::runtime_error("The apworld is not a valid zip file.");
+    throw std::runtime_error("Not a valid zip file.");
 }
 
-std::string Inflate(const std::string& z, size_t at, uint32_t method, uint32_t packed, uint32_t unpacked) {
-    if (at + packed > z.size() || unpacked > kMaxManifestBytes) {
-        throw std::runtime_error("The apworld manifest is damaged.");
+std::string Inflate(const std::string& z, size_t at, uint32_t method, uint32_t packed, uint32_t unpacked, size_t maxBytes) {
+    if (at + packed > z.size() || unpacked > maxBytes) {
+        throw std::runtime_error("The zip entry is damaged or too large.");
     }
     if (method == 0) {
         return z.substr(at, packed);
     }
     if (method != 8) {
-        throw std::runtime_error("The apworld uses an unsupported zip compression.");
+        throw std::runtime_error("The zip uses an unsupported compression.");
     }
     std::string out, error;
     if (!InflateRaw(reinterpret_cast<const uint8_t*>(z.data() + at), packed, unpacked, &out, &error) || out.size() != unpacked) {
-        throw std::runtime_error("The apworld manifest could not be decompressed.");
+        throw std::runtime_error("The zip entry could not be decompressed.");
     }
     return out;
 }
@@ -67,7 +67,8 @@ bool IsManifestName(const std::string& name) {
 
 } // namespace
 
-bool ReadWorldManifest(const std::string& z, WorldManifest* out, std::string* error) {
+bool ReadZipEntry(const std::string& z, const std::function<bool(const std::string&)>& match, size_t maxBytes,
+                  std::string* name, std::string* data, std::string* error) {
     try {
         const size_t end = FindEnd(z);
         const uint32_t entries = Le(z, end + 10, 2);
@@ -86,30 +87,42 @@ bool ReadWorldManifest(const std::string& z, WorldManifest* out, std::string* er
             if (at + 46 + nameLength > z.size()) {
                 break;
             }
-            const std::string name = z.substr(at + 46, nameLength);
+            const std::string entry = z.substr(at + 46, nameLength);
             at += 46 + nameLength + extraLength + commentLength;
-            if (!IsManifestName(name)) {
+            if (!match(entry)) {
                 continue;
             }
             if (Le(z, local, 4) != kLocalSignature) {
-                throw std::runtime_error("The apworld is not a valid zip file.");
+                throw std::runtime_error("Not a valid zip file.");
             }
-            const size_t data = local + 30 + Le(z, local + 26, 2) + Le(z, local + 28, 2);
-            const nlohmann::json manifest = nlohmann::json::parse(Inflate(z, data, method, packed, unpacked), nullptr, false);
-            if (!manifest.is_object() || !manifest.contains("game") || !manifest.at("game").is_string() ||
-                !manifest.contains("world_version") || !manifest.at("world_version").is_string()) {
-                throw std::runtime_error("archipelago.json of the apworld has no game or world_version.");
-            }
-            out->game = manifest.at("game").get<std::string>();
-            out->worldVersion = manifest.at("world_version").get<std::string>();
-            out->module = name.substr(0, name.find('/'));
+            const size_t start = local + 30 + Le(z, local + 26, 2) + Le(z, local + 28, 2);
+            *data = Inflate(z, start, method, packed, unpacked, maxBytes);
+            *name = entry;
             return true;
         }
-        throw std::runtime_error("The apworld has no <package>/archipelago.json.");
+        throw std::runtime_error("The zip has no such entry.");
     } catch (const std::exception& e) {
         *error = e.what();
         return false;
     }
+}
+
+bool ReadWorldManifest(const std::string& z, WorldManifest* out, std::string* error) {
+    std::string name, text;
+    if (!ReadZipEntry(z, IsManifestName, kMaxManifestBytes, &name, &text, error)) {
+        *error = "The apworld has no readable <package>/archipelago.json: " + *error;
+        return false;
+    }
+    const nlohmann::json manifest = nlohmann::json::parse(text, nullptr, false);
+    if (!manifest.is_object() || !manifest.contains("game") || !manifest.at("game").is_string() ||
+        !manifest.contains("world_version") || !manifest.at("world_version").is_string()) {
+        *error = "archipelago.json of the apworld has no game or world_version.";
+        return false;
+    }
+    out->game = manifest.at("game").get<std::string>();
+    out->worldVersion = manifest.at("world_version").get<std::string>();
+    out->module = name.substr(0, name.find('/'));
+    return true;
 }
 
 } // namespace Archipelia::Lobby

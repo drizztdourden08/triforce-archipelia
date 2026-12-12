@@ -6,9 +6,16 @@
 
 #ifdef __cplusplus
 
+#include <cstddef>
+#include <functional>
 #include <string>
 
 namespace Archipelia::Lobby {
+
+// The first entry of a zip held in memory whose name `match` accepts: its name and its bytes (stored or deflated, at most
+// `maxBytes`). false (and `error`) when the zip is unreadable or holds no such entry.
+bool ReadZipEntry(const std::string& zipBytes, const std::function<bool(const std::string&)>& match, size_t maxBytes,
+                  std::string* name, std::string* data, std::string* error);
 
 struct WorldManifest {
     std::string game;
