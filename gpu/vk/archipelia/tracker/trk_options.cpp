@@ -56,23 +56,26 @@ bool options_pointer(PState& s, float x, float y, bool click) {
 
 float draw_options(ui::Ctx& c, PState& s, float x0, float x1, float top, float k) {
     const float cap = ui::lu(c, 64 * k), h = ui::lu(c, 48 * k), step = ui::lu(c, 54 * k), pad = ui::lu(c, 30);
-    const auto heading = [&](float y, const char* text) { ui::text_mid(c, c.f.strong, ui::lu(c, 50 * k), x0 + pad, y + cap * 0.55f, ui::kGoldHi, text); };
-    heading(top, "Items in the checks");
-    float y = top + cap;
+    // (the plates first: a row is lower than its text's line, and the next plate would cut the text's foot off)
+    float y = top + cap, screen = y;
     for (int i = 0; i < kOptRows; i++, y += step) {
-        if (i == 1) y += ui::lu(c, 20 * k), heading(y, "On screen"), y += cap;
-        const bool cursor = s.opt_cur == i, hover = s.opt_hover == i, on = row_on(i);
+        if (i == 1) screen = y + ui::lu(c, 20 * k), y = screen + cap;
+        const bool cursor = s.opt_cur == i;
         const ImVec2 a(x0, y), b(x1, y + h);
-        ui::plate(c, a, b, hover || cursor, true);
+        ui::plate(c, a, b, s.opt_hover == i || cursor, true);
         if (cursor) c.d->AddRectFilled(ImVec2(a.x - 10 * c.s, a.y + 6 * c.s), ImVec2(a.x - 4 * c.s, b.y - 6 * c.s), ui::kGoldHi);
-        const float my = y + h * 0.5f, side = h * 0.5f, bx = x1 - pad - side;
-        ui::text_mid_fit(c, c.f.body, ui::lu(c, 38 * ui::kType * k), x0 + pad, my, cursor ? ui::kGoldHi : ui::kInk, row_label(i), bx - x0 - pad * 2);
-        c.d->AddRect(ImVec2(bx, my - side * 0.5f), ImVec2(bx + side, my + side * 0.5f), on ? ui::kGoldHi : ui::kSoft, 0, 0, std::max(1.0f, c.s * 0.8f));
-        if (on) {   // (the tick of a checked row, as the list's)
-            const ImVec2 p0(bx + side * 0.2f, my), p1(bx + side * 0.42f, my + side * 0.28f), p2(bx + side * 0.82f, my - side * 0.28f);
-            c.d->AddLine(p0, p1, ui::kGoldHi, ui::lu(c, 6 * k)), c.d->AddLine(p1, p2, ui::kGoldHi, ui::lu(c, 6 * k));
-        }
         s.opt_rects[i] = ImVec4(a.x, a.y, b.x, b.y);
+    }
+    const auto heading = [&](float at, const char* text) { ui::text_mid(c, c.f.strong, ui::lu(c, 50 * k), x0 + pad, at + cap * 0.55f, ui::kGoldHi, text); };
+    heading(top, "Items in the checks"), heading(screen, "On screen");
+    for (int i = 0; i < kOptRows; i++) {
+        const float my = s.opt_rects[i].y + h * 0.5f, side = h * 0.5f, bx = x1 - pad - side;
+        const bool on = row_on(i);
+        ui::text_mid_fit(c, c.f.body, ui::lu(c, 38 * ui::kType * k), x0 + pad, my, s.opt_cur == i ? ui::kGoldHi : ui::kInk, row_label(i), bx - x0 - pad * 2);
+        c.d->AddRect(ImVec2(bx, my - side * 0.5f), ImVec2(bx + side, my + side * 0.5f), on ? ui::kGoldHi : ui::kSoft, 0, 0, std::max(1.0f, c.s * 0.8f));
+        if (!on) continue;
+        const ImVec2 p0(bx + side * 0.2f, my), p1(bx + side * 0.42f, my + side * 0.28f), p2(bx + side * 0.82f, my - side * 0.28f);   // (the tick, as the list's)
+        c.d->AddLine(p0, p1, ui::kGoldHi, ui::lu(c, 6 * k)), c.d->AddLine(p1, p2, ui::kGoldHi, ui::lu(c, 6 * k));
     }
     return y;
 }
