@@ -5,6 +5,7 @@
 #include <string>
 #include "../ap_log.h"
 #include "trk_panel.h"
+#include "trk_panel_names.h"
 #include "trk_types.h"
 
 namespace ap::trk {
@@ -18,6 +19,7 @@ std::atomic<int64_t> g_seen{0}, g_since{0};   // (the last frame the panel ran, 
 }
 
 void panel_set(int value) {
+    if (value & 0x40000000) return panel_name_put(value);   // (a chunk of a header name, not the page: host/archipelia/ap_panel_names.c)
     g_page.store(value >= 1 && value <= 3 ? value - 1 : kPanelNone, std::memory_order_relaxed);
     const int64_t t = value ? now_ms() : 0, before = g_seen.load(std::memory_order_relaxed);
     if (t && (!before || t - before >= kFresh)) g_since.store(t, std::memory_order_relaxed);   // (a new run: the panel just came)

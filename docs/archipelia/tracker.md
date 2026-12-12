@@ -59,6 +59,12 @@ game's Options screen gets our option tabs that way (host/oot_menu.c tells the r
 `HOS_OPT_GAME_OPTIONS`; vk_menu.cpp draws its tabs over the game's header and takes L and R from the game's own tab;
 nn_hid.c gives the game no input while ours shows and taps B when Back leaves ours). The panel is already tracked the same
 way (host/oot_menu.c `panel_page`: 0 Key Items, 1 Threads of Time, 2 Map, from the screens' vtables).
+The names in the header follow the game's: Key Items shows ??? while that page is locked, and other languages have their own.
+host/archipelia/ap_panel_names.c reads them twice a second from the panel's frame screen (vtable 0x84c08aa0): +0x30 is the
+head of its list of parts (links at part +0x48), the parts Pa_Category_00 to 02 are found by their name (+0x78), and in each the
+pane T_Text_00 is found by its name and holds the shown text's pointer 0x18 before its name slot. Every step is checked by name
+and text; a miss sends no name. The names reach the renderer as chunks of HOS_OPT_AP_PANEL's value with bit 30 set
+(`tracker/trk_panel_names.h`, `panel_name(tab)`; the English names until the host gives any).
 
 So the Tracker is a page of our menu layer, opened from the panel:
 
@@ -278,6 +284,7 @@ gpu/vk/archipelia/tracker/
   trk_panel_skin.h                      the panel's band, tab plates and background made into the skin
   trk_backdrop.h / .cpp                 the Tracker page's background
   trk_panel.h / .cpp                    the game's pause panel page (HOS_OPT_AP_PANEL)
+  trk_panel_names.h / .cpp              the three names the game's panel header shows, as the host read them (panel_name)
   trk_watch.h / .cpp                    the local watch, renderer half: detect list down, checked set up
   trk_icon_names.h / .cpp               an item or a location kind to the game's icon name
   trk_icons.h / .cpp                    the game's icons read from the owner's romfs at run time
@@ -306,6 +313,7 @@ gpu/vk/vk_api.h, host/oot_menu.c        HOS_OPT_AP_PANEL; hos_oot_panel_front
 host/nn_hid.c                           the Tracker's Back is the game's Back too
 gpu/vk/vk_menu.cpp, vk_menu.h,          kTrackerPage: opened from the panel, drawn, its input; menu_tracker_open
 gpu/vk/vk_replay.cpp                    HOS_OPT_AP_PANEL read; HOS_OPT_AP_TRK_* (with vk_api.h)
+host/archipelia/ap_panel_names.h / .c   the panel header's names read from the game's text panes (ap_loadlist.c's menu tick calls it)
 host/archipelia/ap_trkwatch.h / .c      the local watch, host half (pure: no game, no OS)
 host/archipelia/ap_trklink.h / .c       its channel and reads on the game thread (ap_link.c's tick calls it)
 host/archipelia/ap_watch.h / .c         ap_watch_location_now, the room watch's read, shared

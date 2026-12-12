@@ -10,6 +10,7 @@
 #include "ap_loadscreen.h"
 #include "ap_loadtrace.h"
 #include "ap_osfs.h"
+#include "ap_panel_names.h"
 #include "ap_slothook.h"
 
 #define REOPEN_NS 500000000LL   /* (not seen this long: the list was shut, and what it shows is read again when it opens) */
@@ -130,4 +131,5 @@ int ap_loadlist_refused_focus(int *slot) {
 void hos_archipelia_menu_tick(uint64_t screen) {
     ap_loadtrace_tick(screen);
     ap_loadlist_tick(screen);
+    ap_panel_names_tick(screen);   /* (the pause panel's header names, for the Tracker's header: ap_panel_names.c) */
 }
