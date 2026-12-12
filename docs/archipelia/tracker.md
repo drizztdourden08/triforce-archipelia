@@ -297,7 +297,8 @@ screen, the Save and Load lists and dialogs under the + menu, the minus panel on
 screen runs), our own menu and the Tracker page; also in the title, a loading or with the HUD hidden. It
 also goes and comes with the game's own HUD (cutscenes, the Master Sword's time travel, the game's HUD setting at off): after each update of `UIPlayerStatusScreen` the host says whether the
 game draws it (`HOS_OPT_AP_HUD_UP` (619), `host/archipelia/ap_hudshown.c`, by the rule of the screen's draw `8379bc90`: its visible
-flag +0x1a8 and its state +0x1a6, gone from the first frame of its Out), and `hud_up` holds that fresh for 150 ms of the game's frames;
+flag +0x1a8 and its state +0x1a6, gone from the first frame of its Out; gone too while the game's event or loading fade covers the picture, and
+while the game has taken the hearts away, as on the Game Over screen), and `hud_up` holds that fresh for 150 ms of the game's frames;
 `HOS_AP_HUD_TRACE=1` (`ap_hudtrace.c`) logs the judged state and the raw fields at each change. The host says a pause
 screen runs each frame (`HOS_OPT_AP_PAUSED` (618), `host/oot_menu.c`): the + menu and the Options by their screen, a list or
 dialog by a screen with a focused button that began while the + menu ran or under a second after it (never the HUD);

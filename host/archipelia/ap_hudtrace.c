@@ -7,20 +7,18 @@
 
 #define STOPPED_NS 100000000LL   /* (no update for this long: stopped) */
 
-/* A layout's root pane, its panes' first (f_80229650(wrapper + 0x40)): visible as f_8022aea0 sets it, alpha as f_802f8ac0 */
-typedef struct Root { int32_t mode, visible, alpha; } Root;   /* (the In or Out it is at, its visible bit, hundredths) */
 typedef struct Seen {
     ApHudRaw raw;
     uint8_t pad;
     int32_t updater[3];      /* the updater's pauses by screen number, +0xdc, +0xe0, +0xe4 */
-    Root screen, hearts;     /* the whole screen's layout, and its hearts' (screen + 0x318) */
+    ApHudRoot screen, hearts; /* the whole screen's layout, and its hearts' (screen + 0x318) */
     int32_t setting;         /* +0x389, +0x38a: the game's own HUD setting hides parts by itself, all of it */
 } Seen;
 
 static _Atomic int64_t last_ns;   /* the HUD's last update, 0: told stopped */
 
-static Root root_of(uint64_t wrapper) {
-    Root r = {-1, -1, -1};
+static ApHudRoot root_of(uint64_t wrapper) {
+    ApHudRoot r = {-1, -1, -1};
     uint8_t mode;
     uint32_t flags;
     float alpha;
@@ -31,6 +29,8 @@ static Root root_of(uint64_t wrapper) {
     return r;
 }
 
+ApHudRoot ap_hud_hearts(uint64_t screen) { return root_of(ap_peek64(ap_peek64(screen + 0x318) + 0x20)); }
+
 static void look(uint64_t screen, const ApHudRaw *raw, Seen *s) {
     memset(s, 0, sizeof *s);   /* (compared whole) */
     s->raw = *raw;
@@ -39,9 +39,9 @@ static void look(uint64_t screen, const ApHudRaw *raw, Seen *s) {
     static const int at[3] = {0xdc, 0xe0, 0xe4};
     for (int i = 0; i < 3; i++) ap_peek(updater + at[i], &s->updater[i], 4);
     s->screen = root_of(ap_peek64(screen + 0x28));
-    s->hearts = root_of(ap_peek64(ap_peek64(screen + 0x318) + 0x20));
+    s->hearts = ap_hud_hearts(screen);
     uint8_t setting[2] = {0};
-    if (ap_peek(screen + 0x389, setting, 2)) s->setting = setting[0] | setting[1] << 8;
+    if (ap_peek(screen + AP_HUD_AUTO_AT, setting, 2)) s->setting = setting[0] | setting[1] << 8;
 }
 
 void ap_hudtrace_status(uint64_t screen, const ApHudRaw *r, int up) {
@@ -80,7 +80,7 @@ void ap_hudtrace_fade(uint64_t screen, uint64_t vtable) {
     const int loading = vtable == AP_LOADING_FADE;
     ApHudRaw r;
     if (!ap_peek(screen + AP_HUD_RAW_AT, &r, sizeof r)) return;
-    const Root root = root_of(ap_peek64(screen + 0x28));
+    const ApHudRoot root = root_of(ap_peek64(screen + 0x28));
     const uint64_t now = 1ull << 63 | (uint64_t)r.state << 40 | (uint64_t)r.close_mode << 32 | (uint64_t)r.visible << 24 |
                          (uint64_t)(root.mode & 15) << 16 | (uint64_t)(root.visible & 1) << 12 | (uint64_t)(root.alpha & 0xff);
     if (atomic_exchange(&was[loading], now) == now) return;
