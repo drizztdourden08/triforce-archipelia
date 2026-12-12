@@ -88,7 +88,12 @@ Group group_of(int cat) {
 
 int count_of(const Step& step, const Held& held) {
     const std::string name = step.pouch;
-    if (name == "$pieces") return std::max(0, held.feed.pieces);
+    if (name == "$pieces") {   // (found in all; with no seed listed nothing names them)
+        int n = held.seed ? 0 : -1;
+        for (const auto& [item, have] : held.store)
+            if (item.rfind("Piece of Heart", 0) == 0) n += have;   // (the treasure chest game's has a name of its own)
+        return n;
+    }
     if (name == "$always") return 1;
     if (name[0] == '@') {
         const std::string logic = name.substr(1);
@@ -113,9 +118,9 @@ Look look_of(const Cell& cell, const Held& held) {
         }
         return s.pouch;
     };
-    if (!std::strcmp(cell.steps[0].pouch, "$pieces")) {   // (the game's picture for each number; the clear glass for none, or not known)
+    if (!std::strcmp(cell.steps[0].pouch, "$pieces")) {   // (the picture: the ones toward the next heart, clear glass at none; the number: all found)
         const int n = std::min(3, held.feed.pieces);
-        return Look{n > 0 ? "menu:CollectHeartPiece_0" + std::to_string(n - 1) : icon_of(cell.steps[0]), true, n >= 0 ? n : -1};
+        return Look{n > 0 ? "menu:CollectHeartPiece_0" + std::to_string(n - 1) : icon_of(cell.steps[0]), true, count_of(cell.steps[0], held)};
     }
     for (int i = cell.n - 1; i >= 0; i--) {
         const int count = count_of(cell.steps[i], held);

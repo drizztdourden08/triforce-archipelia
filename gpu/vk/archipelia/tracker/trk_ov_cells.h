@@ -8,8 +8,8 @@
 namespace ap::trk::ov {
 /// One step of a cell. pouch: the game's name of the item, counted by the inventory feed (oot_cheat_items.h) and also the
 /// name of its icon; "@Name": an item by the logic's name, held by the Tracker's store (what the save cannot give: bottles,
-/// trade items, keys); "$hearts": his most life over 4; "$pieces": his pieces of heart (0 to 3, -1 not
-/// known); "$always": held always (the green tunic). icon: the picture's name when it is not the pouch's
+/// trade items, keys); "$hearts": his most life over 4; "$pieces": the pieces of heart found in all (-1
+/// not known); "$always": held always (the green tunic). icon: the picture's name when it is not the pouch's
 struct Step { const char* pouch; const char* icon = nullptr; };
 struct Cell {
     Step steps[3];
@@ -27,6 +27,7 @@ struct Look { std::string icon; bool held = false; int amount = -1; int tier = -
 struct Held {
     std::map<std::string, int> store;   // the Tracker's store, by the logic's item name
     Feed feed;
+    bool seed = false;                  // a seed is listed: the store's names are known
 };
 Look look_of(const Cell& cell, const Held& held);
 int count_of(const Step& step, const Held& held);   // 0 not held (or not known)

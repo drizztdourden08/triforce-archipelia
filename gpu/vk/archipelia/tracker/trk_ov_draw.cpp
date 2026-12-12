@@ -57,7 +57,7 @@ void draw(ui::Ctx& c, const Hud& hud) {
     Cache& cache_now = cache();
     refresh(cache_now, on(kCounts));
     Held held;
-    held.store = cache_now.held, held.feed = feed();
+    held.store = cache_now.held, held.feed = feed(), held.seed = store().source() != Source::None;
     Pen pen;
     pen.c = &c, pen.edged = hud.edged, pen.digits = c.f.number ? c.f.number : c.f.strong;
     pen.cell = kCell * k, pen.gap = kGap * k;

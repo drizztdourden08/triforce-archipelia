@@ -10,6 +10,10 @@
 #include "trk_types.h"
 
 namespace ap::trk {
+/// The items held, by the logic's name: the items of our own checked locations and, in a room, the ones received. The room
+/// sends only the other worlds' items and its start_inventory (ap_client.h kItemsHandling), never our own finds, so none is twice
+std::map<std::string, int> held_all(Source source, const std::map<std::string, int>& received, const std::vector<Loc>& locs);
+
 class Store {
 public:
     /// a new seed: its locations (checked and access cleared). carry: the seed listed before is the same one (a room joined
@@ -23,13 +27,13 @@ public:
     void add_checked_ids(const std::vector<int64_t>& ids);      // Archipelago: newly checked
     /// local: the whole checked set, by location name (the save in play: trk_watch.h); dropped when `gen` is not the seed's
     void set_checked_names(uint64_t gen, const std::set<std::string>& names);
-    void set_held(const std::map<std::string, int>& held);       // the items held now, by the logic's item name
+    void set_held(const std::map<std::string, int>& held);       // the items received, by the logic's item name
     /// by index, as Work::locs; dropped when `gen` is not the seed's any more (begin or end came meanwhile)
     void set_access(uint64_t gen, const std::vector<Access>& access, const std::vector<int>& spheres);
     void set_status(const std::string& status);
     /// drops the rows not named (a local seed's spoiler lists fixed locations too; the world says which are shuffled)
     void keep_only(uint64_t gen, const std::set<std::string>& names);
-    std::map<std::string, int> held() const;                    // a copy of the items held now (the on-screen tracker reads it)
+    std::map<std::string, int> held() const;                    // held_all of now (the on-screen tracker reads it)
     uint64_t gen() const;
     Counts counts() const;                                      // the check counts, without the copy of the list
     uint64_t version() const;                                    // the snapshot's version, without the copy

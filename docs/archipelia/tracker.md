@@ -138,7 +138,7 @@ filter as they change, and the logic export's start, end or failure.
 | Item at each location, for whom | patch `placements` (own items) and `foreign` (`item`, `player`, `progression`) | `spoiler.txt`, its `Placement of N locations` lines |
 | AP location ids | patch `location_ids` (name to id) | none needed |
 | Checked | the server's checked set at slot connect plus `on_checked` (the bridge's A lines) | the game's flags: the bundle's `free[].flags/keys` read in the save in play by the local watch (below) |
-| Items held | received items (`on_items`, names from the data package) | start items plus the items of the checked locations |
+| Items held | received items (`on_items`, names from the data package) plus our own items of the checked locations: the room never sends those (`kItemsHandling`), `trk_store.h` `held_all` | start items plus the items of the checked locations |
 
 Start items are never counted twice. The bundle's `world.start` is the OOTRR settings' starting items: built into the seed,
 added by the search itself (`explore`, as logic.py), and never sent by the server. A room's `start_inventory` is another
@@ -269,13 +269,14 @@ line of 8 (strength, scale, wallet, then the bomb, arrow, seed, stick and nut ba
 medallions in one line of 9. A cell of more than one step (upgrades, ocarina, hookshot, giant's knife, magic) writes the step
 held, 1 to n, in gold where an amount (white) would go. A song held is drawn in the colour the game's songbook gives it (lifted
 a little to read on the picture), not held as its shape. The pieces of heart are the game's own glass heart with the quarters
-held over it (`CollectHeartPiece_00` to `_03`, in order), and the number 0 to 3 (none while not known).
+held over it (`CollectHeartPiece_00` to `_03`, in order), and the number beside it
+is every piece found in the seed so far (none while no seed is listed).
 
 Where the values come from: the host (`ap_hudfeed.c`) sends, every 250 ms and only while a setting is on (ids 612 to 616:
 want, state with bit 0 save loaded and bit 1 HUD hidden, rupees, pieces of heart, maps and compasses of ten
 dungeons) from the save's own values (CurrentRupee, the pouch's Obj_Heart_Piece, DungeonInfo.*.IsGetMap and IsGetCompass).
-The pieces are the ones held toward the next heart, 0 to 3, as the game counts them: a total found would need to know which
-hearts came from containers, and a randomizer shuffles those. Item amounts and
+The pieces sent are the ones held toward the next heart, 0 to 3, as the game counts them, for the picture; the number found in
+all is the store's, by name, since the game keeps none and a randomizer shuffles the heart containers too. Item amounts and
 held items come from the game's own inventory counts the renderer already keeps. Not readable from the save (no confirmed
 hash): small keys, boss keys, bottles and their contents, trade items. These come from the Tracker store's held items by
 the logic names (so only while a seed or room feeds the store). The check counts are the store's snapshot counts, taken again

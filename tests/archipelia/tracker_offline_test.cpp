@@ -106,6 +106,18 @@ int main() {
     st.begin(ap::trk::Source::Archipelago, rows);
     CHECK(st.snapshot().locs[0].access == ap::trk::Access::Unknown && st.take_work().held.empty());
 
+    // the items held: in a room the received ones and our own finds (the room never sends those back), not another player's;
+    // without a room (a local seed) our own finds alone
+    rows[0].ap_id = 1, rows[0].item = "Bow", rows[1].ap_id = 2, rows[1].item = "Hookshot", rows[1].own = false;
+    st.begin(ap::trk::Source::Archipelago, rows);
+    st.set_held({{"Bow", 1}});
+    CHECK(st.held() == (std::map<std::string, int>{{"Bow", 1}}));
+    st.set_checked_ids({1, 2});
+    CHECK(st.held() == (std::map<std::string, int>{{"Bow", 2}}));
+    st.begin(ap::trk::Source::Local, rows);
+    st.set_checked_names(st.gen(), {"HC Zeldas Letter"});
+    CHECK(st.held() == (std::map<std::string, int>{{"Bow", 1}}));
+
     // the panel's header: none while it does not run; fades in after its first frames
     CHECK(ap::trk::panel_page() == ap::trk::kPanelNone && ap::trk::panel_fade().names == 0.0f);
     ap::trk::panel_set(3);

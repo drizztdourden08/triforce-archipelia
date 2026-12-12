@@ -42,11 +42,7 @@ void spheres_of(const Bundle& b, const Store::Work& work, const std::vector<int>
 }
 
 std::map<std::string, int> held_items(const Store::Work& work) {
-    if (work.source != Source::Local) return work.held;
-    std::map<std::string, int> held;
-    for (const Loc& l : work.locs)
-        if (l.checked && l.own && !l.item.empty()) held[l.item]++;
-    return held;
+    return held_all(work.source, work.held, work.locs);
 }
 
 std::vector<Access> compute_access(const Bundle& b, const Store::Work& work) {

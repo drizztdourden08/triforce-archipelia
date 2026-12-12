@@ -7,8 +7,8 @@
 #include "trk_world.h"
 
 namespace ap::trk {
-/// The items held, by the logic's name: Archipelago, the received items (work.held); local, the items of the checked
-/// locations (every item of a local seed comes from one of its locations or from the start, which the world counts itself).
+/// The items held, by the logic's name: the items of our checked locations and, in a room, the received ones
+/// (trk_store.h held_all; the rest comes from the start, which the world counts itself).
 /// No item is counted twice: the world's `start` is the OOTRR settings' starting items, built into the seed and never sent
 /// by the server; the room's own start_inventory is a separate list (the apworld refuses OOTRR's start items there and
 /// pushes it as precollected), which the server sends as received items (location -2) and so arrives in work.held only
