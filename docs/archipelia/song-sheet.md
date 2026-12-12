@@ -21,8 +21,11 @@ Found by reading the game's code (the supported build). The screen is `UIOcarina
 | After | The playback and the effect; events read the same result and song | nothing |
 
 No button is pressed and no note is faked. The chosen song is dropped when the ocarina starts over, is put away or goes to
-another display before it was handed over. The sheet's A prompt shows the game's own message `PlayOcarina` in place of
-`PlayExample` (`834133e0`).
+another display before it was handed over. The sheet's A prompt (`834133e0`) reads "Play this song", a text of our own: none of the game's
+messages fits in every language (`BringAlong` is "Play" in English, "Attirer" in French). The prompt is a message object
+(the lookup `80a8afe0` fills it: the text's address, its byte count, an attribute word) handed to the text setter
+`80a87d10`; our call sits before that setter and points the object at our text, kept in guest memory of our own, so the game's
+messages (`PlayExample` is used elsewhere) are not touched. The messages of `LayoutMsg/Ocarina_00` are UTF-8 (encoding byte 0).
 
 Song ids: 0 Zelda's Lullaby, 1 Epona's, 2 Saria's, 3 the Sun's, 4 of Time, 5 of Storms, 6 Minuet, 7 Bolero, 8 Serenade,
 9 Requiem, 10 Nocturne, 11 Prelude, 12 the Scarecrow's, 13 none.

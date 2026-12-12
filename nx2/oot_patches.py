@@ -1714,12 +1714,12 @@ def patch_opening(s):
 # Archipelia: A on a learned song in the game's song sheet plays it (host/archipelia/ap_songsheet.c, docs/archipelia/song-sheet.md),
 # the supported build's functions: the sheet's input (f_832b4af0), the buttons held for a flow (f_8077d3c0), the notes read in a
 # frame (f_832b4df0), the two recognisers of a played song (f_832b7400, f_832b7600), the ocarina's display mode being set
-# (f_832b4390), its start over and its stop (f_832b3610, f_832b3b10), and the sheet's A prompt (f_834133e0, at its second look-up of
-# a message). The first five ask the host, which answers 1 when it did the function's work; the rest only tell it.
+# (f_832b4390), its start over and its stop (f_832b3610, f_832b3b10), and the sheet's A prompt (f_834133e0, where it sets its second
+# message on the prompt). The first five ask the host, which answers 1 when it did the function's work; the rest only tell it.
 _SONG_HEAD = "void %s(Ctx *__restrict A64_NOESC c) {\n"
 _SONG_ASK = "    if (hos_ap_song_%s(c)) return;   /* (Archipelia: the song sheet) */\n"
 _SONG_TELL = "    hos_ap_song_%s(c);   /* (Archipelia: the song sheet) */\n"
-_SONG_LABEL = "c->x[30] = 0x834134a4ULL; f_80a8afe0(c);\n"
+_SONG_LABEL = "c->x[30] = 0x834134c8ULL; f_80a87d10(c);\n"   # (the second message's set-on-the-prompt call)
 SONG_SHEET_SITES = (   # (the function, the text of it the line goes before, or None for its head, the line)
     ("f_832b4af0", None, _SONG_ASK % "sheet"), ("f_8077d3c0", None, _SONG_ASK % "held"), ("f_832b4df0", None, _SONG_ASK % "notes"),
     ("f_832b7400", None, _SONG_ASK % "known"), ("f_832b7600", None, _SONG_ASK % "known"),

@@ -18,8 +18,6 @@
 #define HELD_BUTTONS 0x8077d3c0ULL
 #define JUDGE 0x832b6e20ULL
 #define FROM_INPUT 0x832b2100ULL       /* f_832b4df0's return address in the per-frame input, its other caller the sheet's example */
-#define LABEL_EXAMPLE 0x83d6df87ULL    /* "PlayExample", the sheet's own A prompt in LayoutMsg/Ocarina_00 */
-#define LABEL_PLAY 0x83d8845fULL       /* "PlayOcarina", of the same file */
 #define NODE_MASK 0x20                 /* a hold checker's link to the buttons' mask */
 
 enum { RESULT = 0x114, PLAYED = 0x220, KIND = 0x230, LEARNED = 0x264, MODE = 0x278, NO_NOTES = 0x27d, EXAMPLE = 0x288 };
@@ -140,7 +138,29 @@ void hos_ap_song_reset(Ctx *c) {
     drop("the ocarina started over or stopped");
 }
 
-/* f_834133e0, before its second message is looked up (x2 where the label's pointer is): the sheet's A prompt */
+/* The sheet's A prompt, our own text. The game's message object (what f_80a8afe0 leaves in the sheet's frame, handed to the
+   text setter f_80a87d10 as its x1) is a UTF-8 text's address, its byte count and an attribute word; the messages of
+   LayoutMsg/Ocarina_00 are UTF-8 (MsgStdBn, encoding byte 0). The text is kept in guest memory of our own, never freed, so the
+   game's message data (PlayExample, used elsewhere) is not touched. */
+#define PROMPT_TEXT "Play this song"
+enum { OBJ_TEXT = 0x0, OBJ_BYTES = 0x8 };
+
+static uint64_t prompt_text(void) {
+    static _Atomic uint64_t at;
+    uint64_t a = atomic_load(&at);
+    if (a) return a;
+    a = hos_region_alloc(0x1000, 0x1000);
+    if (!a) return 0;
+    memcpy(GP(a), PROMPT_TEXT, sizeof PROMPT_TEXT);   /* (with its end) */
+    uint64_t none = 0;
+    if (atomic_compare_exchange_strong(&at, &none, a)) return a;
+    return none;   /* (another thread was first; ours stays unused) */
+}
+
+/* f_834133e0, before it sets the second message on the prompt (x1 the message object, the sheet's A prompt) */
 void hos_ap_song_prompt(Ctx *c) {
-    if (recomp_load64(c, c->x[2]) == LABEL_EXAMPLE) recomp_store64_sp(c, c->x[2], LABEL_PLAY);
+    const uint64_t text = prompt_text();
+    if (!text) return;
+    recomp_store64(c, c->x[1] + OBJ_TEXT, text);
+    recomp_store32(c, c->x[1] + OBJ_BYTES, sizeof PROMPT_TEXT - 1);
 }
