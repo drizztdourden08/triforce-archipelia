@@ -245,8 +245,10 @@ position (Middle or Screen edges) and the minimap's place (also Custom, which ke
 into columns and scales them evenly down if they do not fit; it sits above the room's plate when that shows.
 
 Where the values come from: the host (`ap_hudfeed.c`) sends, every 250 ms and only while a setting is on (ids 612 to 616:
-want, state with bit 0 save loaded and bit 1 HUD hidden, rupees, max life in quarter hearts, maps and compasses of ten
-dungeons) from the save's own values (CurrentRupee, MaxLife, DungeonInfo.*.IsGetMap and IsGetCompass). Item amounts and
+want, state with bit 0 save loaded and bit 1 HUD hidden, rupees, pieces of heart, maps and compasses of ten
+dungeons) from the save's own values (CurrentRupee, the pouch's Obj_Heart_Piece, DungeonInfo.*.IsGetMap and IsGetCompass).
+The pieces are the ones held toward the next heart, 0 to 3, as the game counts them: a total found would need to know which
+hearts came from containers, and a randomizer shuffles those. Item amounts and
 held items come from the game's own inventory counts the renderer already keeps. Not readable from the save (no confirmed
 hash): small keys, boss keys, bottles and their contents, trade items. These come from the Tracker store's held items by
 the logic names (so only while a seed or room feeds the store). The check counts are the store's snapshot counts, taken again

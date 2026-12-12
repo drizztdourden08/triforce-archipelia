@@ -3,9 +3,9 @@
 #include "../../vk_ui.h"
 
 namespace ap::trk {
-/// t's outline filled white, its own alpha kept: a copy made once (the menu's thread, in its frame), or nullptr when t has no
+/// t's shape in white, its rim at t's own alpha and its inside much clearer, so the game shows through: a copy made once (the menu's thread, in its frame), or nullptr when t has no
 /// pixels kept. Drawn in any colour it is a flat shape, where a tint over the picture itself only dims it
 const mkwvk::ui::Art* shape_of(const mkwvk::ui::Art* t);
-/// the picture over a..b as a silhouette: its shape in one pale half-clear tone with a dark edge, so it reads on dark ground and light
+/// the picture over a..b as a see-through silhouette: its shape once, in one pale tone, nothing dark under it
 void draw_silhouette(mkwvk::ui::Ctx& c, const mkwvk::ui::Art* t, ImVec2 a, ImVec2 b);
 }

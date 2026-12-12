@@ -52,7 +52,7 @@ constexpr Cell kCellsMasks[] = {
     {{{"@Poachers Saw"}}}, {{{"@Broken Sword"}}}, {{{"@Prescription"}}}, {{{"@Eyeball Frog"}}}, {{{"@Eyedrops"}}}, {{{"@Claim Check"}}},
 };
 constexpr Cell kCellsHearts[] = {
-    {{{"$hearts", "menu:CollectHeartBase_00"}}, 1, true},
+    {{{"$pieces", "menu:CollectHeartPiece_00"}}, 1, true},
     {{{"Item_FairyBless_MP"}, {"Item_FairyBless_MPDouble"}}, 2}, {{{"Item_FairyBless_DefenseDouble"}}},
     {{{"Item_Token_Gold"}}, 1, true},
 };
@@ -74,7 +74,7 @@ Group group_of(int cat) {
 
 int count_of(const Step& step, const Held& held) {
     const std::string name = step.pouch;
-    if (name == "$hearts") return held.feed.quarters > 0 ? held.feed.quarters / 4 : 0;
+    if (name == "$pieces") return std::max(0, held.feed.pieces);
     if (name[0] == '@') {
         const std::string logic = name.substr(1);
         if (logic == "Bottle") {   // (every bottle: the empty one, the filled ones and Ruto's Letter)
