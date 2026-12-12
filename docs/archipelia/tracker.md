@@ -276,13 +276,18 @@ while items are hidden.
 
 ### On-screen overlay
 
-A small tracker drawn over the game, bottom left of the HUD (owner, 2026-12-12). Seventeen settings, all off by default, saved in
+A small tracker drawn over the game, bottom left of the HUD (owner, 2026-12-12). Nineteen settings, all off by default, saved in
 `triforce_options.ini` and set in the "On screen" list among the options under the legend (R3, which the host passes as `HOS_MODS_PRESS_RS`, or O moves the cursor in; D-pad moves, A toggles,
 B or R3 goes back; the mouse clicks the rows; a toggle takes effect at once): `overlay_check_counts`, `overlay_items`,
 `overlay_equipment`, `overlay_upgrades`, `overlay_songs`, `overlay_stones_and_medallions`, `overlay_masks_and_trade_items`,
 `overlay_dungeons`, `overlay_hearts_and_magic`, and the counters under the item box, aligned right with it wherever the HUD's
 Custom placement puts the buttons, a row each from the top down: `overlay_rupees`, `overlay_bombs`, `overlay_bombchus`,
-`overlay_arrows`, `overlay_deku_seeds`, `overlay_deku_nuts`, `overlay_deku_sticks`, `overlay_magic_beans`. The blocks stack in
+`overlay_arrows`, `overlay_deku_seeds`, `overlay_deku_nuts`, `overlay_deku_sticks`, `overlay_magic_beans`, and two clocks left of the item box,
+their top at the box's top, stacked: `overlay_game_clock` (Hyrule's time of day, a sun from 06:00 to 18:00, else a moon) then
+`overlay_real_clock` (the PC's local time, a round face), "HH:MM" in 24 hours, in the counters' digits (`trk_ov_clocks.cpp`; one
+alone takes the top place). The host reads Hyrule's time (`ap_hudtime.c`: the time object at world + 0x510, its +0x28 the seconds since
+midnight, kept under 86400 by the clock's update) and feeds it as minutes through `HOS_OPT_AP_HUD_TIME` (615), -1 when unknown (that
+clock is not drawn); the Tracker page lists them as the counters' last line. The blocks stack in
 the corner from those turned on alone, and only once their pictures are read: none hangs over an empty place. The white songs
 have a thin gold edge once held. Held items show the game's
 picture, the others its shape alone in one pale half-clear tone with a dark edge (`trk_shape.cpp`). Drawn only in play with a save loaded, and hidden from the first frame of any pause screen: the + menu, the game's Options

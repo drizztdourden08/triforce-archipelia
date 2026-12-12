@@ -45,6 +45,8 @@ int main() {
     CHECK(near(under_items(items).x, 1749) && near(under_items(items).y, 569));
     const Box item_small = item_frame(true, 0, -10, 80);   // Custom: smaller, a tenth of the height lower
     CHECK(near(under_items(item_small).x, 1626 + 123 * 0.8f) && near(item_small.y0, 822 - 216 - 209 * 0.8f));
+    CHECK(near(beside_items(items).x, 1503 - 18) && near(beside_items(items).y, 945));   // (the clocks: left of the box, at its top)
+    CHECK(near(beside_items(item_small).x, 1626 - 141 * 0.8f) && near(beside_items(item_small).y, 606 + 123 * 0.8f));
     Box small = minimap_box(true, 0, 0, 80);
     CHECK(near(small.x1 - small.x0, 528) && near(small.y1, -700 + 272));
     Box same = minimap_box(true, 0, 0, 100);

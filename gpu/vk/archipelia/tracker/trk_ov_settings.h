@@ -4,7 +4,7 @@
 
 namespace ap::trk::ov {
 enum Cat { kCounts, kItems, kEquipment, kUpgrades, kSongs, kQuest, kMasks, kDungeons, kHearts,
-           kRupees, kBombs, kBombchus, kArrows, kSeeds, kNuts, kSticks, kBeans, kCats };   // (from kRupees on: the counters under the item box, trk_ov_counters.h)
+           kRupees, kBombs, kBombchus, kArrows, kSeeds, kNuts, kSticks, kBeans, kGameClock, kRealClock, kCats };   // (kRupees .. kBeans: the counters under the item box, trk_ov_counters.h; the two clocks left of it, trk_ov_clocks.h)
 const char* label(int cat);   // the Tracker page's list: "Check counts", "Items", ...
 bool on(int cat);
 void set(int cat, bool value);   // saved at once

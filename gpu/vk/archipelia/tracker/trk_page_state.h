@@ -21,7 +21,7 @@ struct Line {
 constexpr int kGroups = 2;            // Region, Sphere: what X cycles
 enum class Layout { List, Cards };    // how the sections are shown (A switches; kept while the game runs)
 
-constexpr int kOptRows = 18;   // trk_options.cpp: "Always shown", then the overlay's seventeen categories
+constexpr int kOptRows = 20;   // trk_options.cpp: "Always shown", then the overlay's nineteen categories
 
 struct PState {
     Filter filter = Filter::Available;

@@ -22,6 +22,9 @@ Box item_frame(bool custom, int x, int y, int scale, float ex = 0.0f, float half
 /// Where the counters' first row goes: its right end at the item box's own right edge, its middle just under its key
 Placed under_items(const Box& item_frame);
 
+/// Where the clocks go: their right end a small gap left of the item box's left edge, their top at the box's top
+Placed beside_items(const Box& item_frame);
+
 /// A block's size in cells
 struct Block { int cols = 1, rows = 1; };
 struct Plan {
