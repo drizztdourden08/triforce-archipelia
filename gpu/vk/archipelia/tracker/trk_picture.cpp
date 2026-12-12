@@ -33,7 +33,7 @@ void picture(ui::Ctx& c, const Loc& l, ImVec2 a, ImVec2 b, bool dim, ImU32 ink) 
     for (const char* name : names) {
         if (!name) continue;
         if (const ui::Art* t = icon(name, kCardIcon)) {
-            ui::image(c, t, a, b, ui::alpha(IM_COL32_WHITE, dim ? 0.45f : 1.0f));
+            draw_icon(c, t, a, b, dim);
             return;
         }
         if (!icon_gone(name, kCardIcon)) return;   // (still being read: the picture comes in a frame or two)

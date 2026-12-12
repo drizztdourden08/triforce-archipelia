@@ -44,6 +44,20 @@ const std::unordered_map<std::string, const char*>& exact() {
         // (names the folder has pictures for: the Master Sword, the Longshot, the Ocarina of Time, the two gauntlets)
         {"Master Sword", "Weapon_Sword_Master"}, {"Longshot", "Item_Longshot"}, {"Ocarina of Time", "Item_Ocarina_Time"},
         {"Silver Gauntlets", "Armor_Adult_Gauntlet_Silver"}, {"Golden Gauntlets", "Armor_Adult_Gauntlet_Gold"},
+        {"Progressive Magic Meter", "Item_FairyBless_MP"},
+        // (the menu archive's own: the rewards as the Load list shows them, the songs' symbols, the hearts)
+        {"Kokiri Emerald", "menu:DataFileImportantIcon_00"}, {"Goron Ruby", "menu:DataFileImportantIcon_01"},
+        {"Zora Sapphire", "menu:DataFileImportantIcon_02"}, {"Light Medallion", "menu:DataFileImportantIcon_03"},
+        {"Forest Medallion", "menu:DataFileImportantIcon_04"}, {"Fire Medallion", "menu:DataFileImportantIcon_05"},
+        {"Water Medallion", "menu:DataFileImportantIcon_06"}, {"Spirit Medallion", "menu:DataFileImportantIcon_07"},
+        {"Shadow Medallion", "menu:DataFileImportantIcon_08"}, {"Zeldas Lullaby", "menu:OcarinaMelodyIcon_00"},
+        {"Eponas Song", "menu:OcarinaMelodyIcon_01"}, {"Sarias Song", "menu:OcarinaMelodyIcon_02"},
+        {"Suns Song", "menu:OcarinaMelodyIcon_03"}, {"Song of Time", "menu:OcarinaMelodyIcon_04"},
+        {"Song of Storms", "menu:OcarinaMelodyIcon_05"}, {"Scarecrow Song", "menu:OcarinaMelodyIcon_06"},
+        {"Minuet of Forest", "menu:OcarinaMelodyIcon_07"}, {"Bolero of Fire", "menu:OcarinaMelodyIcon_08"},
+        {"Serenade of Water", "menu:OcarinaMelodyIcon_09"}, {"Requiem of Spirit", "menu:OcarinaMelodyIcon_10"},
+        {"Nocturne of Shadow", "menu:OcarinaMelodyIcon_11"}, {"Prelude of Light", "menu:OcarinaMelodyIcon_12"},
+        {"Heart Container", "menu:CollectHeartBase_00"}, {"Recovery Heart", "menu:HeartW_00_ASTC4x4"}, {"Heart", "menu:HeartW_00_ASTC4x4"},
     };
     return m;
 }
@@ -55,7 +69,7 @@ const char* family(const std::string& base) {
         {"Deku Nut", "Item_DekuNut"}, {"Deku Stick", "Item_DekuStick"}, {"Deku Sticks", "Item_DekuStick"},
         {"Deku Seeds", "Item_DekuSeed"}, {"Arrows", "Item_Arrow_Normal"}, {"Boss Key", "Item_Dungeon_BossKey"},
         {"Compass", "Item_Dungeon_Compass"}, {"Map", "Item_Dungeon_Map"}, {"Small Key", "Item_Dungeon_SmallKey"},
-        {"Small Key Ring", "Item_Dungeon_SmallKey"},
+        {"Small Key Ring", "Item_Dungeon_SmallKey"}, {"Piece of Heart", "menu:CollectHeartPiece_00"},
     };
     const auto it = m.find(base);
     return it == m.end() ? nullptr : it->second;
@@ -79,7 +93,7 @@ const char* item_icon(const std::string& item) {
     if (const auto it = exact().find(name); it != exact().end()) return it->second;
     if (name.rfind("Rupee", 0) == 0) return rupee(name);
     const size_t open = name.find(" (");
-    return open == std::string::npos ? nullptr : family(name.substr(0, open));
+    return family(name.substr(0, open));   // (npos: the whole name)
 }
 
 const char* location_icon(const std::string& location) {

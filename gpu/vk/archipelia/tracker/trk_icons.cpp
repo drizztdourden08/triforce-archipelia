@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <condition_variable>
 #include <cstdlib>
+#include <cstring>
 #include <deque>
 #include <map>
 #include <mutex>
@@ -10,13 +11,14 @@
 #include "imgui_internal.h"   // (RegisterUserTexture)
 #include "../../vk_game_tex.h"
 #include "../ap_log.h"
+#include "trk_icon_names.h"
 
 namespace ap::trk {
 namespace game_tex = ::mkwvk::game_tex;
 namespace {
 // (a row draws an icon about 60 px high: a 128 px copy is plenty, 64 KB, a sixteenth of 512's memory. A card draws it
-// 180 layout units wide: 180 px at 1080p, 240 at 1440p, 360 at 4K, so its copy is 256 px: sharp up to 1440p and still
-// clean at 4K, 256 KB each; the ones seen on screen only are read, a few dozen at most, so about 8 to 16 MB, never the
+// 212 layout units wide: 106 px at 1080p, 141 at 1440p, 212 at 4K, so its copy is 256 px: sharp at
+// each, 256 KB; the ones seen on screen only are read, a few dozen at most, so about 8 to 16 MB, never the
 // whole folder's 129. A picture is read at each size asked, so one used both ways is held twice)
 const char* const kFolder = "UI/Tex/Icon";
 
@@ -110,13 +112,29 @@ const mkwvk::ui::Art* get(const std::string& key) {
 
 namespace {
 std::string key_of(const char* name, int max_side) { return std::string(name) + "@" + std::to_string(max_side); }
+
+/// the menu's name of a picture it loads itself ("menu:" cut off), or nullptr for a file of the icons' folder
+const char* menu_picture(const char* name) {
+    const size_t n = sizeof kMenuPicture - 1;
+    return name && !std::strncmp(name, kMenuPicture, n) ? name + n : nullptr;
+}
 }
 
-const mkwvk::ui::Art* icon(const char* name, int max_side) { return name ? get(key_of(name, max_side)) : nullptr; }
+const mkwvk::ui::Art* icon(const char* name, int max_side) {
+    if (const char* own = menu_picture(name)) return mkwvk::ui::art(own);   // (the menu loaded it whole, whatever the side)
+    return name ? get(key_of(name, max_side)) : nullptr;
+}
 
 bool icon_gone(const char* name, int max_side) {
+    if (const char* own = menu_picture(name)) return !mkwvk::ui::art(own);
     std::lock_guard<std::mutex> lk(mu);
     const auto it = slots.find(key_of(name, max_side));
     return it != slots.end() && it->second.state == State::None;
+}
+
+void draw_icon(mkwvk::ui::Ctx& c, const mkwvk::ui::Art* t, ImVec2 a, ImVec2 b, bool dim) {
+    const float k = std::min((b.x - a.x) / t->w, (b.y - a.y) / t->h), w = t->w * k * 0.5f, h = t->h * k * 0.5f;
+    const ImVec2 m((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f);
+    mkwvk::ui::image(c, t, ImVec2(m.x - w, m.y - h), ImVec2(m.x + w, m.y + h), mkwvk::ui::alpha(IM_COL32_WHITE, dim ? 0.45f : 1.0f));
 }
 }

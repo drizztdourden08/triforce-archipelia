@@ -1,6 +1,7 @@
 // Archipelia: the service's rejoin of a saved room, and what is said while a seed is on and no room is connected.
 #include "ap_core.h"
 #include "ap_log.h"
+#include "tracker/trk_feed.h"
 
 namespace ap {
 
@@ -44,6 +45,7 @@ void Core::resend(const std::set<int64_t>& server_checked) {
     if (!ids.empty()) {
         log("sending " + std::to_string(ids.size()) + " checks the room does not have");
         client_->location_checks(ids);
+        trk::ap_checked(ids);
     }
     if (reported_.goal) client_->goal();   // (a goal the server already has changes nothing)
 }
