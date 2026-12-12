@@ -904,8 +904,6 @@ static const unsigned char oot_item_kinds[] = {OOT_CHEAT_ITEMS(OOT_NO_SECTION, O
 
 /* Archipelia: whether a save is loaded (the pouch answers; before that GameData holds a new game's values) */
 int oot_save_loaded(Ctx *c) { return oot_pouch_count(c, oot_item_names[0]) >= 0; }
-/* Archipelia: the pieces of heart Link holds toward his next heart, 0 to 3; -1 not known (the game's thread) */
-int oot_heart_pieces_held(Ctx *c) { return oot_pouch_count(c, "Obj_Heart_Piece"); }
 
 int oot_gamedata_bool(Ctx *c, uint32_t hash, int *value);   /* Archipelia: not static */
 int oot_gamedata_string(Ctx *c, uint32_t hash, char *buf, size_t size);   /* Archipelia: not static (the chest tool) */

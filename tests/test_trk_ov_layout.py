@@ -129,14 +129,14 @@ int main() {
     CHECK(minuet && !look_of(*minuet, none).held && look_of(*minuet, none).tint == 0);
     g_counts["Item_Melody_ForestMinuet"] = 1;
     CHECK(look_of(*minuet, none).held && look_of(*minuet, none).tint != 0);
-    // the pieces of heart: the game's picture for each number, the clear glass for none, and the number found in all (0 too); no seed: no number
+    // the pieces of heart: the game's heart with one quarter, whatever the number found in all (0 too); no seed: no number
     const Cell* pieces = find(kHearts, "$pieces");
-    CHECK(pieces && look_of(*pieces, none).held && look_of(*pieces, none).icon == "menu:CollectHeartPiece_03");
+    CHECK(pieces && look_of(*pieces, none).held && look_of(*pieces, none).icon == "menu:CollectHeartPiece_00");
     CHECK(look_of(*pieces, none).amount == -1 && look_of(*pieces, none).tier == -1);
-    Held zero; zero.feed.pieces = 0, zero.seed = true;
-    CHECK(look_of(*pieces, zero).amount == 0 && look_of(*pieces, zero).icon == "menu:CollectHeartPiece_03");
-    Held two; two.feed.pieces = 2, two.seed = true, two.store = {{"Piece of Heart", 25}, {"Piece of Heart (Treasure Chest Game)", 1}, {"Heart Container", 4}};
-    CHECK(look_of(*pieces, two).amount == 26 && look_of(*pieces, two).icon == "menu:CollectHeartPiece_01");
+    Held zero; zero.seed = true;
+    CHECK(look_of(*pieces, zero).amount == 0 && look_of(*pieces, zero).icon == "menu:CollectHeartPiece_00");
+    Held two; two.seed = true, two.store = {{"Piece of Heart", 25}, {"Piece of Heart (Treasure Chest Game)", 1}, {"Heart Container", 4}};
+    CHECK(look_of(*pieces, two).amount == 26 && look_of(*pieces, two).icon == "menu:CollectHeartPiece_00");
     if (!fails) std::puts("the on-screen tracker's cells");
     return fails ? 1 : 0;
 }

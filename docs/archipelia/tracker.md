@@ -268,15 +268,14 @@ game's Items page does), equipment in 6 (swords and shields; the green tunic, al
 line of 8 (strength, scale, wallet, then the bomb, arrow, seed, stick and nut bags), songs in two lines of 6, the stones and
 medallions in one line of 9. A cell of more than one step (upgrades, ocarina, hookshot, giant's knife, magic) writes the step
 held, 1 to n, in gold where an amount (white) would go. A song held is drawn in the colour the game's songbook gives it (lifted
-a little to read on the picture), not held as its shape. The pieces of heart are the game's own glass heart with the quarters
-held over it (`CollectHeartPiece_00` to `_03`, in order), and the number beside it
+a little to read on the picture), not held as its shape. The pieces of heart are the game's
+heart with one quarter (`CollectHeartPiece_00`), always, and the number beside it
 is every piece found in the seed so far (none while no seed is listed).
 
-Where the values come from: the host (`ap_hudfeed.c`) sends, every 250 ms and only while a setting is on (ids 612 to 616:
-want, state with bit 0 save loaded and bit 1 HUD hidden, rupees, pieces of heart, maps and compasses of ten
-dungeons) from the save's own values (CurrentRupee, the pouch's Obj_Heart_Piece, DungeonInfo.*.IsGetMap and IsGetCompass).
-The pieces sent are the ones held toward the next heart, 0 to 3, as the game counts them, for the picture; the number found in
-all is the store's, by name, since the game keeps none and a randomizer shuffles the heart containers too. Item amounts and
+Where the values come from: the host (`ap_hudfeed.c`) sends, every 250 ms and only while a setting is on (ids 612 to 616, 615 free:
+want, state with bit 0 save loaded and bit 1 HUD hidden, rupees, maps and compasses of ten
+dungeons) from the save's own values (CurrentRupee, DungeonInfo.*.IsGetMap and IsGetCompass).
+The number of pieces of heart is the store's, by name, since the game keeps none. Item amounts and
 held items come from the game's own inventory counts the renderer already keeps. Not readable from the save (no confirmed
 hash): small keys, boss keys, bottles and their contents, trade items. These come from the Tracker store's held items by
 the logic names (so only while a seed or room feeds the store). The check counts are the store's snapshot counts, taken again

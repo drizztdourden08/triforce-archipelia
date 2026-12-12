@@ -6,7 +6,6 @@ struct Feed {
     bool play = false;     // a save is in play and not loading, told within the last 1.5 s
     bool hidden = false;   // the HUD is hidden (its toggle)
     int rupees = -1;       // -1 not read
-    int pieces = -1;       // the pieces of heart he holds toward the next heart, 0 to 3, -1 not read
     int maps = 0;          // bit d the map of dungeon d (Deku Tree, Dodongo, Jabu, Forest, Fire, Water, Shadow, Spirit, Well, Ice Cavern), bit 10 + d its compass
 };
 Feed feed();

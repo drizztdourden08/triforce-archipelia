@@ -66,7 +66,7 @@ constexpr Cell kCellsMasks[] = {
     {{{"@Poachers Saw"}}}, {{{"@Broken Sword"}}}, {{{"@Prescription"}}}, {{{"@Eyeball Frog"}}}, {{{"@Eyedrops"}}}, {{{"@Claim Check"}}},
 };
 constexpr Cell kCellsHearts[] = {
-    {{{"$pieces", "menu:CollectHeartPiece_03"}}, 1, true},   // (the clear glass heart: look_of picks the one of the pieces held)
+    {{{"$pieces", "menu:CollectHeartPiece_00"}}, 1, true},   // (the heart with one quarter: the owner's pick, whatever the number)
     {{{"Item_FairyBless_MP"}, {"Item_FairyBless_MPDouble"}}, 2}, {{{"Item_FairyBless_DefenseDouble"}}},
     {{{"Item_Token_Gold"}}, 1, true},
 };
@@ -118,9 +118,8 @@ Look look_of(const Cell& cell, const Held& held) {
         }
         return s.pouch;
     };
-    if (!std::strcmp(cell.steps[0].pouch, "$pieces")) {   // (the picture: the ones toward the next heart, clear glass at none; the number: all found)
-        const int n = std::min(3, held.feed.pieces);
-        return Look{n > 0 ? "menu:CollectHeartPiece_0" + std::to_string(n - 1) : icon_of(cell.steps[0]), true, count_of(cell.steps[0], held)};
+    if (!std::strcmp(cell.steps[0].pouch, "$pieces")) {   // (never a silhouette: its number is written at 0 too)
+        return Look{icon_of(cell.steps[0]), true, count_of(cell.steps[0], held)};
     }
     for (int i = cell.n - 1; i >= 0; i--) {
         const int count = count_of(cell.steps[i], held);

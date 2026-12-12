@@ -320,9 +320,9 @@ enum { HOS_OPT_AP_PANEL = 608 }; // Archipelia
 enum { HOS_OPT_AP_TRK_DOWN = 609, HOS_OPT_AP_TRK_UP = 610, HOS_OPT_AP_TRK_ACTIVE = 611 }; // Archipelia
 /* Archipelia: the on-screen tracker's feed (host/archipelia/ap_hudfeed.c). HOS_OPT_AP_HUD_WANT, option: 1 while an overlay
    category is on. option_set: HOS_OPT_AP_HUD_STATE bit 0 a save in play (not loading), bit 1 the HUD hidden; HOS_OPT_AP_HUD_RUPEES
-   the rupees, HOS_OPT_AP_HUD_PIECES the pieces of heart he holds toward the next heart (0 to 3, -1 not read), HOS_OPT_AP_HUD_MAPS a mask: bit d the map of
+   the rupees, HOS_OPT_AP_HUD_MAPS a mask: bit d the map of
    dungeon d, bit 10 + d its compass (d: Deku Tree, Dodongo, Jabu, Forest, Fire, Water, Shadow, Spirit, Well, Ice Cavern) */
-enum { HOS_OPT_AP_HUD_WANT = 612, HOS_OPT_AP_HUD_STATE = 613, HOS_OPT_AP_HUD_RUPEES = 614, HOS_OPT_AP_HUD_PIECES = 615, HOS_OPT_AP_HUD_MAPS = 616 }; // Archipelia
+enum { HOS_OPT_AP_HUD_WANT = 612, HOS_OPT_AP_HUD_STATE = 613, HOS_OPT_AP_HUD_RUPEES = 614, HOS_OPT_AP_HUD_MAPS = 616 }; // Archipelia
 /* Archipelia: HOS_OPT_AP_GOTO, the pause panel and the Tracker asking each other (host/oot_menu.c, gpu/vk/archipelia/tracker/trk_panel.h).
    option_set by the host: 1 a click on the Tracker's name in the panel's header, the menu opens the Tracker from the page that runs.
    option, read by the host: the panel page + 1 (1 Key Items, 2 Threads of Time, 3 Map) the Tracker is being left toward (L, R or a

@@ -1,18 +1,17 @@
 /* Archipelia: the on-screen tracker's feed (see ap_hudfeed.h). Idle (one option call) while no overlay category is on.
-   The pieces of heart come from the pouch; every other value is read from GameData by a hash that host/hos_main.c (oot_discord_refresh) or ap_mapcompass.c already uses */
+   Every value is read from GameData by a hash that host/hos_main.c (oot_discord_refresh) or ap_mapcompass.c already uses */
 #include "ap_hudfeed.h"
 #include <stdio.h>
 #include "ap_gamedata.h"
 #include "oot_gamedata.h"
 
 /* gpu/vk/vk_api.h HOS_OPT_AP_HUD_WANT .. HOS_OPT_AP_HUD_MAPS (the same numbers) */
-enum { AP_OPT_HUD_WANT = 612, AP_OPT_HUD_STATE = 613, AP_OPT_HUD_RUPEES = 614, AP_OPT_HUD_PIECES = 615, AP_OPT_HUD_MAPS = 616 };
+enum { AP_OPT_HUD_WANT = 612, AP_OPT_HUD_STATE = 613, AP_OPT_HUD_RUPEES = 614, AP_OPT_HUD_MAPS = 616 };
 #define AP_HUD_EVERY_NS 250000000LL
 #define AP_HASH_RUPEES 0xa77921d7u     /* PlayerStatus.CurrentRupee */
 #define AP_HUD_DUNGEONS 10
 
 extern uint32_t hos_gameplay_hud_hidden;   /* host/hos_wide_ui.c: the HUD hidden by its toggle */
-int oot_heart_pieces_held(Ctx *c);          /* host/hos_main.c: from the pouch */
 int rx_option(int id, int otherwise);
 void rx_option_set(int id, int value);
 
@@ -53,7 +52,6 @@ void ap_hudfeed_tick(Ctx *c, int64_t now_ns) {
     if (!ready) return;
     if (!hashed) hash_flags();
     rx_option_set(AP_OPT_HUD_RUPEES, read_int(&gd, AP_HASH_RUPEES));
-    rx_option_set(AP_OPT_HUD_PIECES, oot_heart_pieces_held(c));
     int maps = 0;   /* bit d: the map of dungeon d, bit 10 + d: its compass */
     for (int k = 0; k < 2; k++)
         for (int d = 0; d < AP_HUD_DUNGEONS; d++)
