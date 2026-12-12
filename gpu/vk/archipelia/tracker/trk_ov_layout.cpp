@@ -13,12 +13,12 @@ Span hud_span(bool edges, float pic_x, float pic_w, float pic_h, float grid_x, f
     return Span{x0, x0 + w};
 }
 
-Box minimap_box(bool custom, int x, int y, int scale) {
+Box minimap_box(bool custom, int x, int y, int scale, float ex, float half_x) {
     const float cx = 1530.0f, cy = -700.0f, hw = 330.0f, hh = 340.0f;
     float fx = x / 100.0f, fy = y / 100.0f, k = scale / 100.0f;
     if (!custom || (x == 0 && y == 0 && scale == 100) || std::fabs(fx) > 0.15f || std::fabs(fy) > 0.15f || k < 0.75f || k > 1.25f) k = 1, fx = fy = 0;
-    const float lx = std::max(0.0f, 1920.0f * 0.99f - hw * k), ly = std::max(0.0f, 1080.0f * 0.99f - hh * k);
-    const float mx = std::min(lx, std::max(-lx, cx + 2.0f * 1920.0f * fx)), my = std::min(ly, std::max(-ly, cy + 2.0f * 1080.0f * fy));
+    const float lx = std::max(0.0f, half_x * 0.99f - hw * k), ly = std::max(0.0f, 1080.0f * 0.99f - hh * k);
+    const float mx = std::min(lx, std::max(-lx, cx + ex + 2.0f * half_x * fx)), my = std::min(ly, std::max(-ly, cy + 2.0f * 1080.0f * fy));
     return Box{mx - hw * k, my - hh * k, mx + hw * k, my + hh * k};
 }
 

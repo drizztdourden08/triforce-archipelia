@@ -31,6 +31,7 @@ public:
     void keep_only(uint64_t gen, const std::set<std::string>& names);
     std::map<std::string, int> held() const;                    // a copy of the items held now (the on-screen tracker reads it)
     uint64_t gen() const;
+    Counts counts() const;                                      // the check counts, without the copy of the list
     uint64_t version() const;                                    // the snapshot's version, without the copy
     Source source() const;
 

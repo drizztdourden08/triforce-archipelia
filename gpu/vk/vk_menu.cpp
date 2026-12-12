@@ -11409,10 +11409,6 @@ Showing showing_now() {
     s.earned = s.earned || (!s.start && (ap::notice_showing() || ap::load_marks_showing() || ap::trk::ov::showing()));   // Archipelia: or one of its toasts, the Load list's marks, or the on-screen tracker
     return s;
 }
-/// The overlays of a w x h window, after ui::begin. ((Triforce, 11-22, N64 Classic) under: the list the options' own screens
-/// go into (the open menu, the game tab's header, the Mods entry; the Full panel while it is under them), for N64 Classic's TV
-/// to take in (menu_tv_layer); null: one list for all, as before. The FPS counter, the notice and benchmark mode's panel stay
-/// over the window, flat: a counter in a corner the curve takes away is no counter)
 /// Archipelia: the on-screen tracker over the game's HUD (tracker/trk_ov_draw.cpp): the HUD's settings, and the HUD's soft edge
 void draw_tracker_overlay(ui::Ctx& c, uint32_t w, uint32_t h) {
     ap::trk::ov::Hud hud;
@@ -11421,6 +11417,10 @@ void draw_tracker_overlay(ui::Ctx& c, uint32_t w, uint32_t h) {
     hud.plate = ap::badge_showing(), hud.edged = &edged_text;
     ap::trk::ov::draw(c, hud);
 }
+/// The overlays of a w x h window, after ui::begin. ((Triforce, 11-22, N64 Classic) under: the list the options' own screens
+/// go into (the open menu, the game tab's header, the Mods entry; the Full panel while it is under them), for N64 Classic's TV
+/// to take in (menu_tv_layer); null: one list for all, as before. The FPS counter, the notice and benchmark mode's panel stay
+/// over the window, flat: a counter in a corner the curve takes away is no counter)
 void draw_overlays(uint32_t w, uint32_t h, const Showing& s, ImDrawList* under) {
     {   // (the easing's step: the time since the last drawing, a quarter of the way in 1/60 s)
         static int64_t last = 0;

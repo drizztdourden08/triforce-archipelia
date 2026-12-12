@@ -7,7 +7,7 @@
 namespace ap::trk::ov {
 namespace {
 struct Dungeon { const char* label; const char* logic; bool small_keys, boss_key; };
-constexpr Dungeon kDungeons[10] = {
+constexpr Dungeon kTable[10] = {
     {"DT", "Deku Tree", false, false}, {"DC", "Dodongos Cavern", false, false}, {"JJ", "Jabu Jabus Belly", false, false},
     {"FO", "Forest Temple", true, true}, {"FI", "Fire Temple", true, true}, {"WA", "Water Temple", true, true},
     {"SH", "Shadow Temple", true, true}, {"SP", "Spirit Temple", true, true}, {"BW", "Bottom of the Well", true, false},
@@ -33,7 +33,7 @@ void draw_dungeons(const Pen& p, const Held& held, ImVec2 origin) {
         if (const ui::Art* art = icon(rows[r], 128))
             draw_icon(*p.c, art, ImVec2(origin.x, origin.y + (r + 1) * step), ImVec2(origin.x + p.cell, origin.y + (r + 1) * step + p.cell), false);
     for (int d = 0; d < 10; d++) {
-        const Dungeon& g = kDungeons[d];
+        const Dungeon& g = kTable[d];
         const float x = origin.x + (d + 1) * step;
         edged_at(p, p.c->f.strong, p.cell * 0.4f, x + p.cell * 0.5f - ui::size_of(p.c->f.strong, p.cell * 0.4f, g.label).x * 0.5f, origin.y + p.cell * 0.5f, false, ui::kGoldHi, g.label);
         const std::string name = g.logic;
