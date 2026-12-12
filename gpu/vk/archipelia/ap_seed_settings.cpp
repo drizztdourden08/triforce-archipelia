@@ -18,12 +18,21 @@ std::string seed_settings_path(const std::string& mods_folder, const std::string
     return (fs::path(mods_folder) / mod_folder_name(seed_key) / "ootrr" / "settings.json").string();
 }
 
-bool patch_settings_string(const std::string& patch_bytes, const std::string& seed_key, std::string& settings, std::string& error) {
-    std::string text;
-    if (!Archipelia::Lobby::ReadZipEntry(patch_bytes, "patch.json", kMaxPatchJson, &text, &error)) return false;
-    const json root = json::parse(text, nullptr, false);
-    if (root.is_discarded() || !root.is_object() || !root.contains("seed_key") || !root["seed_key"].is_string() ||
-        root["seed_key"].get<std::string>() != seed_key) {
+bool patch_json_text(const std::string& patch_bytes, std::string& text, std::string& error) {
+    return Archipelia::Lobby::ReadZipEntry(patch_bytes, "patch.json", kMaxPatchJson, &text, &error);
+}
+
+bool patch_json_of_file(const std::string& file, std::string& text, std::string& error) {
+    std::ifstream f(fs::path(file), std::ios::binary);
+    if (!f) { error = "the patch " + file + " could not be read"; return false; }
+    const std::string bytes((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+    return patch_json_text(bytes, text, error);
+}
+
+bool patch_settings_of(const std::string& patch_json, const std::string& seed_key, std::string& settings, std::string& error) {
+    const json root = json::parse(patch_json, nullptr, false);
+    if (root.is_discarded() || !root.is_object()) { error = "the patch's patch.json could not be read"; return false; }
+    if (!seed_key.empty() && (!root.contains("seed_key") || !root["seed_key"].is_string() || root["seed_key"].get<std::string>() != seed_key)) {
         error = "the patch is not the seed " + seed_key + "'s";
         return false;
     }
@@ -35,14 +44,17 @@ bool patch_settings_string(const std::string& patch_bytes, const std::string& se
     return true;
 }
 
+bool patch_settings_string(const std::string& patch_bytes, const std::string& seed_key, std::string& settings, std::string& error) {
+    std::string text;
+    return patch_json_text(patch_bytes, text, error) && patch_settings_of(text, seed_key, settings, error);
+}
+
 bool find_patch_settings(const std::string& patches_folder, const std::string& seed_key, std::string& settings, std::string& error) {
     std::error_code ec;
     for (fs::directory_iterator it(patches_folder, ec), end; !ec && it != end; it.increment(ec)) {
         if (!it->is_regular_file(ec) || it->path().extension() != ".apootrr") continue;
-        std::ifstream f(it->path(), std::ios::binary);
-        const std::string bytes((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
-        std::string why;
-        if (patch_settings_string(bytes, seed_key, settings, why)) return true;
+        std::string text, why;
+        if (patch_json_of_file(it->path().string(), text, why) && patch_settings_of(text, seed_key, settings, why)) return true;
     }
     error = "no patch of the seed " + seed_key + " in " + patches_folder;
     return false;
@@ -86,12 +98,14 @@ bool SeedSettings::pump(const std::string& ootrr_exe, const std::string& patches
                         const std::string& seed_key, std::string& said) {
     if (proc_) return finish(said);
     if (seed_key.empty() || tried_ == seed_key || !mod_installed(mods_folder, seed_key)) return false;
-    tried_ = seed_key;
     path_ = seed_settings_path(mods_folder, seed_key);
     std::error_code ec;
-    if (fs::exists(path_, ec)) return false;
+    if (fs::exists(path_, ec)) { tried_ = seed_key; return false; }
     std::string error;
-    if (start(ootrr_exe, patches_folder, seed_key, error)) return false;
+    const bool started = start(ootrr_exe, patches_folder, seed_key, error);
+    if (started) { tried_ = seed_key; return false; }
+    if (told_ == seed_key + error) return false;   // (the patch may still be on its way: tried again, said once)
+    told_ = seed_key + error;
     said = "The seed's settings could not be read from its patch: " + error + ".";
     return true;
 }

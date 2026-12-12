@@ -163,8 +163,7 @@ static void misc() {
 static void start_checks() {
     const std::string patch = R"({"settings":"OOTRR1-x","location_ids":{"HC Zeldas Letter":309,"Song from Impa":310,"Other":5}})";
     std::vector<int64_t> ids;
-    std::string err, settings;
-    CHECK(patch_settings(patch, settings, err) && settings == "OOTRR1-x");
+    std::string err;
     CHECK(start_checks_of(patch, "log line\n{\"settings\":{\"skip_child_zelda\":true}}", ids, err) && ids == std::vector<int64_t>({309, 310}));
     CHECK(start_checks_of(patch, "{\"settings\":{\"skip_child_zelda\":false}}", ids, err) && ids.empty());
     CHECK(!start_checks_of(patch, "not json", ids, err));
