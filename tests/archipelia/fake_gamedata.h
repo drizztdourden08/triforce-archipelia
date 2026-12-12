@@ -10,7 +10,7 @@
 #define FAKE_LOG 1024
 
 typedef struct FakeGame {
-    int ready, event_playing, keys_unreadable;
+    int ready, event_playing, keys_unreadable, no_link, kills;   /* no_link: kill_link finds no Link; kills: lives it took */
     struct { uint32_t hash; int value; } flag[FAKE_FLAGS];
     int n_flags;
     int has_life; int64_t life;

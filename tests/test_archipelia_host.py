@@ -1,4 +1,4 @@
-"""Archipelia host logic (host/archipelia/*.c except ap_osfs.c, ap_gamedata_oot.c, ap_link.c, ap_slothook.c and the Load list's ap_load*.c,
+"""Archipelia host logic (host/archipelia/*.c except ap_osfs.c, ap_gamedata_oot.c, ap_link.c, ap_link_life.c, ap_slothook.c and the Load list's ap_load*.c,
 which need the host build).
 
 Compiled and run here: tests/archipelia/host_logic_test.c with the fake game (tests/archipelia/fake_gamedata.c): the seed

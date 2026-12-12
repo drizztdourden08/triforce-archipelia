@@ -1,5 +1,5 @@
-/* Archipelia: DeathLink. Out: Life (an Int) falling from above 0 to 0 sends `Y`, once per death. In: `K` sets Life to 0
-   through the game's Int setter when no event plays, answers `k 1` (done), `k 2` (already 0) or `k 0` (dropped). */
+/* Archipelia: DeathLink. Out: Life (an Int) falling from above 0 to 0 sends `Y`, once per death. In: `K` sets Link's live life to 0
+   (ap_link_life.c; the Int mirrored after) when no event plays, answers `k 1` (done), `k 2` (already 0) or `k 0` (dropped). */
 #pragma once
 #include <stdint.h>
 #include "ap_gamedata.h"

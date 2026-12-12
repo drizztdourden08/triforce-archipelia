@@ -2,6 +2,7 @@
 Version: 0.6.1
 Date: 11. 12. 2026
   Bugfixes:
+    - Archipelia: A received DeathLink now kills Link through his live life, not only the GameData mirror (I-102).
     - Build: Make Triforce.exe's icon from the crest when no hookshot.res came with the source (I-96).
 ---------------------------------------------------------------------------------------------------
 Version: 0.6.0

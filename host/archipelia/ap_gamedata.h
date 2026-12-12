@@ -10,6 +10,7 @@ typedef struct ApGameData {
     int (*set_int)(void *self, uint32_t hash, int32_t v);
     int (*collected)(void *self, uint64_t object_key); /* 1, 0, -1 table unreadable */
     int (*event_playing)(void *self);                  /* EventMgr +104 non-zero */
+    int (*kill_link)(void *self);                      /* Link's live life set to 0: 1 done, 0 no Link in play right now */
 } ApGameData;
 #define AP_HASH_LIFE 0x31ab5580u
 #define AP_HASH_LOADING_BANC 0xef2b60c2u
