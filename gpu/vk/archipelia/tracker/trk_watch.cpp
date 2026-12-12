@@ -1,5 +1,6 @@
 // Archipelia: the Tracker's local watch, renderer half (see trk_watch.h)
 #include "trk_watch.h"
+#include "trk_world.h"
 #include <atomic>
 #include <cstdlib>
 #include <deque>

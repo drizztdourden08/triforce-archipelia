@@ -5,9 +5,10 @@
 // (host/archipelia/ap_trkwatch.h) and sends back which are set; the store gets the whole checked set.
 #pragma once
 #include <cstdint>
-#include "trk_world.h"
 
 namespace ap::trk {
+struct Bundle;   // trk_world.h: kept out of this header, which the menu includes without the JSON library
+
 void watch_open(uint64_t gen, const Bundle& b);   // the worker, a local seed's world exported (`gen`: the store's seed)
 void watch_close();                               // no local seed listed: the host stops reading
 

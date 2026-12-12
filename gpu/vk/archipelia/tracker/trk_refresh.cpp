@@ -7,6 +7,7 @@
 #include "trk_store.h"
 #include "trk_sweep.h"
 #include "trk_watch.h"
+#include "trk_world.h"
 
 namespace ap::trk {
 namespace {

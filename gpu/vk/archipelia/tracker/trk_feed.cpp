@@ -8,6 +8,7 @@
 #include "trk_refresh.h"
 #include "trk_store.h"
 #include "trk_watch.h"
+#include "trk_world.h"
 
 namespace ap::trk {
 namespace fs = std::filesystem;
