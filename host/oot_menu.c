@@ -27,6 +27,7 @@
    at 2160: the renderer's guides plate ends with it, game_grid.h guide_band_x1) */
 #define OPTIONS_SCREEN_VTABLE 0x84c0f108ULL
 #define PAUSE_SCREEN_VTABLE 0x84c0baa8ULL
+#define PANEL_FRAME_VTABLE 0x84c08aa0ULL   /* (Archipelia: the pause panel's frame, run on each of its pages) */
 #define OPTIONS_FROM_PAUSE_NS 500000000LL   /* (the pause menu's last update, at most this long before the Options' first) */
 void rx_option_set(int id, int value);   /* rx_backend.c */
 /* ((Triforce, 11-22) Both halves': the guest reads, a screen's list of entries and its buttons' boxes, and benchmark mode's
@@ -316,7 +317,6 @@ void hos_hid_drag(int dx, int dy, int right);   /* (nn_hid.c: as the camera's mo
    the Map page has no screen of its own: the panel's frame 0x84c08aa0 runs alone (it runs under the pause menu too).
    The mouse is the page's while it is shown (no focused button on Key Items or the Map: the stones, the floors and the
    world map are not the framework's buttons). 0x84c08300, its 30 Pa_MelodyIcon_00, is the game's HUD of songs */
-#define PANEL_FRAME_VTABLE 0x84c08aa0ULL
 static volatile int map_page;   /* (hos_oot_menu_tick: the frame runs, and neither other page nor the pause menu) */
 static int panel_page_vt(uint64_t vt) {
     return vt == 0x84c07798ULL ? 0 : vt == 0x84c04a18ULL ? 1 : vt == PANEL_FRAME_VTABLE && map_page ? 2 : -1;
