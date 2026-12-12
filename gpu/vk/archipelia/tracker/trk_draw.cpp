@@ -17,7 +17,7 @@ std::string ago(int64_t ms) {
 }
 
 /// Live, when the last change was, and at the right Available N and Checked X / Total; the y under it
-float draw_live(ui::Ctx& c, const PState& s, float x0, float x1, float top) {
+float draw_live(ui::Ctx& c, PState& s, float x0, float x1, float top) {
     const float h = ui::lu(c, 90), my = top + h * 0.5f, px = ui::lu(c, 44 * ui::kType);
     const bool live = s.snap.source != Source::None;
     ui::diamond(c, ImVec2(x0 + ui::lu(c, 30), my), ui::lu(c, 14), live ? ui::alpha(ui::kGoldHi, 0.6f + 0.4f * c.pulse) : ui::kDim);
@@ -28,6 +28,7 @@ float draw_live(ui::Ctx& c, const PState& s, float x0, float x1, float top) {
     const std::string right = "Available " + std::to_string(n.available) + "     Checked " + std::to_string(n.checked) + " / " +
                               std::to_string(n.total);
     ui::text_mid_right(c, c.f.strong, px, x1, my, ui::kInk, right.c_str());
+    draw_view_toggle(c, s, x1 - ui::size_of(c.f.strong, px, right.c_str()).x - ui::lu(c, 60), my);
     ui::separator(c, x0, x1, top + h);
     return top + h + ui::lu(c, 24);
 }
@@ -71,9 +72,9 @@ void draw_side(ui::Ctx& c, PState& s, float x0, float x1, float top) {
     draw_legend(c, x0, x1, y + ui::lu(c, space::kHeadAbove) * 0.5f);
 }
 
-void draw_prompts(ui::Ctx& c) {
-    const ui::Prompt list[] = {{ui::kUpDown, "Choose"}, {ui::kFaceY, "Filter", "F"}, {ui::kFaceX, "Group", "G"},
-                               {ui::kTabs, "Pages"}, {ui::kBack, "Back"}};
+void draw_prompts(ui::Ctx& c, const PState& s) {
+    const ui::Prompt list[] = {{ui::kUpDown, "Choose"}, {ui::kConfirm, s.layout == Layout::List ? "Cards" : "List"},
+                               {ui::kFaceY, "Filter", "F"}, {ui::kFaceX, "Group", "G"}, {ui::kTabs, "Pages"}, {ui::kBack, "Back"}};
     ui::prompt_bar(c, list, (int)(sizeof list / sizeof *list));
 }
 }
@@ -90,7 +91,8 @@ void page_draw(ui::Ctx& c) {
     if (s.snap.source == Source::None && note.empty()) note = "Join a room on the Archipelia tab, or switch a seed on with the Randomizer tab, and its checks show here.";
     else if (!s.lines.size() && note.empty()) note = "Nothing here with this filter.";
     const float rows_top = draw_note(c, note, bd.pane0, bd.pane1, body);
-    draw_rows(c, s, bd.pane0, bd.pane1, bd.bar0, bd.bar1, rows_top, bottom);
-    draw_prompts(c);
+    if (s.layout == Layout::Cards) draw_cards(c, s, bd.pane0, bd.pane1, bd.bar0, bd.bar1, rows_top, bottom);
+    else draw_rows(c, s, bd.pane0, bd.pane1, bd.bar0, bd.bar1, rows_top, bottom);
+    draw_prompts(c, s);
 }
 }

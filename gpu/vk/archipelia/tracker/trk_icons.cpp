@@ -2,6 +2,7 @@
 #include "trk_icons.h"
 #include <algorithm>
 #include <condition_variable>
+#include <cstdlib>
 #include <deque>
 #include <map>
 #include <mutex>
@@ -13,7 +14,10 @@
 namespace ap::trk {
 namespace game_tex = ::mkwvk::game_tex;
 namespace {
-constexpr uint32_t kMaxSide = 128;   // (a row draws an icon about 60 px high: a 128 px copy is plenty, a sixteenth of 512's memory)
+// (a row draws an icon about 60 px high: a 128 px copy is plenty, 64 KB, a sixteenth of 512's memory. A card draws it
+// 180 layout units wide: 180 px at 1080p, 240 at 1440p, 360 at 4K, so its copy is 256 px: sharp up to 1440p and still
+// clean at 4K, 256 KB each; the ones seen on screen only are read, a few dozen at most, so about 8 to 16 MB, never the
+// whole folder's 129. A picture is read at each size asked, so one used both ways is held twice)
 const char* const kFolder = "UI/Tex/Icon";
 
 enum class State { Asked, Read, Made, None };
@@ -48,7 +52,7 @@ game_tex::Image shrink(game_tex::Image in, uint32_t max_side) {
 }
 
 /// the file's first texture (an icon file holds the one picture), or false
-bool read_icon(const std::string& name, game_tex::Image& out) {
+bool read_icon(const std::string& name, uint32_t max_side, game_tex::Image& out) {
     const std::string file = name + ".bntx.zs";
     bool ok = false;
     mkwvk::ui::game_files(kFolder, file.c_str(), [&](const std::string& found, const std::vector<unsigned char>& bytes) {
@@ -56,7 +60,7 @@ bool read_icon(const std::string& name, game_tex::Image& out) {
         game_tex::Bntx bntx;
         ok = bntx.parse(std::vector<unsigned char>(bytes)) && !bntx.entries.empty() && bntx.decode(bntx.entries[0], out);
     });
-    if (ok) out = shrink(std::move(out), kMaxSide);
+    if (ok) out = shrink(std::move(out), max_side);
     return ok;
 }
 
@@ -64,14 +68,16 @@ void reader() {
     std::unique_lock<std::mutex> lk(mu);
     for (;;) {
         cv.wait(lk, [] { return !asked.empty(); });
-        const std::string name = asked.back();   // (the newest first: the rows on screen now, not those scrolled past)
+        const std::string key = asked.back();   // (the newest first: the rows on screen now, not those scrolled past)
         asked.pop_back();
         lk.unlock();
+        const size_t at = key.rfind('@');   // (the key: name@side)
+        const std::string name = key.substr(0, at);
         game_tex::Image img;
-        const bool ok = read_icon(name, img);
+        const bool ok = read_icon(name, (uint32_t)std::atoi(key.c_str() + at + 1), img);
         if (!ok) log("the Tracker's picture " + name + " could not be read from the game's files");
         lk.lock();
-        Slot& s = slots[name];
+        Slot& s = slots[key];
         s.state = ok ? State::Read : State::None, s.img = std::move(img);
     }
 }
@@ -102,5 +108,15 @@ const mkwvk::ui::Art* get(const std::string& key) {
 }
 }
 
-const mkwvk::ui::Art* icon(const char* name) { return name ? get(name) : nullptr; }
+namespace {
+std::string key_of(const char* name, int max_side) { return std::string(name) + "@" + std::to_string(max_side); }
+}
+
+const mkwvk::ui::Art* icon(const char* name, int max_side) { return name ? get(key_of(name, max_side)) : nullptr; }
+
+bool icon_gone(const char* name, int max_side) {
+    std::lock_guard<std::mutex> lk(mu);
+    const auto it = slots.find(key_of(name, max_side));
+    return it != slots.end() && it->second.state == State::None;
+}
 }

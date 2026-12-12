@@ -140,8 +140,32 @@ column at the left (Available, Locked, Checked, All; then Group by: Region, Sphe
 (a heading per group with its checked count, then rows: location name, the item's name and its player's name on a value
 plate; "-" when the item is not known), the guides band at the bottom (Y Filter, X Group, B Back; L and R tabs).
 
-Input: L and R tabs, Y next filter, X next grouping, B back; Up and Down move the cursor, the right stick and the wheel
-scroll; the mouse points rows and filters and clicks them; keys as the menu binds the Switch's buttons.
+Input: L and R tabs, Y next filter, X next grouping, **A the layout (List or Cards)**, B back; Up and Down move the cursor,
+the right stick and the wheel scroll; the mouse points rows and filters and clicks them; keys as the menu binds the Switch's
+buttons. A does nothing else here, and a mouse click (which may arrive as A) never switches the layout: the mouse has the
+List and Cards plates in the live line (the left column is full: Filter, Group by and the legend).
+
+### Cards
+
+A second layout of the same sections (owner, 2026-12-12: "a toggle on a button to switch into card mode to view everything,
+with the icon/graphics being prominent"). Same filter, grouping and headings (name, checked / total); under a heading the
+section's locations are a grid of 3 to 6 cards (4 on a 16:9 screen), each on the value plate (orange for a progression item,
+dark for the others, dimmed when checked) with:
+
+- the item's picture, over half the card's height, centred at the top (`trk_picture.cpp`): the game's icon of the item; where
+  the game has none (songs, medallions, hearts, Piece of Heart, other games' items) the icon of the location's kind when it
+  has one (Gold Skulltula, Deku Scrub); else an emblem drawn with the UI's helpers: a diamond outline with the item's first
+  letter, or a question mark when the item is not known. A picture that cannot be read falls through the same way;
+- the item's name, the location's name (up to two lines), the player's name when the item is another player's;
+- the status mark in the top right corner on a small dark disc (`mark`, as the rows and the legend).
+
+Text is `kInk` or `kSoft` on a dark plate and `kValueOnInk` on the orange one. Icons are read at 256 px for cards (rows keep
+128), only for the cards on screen: 256 KB each, 8 to 16 MB for the ones seen in a session, sharp up to 1440p and clean at 4K.
+
+Cursor: Up and Down move a grid row, Left and Right a card, crossing from a section's last card to the next section's first;
+page jumps, Home, End, the stick (a grid row a tick), the wheel (a grid row a notch) and the pointer work as in the list. The
+cursor is the same location in both layouts and after a filter or grouping change, and stays in view; a list that gets
+shorter never stays scrolled past its end. The layout is kept while the game runs.
 
 ### Legend
 
@@ -184,6 +208,10 @@ gpu/vk/archipelia/tracker/
   trk_page.cpp                          its state and input
   trk_draw.cpp, trk_draw_tabs.cpp,      the page drawn with the game's UI pieces: live line, filter column, prompts;
   trk_draw_rows.cpp                     the header's page strip; the sections and rows with the scrollbar
+  trk_draw_cards.cpp                    the cards layout: the grid of cards under each heading
+  trk_cards_nav.cpp                     the cursor's Up and Down in the grid
+  trk_picture.cpp                       a card's picture: the item's icon, the location kind's, or an emblem
+  trk_draw_view.cpp                     the List and Cards plates in the live line (the mouse's switch)
 gpu/vk/archipelia/ap_core*.cpp          feed the store (slot connected, items, checks, room closed)
 gpu/vk/archipelia/lobby/lobby_zip.*     ReadZipEntry (the patch's patch.json)
 gpu/vk/vk_ui.h                          kFaceX, kFaceY prompts (the game's X and Y icons)
