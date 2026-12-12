@@ -14,7 +14,7 @@ inline int64_t now_ms() {
 
 enum class Access { Unknown, Locked, Available, Checked };
 enum class Filter { Available, Locked, Checked, All };
-enum class Group { Region, Sphere, Map };
+enum class Group { Region, Sphere };
 enum class Source { None, Archipelago, Local };
 
 constexpr int kNoSphere = -1;   // a location the sweep from our own items never reaches (it needs another world's item)

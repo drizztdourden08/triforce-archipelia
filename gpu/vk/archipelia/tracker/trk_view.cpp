@@ -25,7 +25,7 @@ const char* filter_name(Filter f) {
     }
 }
 
-const char* group_name(Group g) { return g == Group::Region ? "Region" : g == Group::Sphere ? "Sphere" : "Map"; }
+const char* group_name(Group g) { return g == Group::Region ? "Region" : "Sphere"; }
 
 bool passes(const Loc& l, Filter f) {
     switch (f) {

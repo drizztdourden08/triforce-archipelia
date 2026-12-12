@@ -43,13 +43,12 @@ float draw_note(ui::Ctx& c, const std::string& text, float x0, float x1, float t
 }
 
 /// One entry of the left column: its plate, its name, its count at the right; the chosen one's gold bar
-void entry(ui::Ctx& c, ImVec4& rect, float x0, float x1, float y, const char* name, const std::string& count, bool chosen, bool hover,
-           bool dim) {
+void entry(ui::Ctx& c, ImVec4& rect, float x0, float x1, float y, const char* name, const std::string& count, bool chosen, bool hover) {
     const float h = ui::lu(c, 92);
     const ImVec2 a(x0, y), b(x1, y + h);
     ui::plate(c, a, b, hover, true);
     if (chosen) c.d->AddRectFilled(ImVec2(a.x - 10 * c.s, a.y + 8 * c.s), ImVec2(a.x - 4 * c.s, b.y - 8 * c.s), ui::kGoldHi);
-    const ImU32 ink = dim ? ui::kDim : chosen ? ui::kGoldHi : ui::kInk;
+    const ImU32 ink = chosen ? ui::kGoldHi : ui::kInk;
     ui::text_mid(c, c.f.strong, ui::lu(c, 44 * ui::kType), x0 + ui::lu(c, 30), y + h * 0.5f, ink, name);
     if (!count.empty()) ui::text_mid_right(c, c.f.body, ui::lu(c, 42), x1 - ui::lu(c, 30), y + h * 0.5f, ui::kSoft, count.c_str());
     rect = ImVec4(a.x, a.y, b.x, b.y);
@@ -63,13 +62,13 @@ void draw_side(ui::Ctx& c, PState& s, float x0, float x1, float top) {
     ui::text_mid(c, c.f.strong, ui::lu(c, 50), x0 + ui::lu(c, 30), y + cap * 0.55f, ui::kGoldHi, "Filter");
     y += cap;
     for (int i = 0; i < 4; i++, y += step)
-        entry(c, s.filter_rects[i], x0, x1, y, filter_name((Filter)i), std::to_string(counts[i]), (int)s.filter == i, s.hover_filter == i, false);
+        entry(c, s.filter_rects[i], x0, x1, y, filter_name((Filter)i), std::to_string(counts[i]), (int)s.filter == i, s.hover_filter == i);
     y += ui::lu(c, space::kHeadAbove) * 0.5f;
     ui::text_mid(c, c.f.strong, ui::lu(c, 50), x0 + ui::lu(c, 30), y + cap * 0.55f, ui::kGoldHi, "Group by");
     y += cap;
-    for (int i = 0; i < 3; i++, y += step)
-        entry(c, s.group_rects[i], x0, x1, y, group_name((Group)i), i < kGroupsNow ? "" : "soon", (int)s.group == i,
-              s.hover_group == i && i < kGroupsNow, i >= kGroupsNow);
+    for (int i = 0; i < kGroups; i++, y += step)
+        entry(c, s.group_rects[i], x0, x1, y, group_name((Group)i), "", (int)s.group == i, s.hover_group == i);
+    draw_legend(c, x0, x1, y + ui::lu(c, space::kHeadAbove) * 0.5f);
 }
 
 void draw_prompts(ui::Ctx& c) {
@@ -91,10 +90,7 @@ void page_draw(ui::Ctx& c) {
     if (s.snap.source == Source::None && note.empty()) note = "Join a room on the Archipelia tab, or switch a seed on with the Randomizer tab, and its checks show here.";
     else if (!s.lines.size() && note.empty()) note = "Nothing here with this filter.";
     const float rows_top = draw_note(c, note, bd.pane0, bd.pane1, body);
-    if (s.group == Group::Map && s.snap.source != Source::None) {   // (the map at the left of the pane, the rows at its right)
-        draw_map(c, s, bd.pane0, bd.cont1, rows_top, bottom);
-        draw_rows(c, s, bd.panel0, bd.pane1, bd.bar0, bd.bar1, rows_top, bottom);
-    } else draw_rows(c, s, bd.pane0, bd.pane1, bd.bar0, bd.bar1, rows_top, bottom);
+    draw_rows(c, s, bd.pane0, bd.pane1, bd.bar0, bd.bar1, rows_top, bottom);
     draw_prompts(c);
 }
 }
