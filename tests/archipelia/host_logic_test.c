@@ -119,6 +119,27 @@ static void test_locations(void) {
     ap_session_free(&ses);
 }
 
+/* I-98: a shop's purchase count is an Int flag (get_bool has none): bought once or more is a check */
+static void test_int_flag_location(void) {
+    begin(1);
+    char line[64];
+    snprintf(line, sizeof line, "S\t%s\t1", KEY);
+    send(line);
+    fake_int(&game, "Shop_SoldNum.Test", 0);
+    send("L\t200\tShop_SoldNum.Test\t");
+    send("E");
+    drain();
+    tick(500);
+    drain();
+    CHECK(!has("C\t"));
+    fake_int(&game, "Shop_SoldNum.Test", 1);
+    tick(500);
+    tick(500);
+    drain();
+    CHECK(has("C\t200"));
+    ap_session_free(&ses);
+}
+
 static void test_goal(void) {
     begin(1);
     char line[64];
@@ -453,6 +474,7 @@ static void test_new_game_auto_link(void) {
 int main(void) {
     test_state();
     test_locations();
+    test_int_flag_location();
     test_goal();
     test_deliver();
     test_deliver_retry_and_aside();

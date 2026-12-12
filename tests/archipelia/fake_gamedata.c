@@ -81,7 +81,16 @@ static int f_set_bool(void *self, uint32_t hash, int v) {
 
 static int64_t f_get_int(void *self, uint32_t hash) {
     const FakeGame *g = me(self);
+    for (int i = 0; i < g->n_ints; i++)
+        if (g->ints[i].hash == hash) return g->ints[i].value;
     return hash == AP_HASH_LIFE && g->has_life ? g->life : INT64_MIN;
+}
+
+void fake_int(FakeGame *g, const char *name, int64_t value) {
+    const uint32_t hash = oot_murmur3(name);
+    for (int i = 0; i < g->n_ints; i++)
+        if (g->ints[i].hash == hash) { g->ints[i].value = value; return; }
+    if (g->n_ints < 64) g->ints[g->n_ints].hash = hash, g->ints[g->n_ints++].value = value;
 }
 
 static int f_set_int(void *self, uint32_t hash, int32_t v) {

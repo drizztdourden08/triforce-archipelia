@@ -116,8 +116,11 @@ void ap_watch_forget(ApWatch *w) {
 }
 
 static int location_now(const ApWatchLoc *l, const ApGameData *gd) {
-    for (int i = 0; i < l->n_flags; i++)
-        if (gd->get_bool(gd->self, l->flags[i]) == 1) return 1;
+    for (int i = 0; i < l->n_flags; i++) {
+        const int on = gd->get_bool(gd->self, l->flags[i]);
+        if (on == 1) return 1;
+        if (on < 0 && gd->get_int(gd->self, l->flags[i]) > 0) return 1;   /* (a count in the Int table, like Shop_SoldNum.*: bought once or more) */
+    }
     for (int i = 0; i < l->n_keys; i++)
         if (gd->collected(gd->self, l->keys[i]) == 1) return 1;
     return 0;

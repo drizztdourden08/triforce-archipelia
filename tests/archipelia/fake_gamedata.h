@@ -14,6 +14,8 @@ typedef struct FakeGame {
     struct { uint32_t hash; int value; } flag[FAKE_FLAGS];
     int n_flags;
     int has_life; int64_t life;
+    struct { uint32_t hash; int64_t value; } ints[64];   /* Int flags (fake_int), read by get_int */
+    int n_ints;
     uint64_t collected_key[FAKE_KEYS];
     int n_collected;
     struct { uint32_t hash; int value; int is_int; } log[FAKE_LOG];   /* every setter that ran, in order */
@@ -26,6 +28,7 @@ void fake_flag(FakeGame *g, uint32_t hash, int value);               /* makes th
 void fake_named(FakeGame *g, const char *prefix, const char *key, int value);   /* the same for "<prefix><key>" */
 int fake_value(const FakeGame *g, uint32_t hash);                    /* 1, 0, -1 no such flag */
 int fake_named_value(const FakeGame *g, const char *prefix, const char *key);
+void fake_int(FakeGame *g, const char *name, int64_t value);        /* makes the Int flag "<name>" (not a Bool), or sets it */
 void fake_collect(FakeGame *g, uint64_t key);
 int fake_log_index(const FakeGame *g, uint32_t hash, int value);     /* first log entry (hash, value), -1 none */
 #endif
