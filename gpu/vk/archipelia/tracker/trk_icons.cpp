@@ -1,4 +1,4 @@
-// Archipelia: the game's own icons on the Tracker's rows, and its world map's pictures (see trk_icons.h)
+// Archipelia: the game's own icons on the Tracker's rows (see trk_icons.h)
 #include "trk_icons.h"
 #include <algorithm>
 #include <condition_variable>
@@ -15,11 +15,6 @@ namespace game_tex = ::mkwvk::game_tex;
 namespace {
 constexpr uint32_t kMaxSide = 128;   // (a row draws an icon about 60 px high: a 128 px copy is plenty, a sixteenth of 512's memory)
 const char* const kFolder = "UI/Tex/Icon";
-// (the layouts' textures: the world map, 4608 x 3360, halved: the page draws it about 1100 px wide; 15 MB, not 62)
-constexpr uint32_t kLayoutMaxSide = 2400;
-const char* const kLayoutFolder = "UI/Layout2Archive";
-const char* const kLayoutFile = "Common.Product.100.Nin_Ounce_NVN2.bntx.zs";
-const std::string kLayoutKey = "layout/";   // (a slot's key: an icon's name has no '/')
 
 enum class State { Asked, Read, Made, None };
 struct Slot {
@@ -65,19 +60,6 @@ bool read_icon(const std::string& name, game_tex::Image& out) {
     return ok;
 }
 
-/// the texture `name` of the layouts' archive (the menus' own pictures, the world map among them), or false
-bool read_layout(const std::string& name, game_tex::Image& out) {
-    bool ok = false;
-    mkwvk::ui::game_files(kLayoutFolder, kLayoutFile, [&](const std::string& found, const std::vector<unsigned char>& bytes) {
-        if (ok || found != kLayoutFile) return;
-        game_tex::Bntx bntx;
-        const game_tex::Bntx::Entry* e = nullptr;
-        ok = bntx.parse(std::vector<unsigned char>(bytes)) && (e = bntx.find(name.c_str())) && bntx.decode(*e, out);
-    });
-    if (ok) out = shrink(std::move(out), kLayoutMaxSide);
-    return ok;
-}
-
 void reader() {
     std::unique_lock<std::mutex> lk(mu);
     for (;;) {
@@ -86,8 +68,7 @@ void reader() {
         asked.pop_front();
         lk.unlock();
         game_tex::Image img;
-        const bool layout = name.compare(0, kLayoutKey.size(), kLayoutKey) == 0;
-        const bool ok = layout ? read_layout(name.substr(kLayoutKey.size()), img) : read_icon(name, img);
+        const bool ok = read_icon(name, img);
         if (!ok) log("the Tracker's picture " + name + " could not be read from the game's files");
         lk.lock();
         Slot& s = slots[name];
@@ -122,5 +103,4 @@ const mkwvk::ui::Art* get(const std::string& key) {
 }
 
 const mkwvk::ui::Art* icon(const char* name) { return name ? get(name) : nullptr; }
-const mkwvk::ui::Art* layout_art(const char* name) { return name ? get(kLayoutKey + name) : nullptr; }
 }

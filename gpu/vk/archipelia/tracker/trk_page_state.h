@@ -14,6 +14,8 @@ struct Line {
     int loc = -1;
 };
 
+constexpr int kGroups = 2;            // Region, Sphere: what X cycles
+
 struct PState {
     Filter filter = Filter::Available;
     Group group = Group::Region;
@@ -25,7 +27,7 @@ struct PState {
     bool follow = true;                // keep the cursor in view (off once the wheel scrolls)
     bool leave = false;
     // (the pointer's places, pixels, as drawn: x0, y0, x1, y1)
-    ImVec4 filter_rects[4] = {}, group_rects[3] = {}, tab_rects[4] = {};
+    ImVec4 filter_rects[4] = {}, group_rects[kGroups] = {}, tab_rects[4] = {};
     std::vector<ImVec4> line_rects;   // (by line; zero when not shown)
     ImVec4 list_rect = {};
     int shown = 0;                     // lines that fit the list, as last drawn
@@ -37,10 +39,11 @@ void rebuild(PState& s);              // the sections and lines again (the snaps
 bool row_line(const PState& s, int i);
 inline bool inside(const ImVec4& r, float x, float y) { return r.z > r.x && x >= r.x && x < r.z && y >= r.y && y < r.w; }
 
-constexpr int kGroupsNow = 3;         // Region, Sphere, Map (the groups X cycles; one past here would be listed dim, "soon")
 constexpr int kGameTabs = 3;          // the panel's own pages before ours: Key Items, Threads of Time, Map
 constexpr const char* kTabNames[kGameTabs + 1] = {"Key Items", "Threads of Time", "Map", "Tracker"};
 void draw_tabs(ui::Ctx& c, PState& s);                                  // trk_draw_tabs.cpp
 void draw_rows(ui::Ctx& c, PState& s, float x0, float x1, float bar0, float bar1, float top, float bottom);   // trk_draw_rows.cpp
-void draw_map(ui::Ctx& c, PState& s, float x0, float x1, float top, float bottom);                            // trk_draw_map.cpp
+void mark(ui::Ctx& c, Access a, ImVec2 m);                              // trk_legend.cpp: a row's status mark
+ImU32 name_ink(Access a);                                               // its name's colour
+void draw_legend(ui::Ctx& c, float x0, float x1, float top);
 }

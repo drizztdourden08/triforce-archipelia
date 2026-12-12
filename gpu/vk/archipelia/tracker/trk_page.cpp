@@ -63,8 +63,8 @@ void set_filter(PState& s, int f) {
     sound(0);
 }
 
-void set_group(PState& s, int g) {   // (Region, Sphere, Map: Map lists by region, as Region, beside the world map)
-    s.group = (Group)((g + kGroupsNow) % kGroupsNow);
+void set_group(PState& s, int g) {   // (Region, Sphere)
+    s.group = (Group)((g + kGroups) % kGroups);
     rebuild(s), s.follow = true;
     log_view(s, "view changed");
     sound(0);
@@ -74,12 +74,12 @@ bool pointer(PState& s, const Input& in, bool click) {
     const float x = (float)in.mx, y = (float)in.my;
     int hf = -1, hg = -1, ht = -1;
     for (int i = 0; i < 4; i++) if (inside(s.filter_rects[i], x, y)) hf = i;
-    for (int i = 0; i < 3; i++) if (inside(s.group_rects[i], x, y)) hg = i;
+    for (int i = 0; i < kGroups; i++) if (inside(s.group_rects[i], x, y)) hg = i;
     for (int i = 0; i < kGameTabs; i++) if (inside(s.tab_rects[i], x, y)) ht = i;
     bool changed = hf != s.hover_filter || hg != s.hover_group || ht != s.hover_tab;
     s.hover_filter = hf, s.hover_group = hg, s.hover_tab = ht;
     if (click && hf >= 0 && hf != (int)s.filter) set_filter(s, hf), changed = true;
-    if (click && hg >= 0 && hg < kGroupsNow && hg != (int)s.group) set_group(s, hg), changed = true;
+    if (click && hg >= 0 && hg != (int)s.group) set_group(s, hg), changed = true;
     if (click && ht >= 0) s.leave = true, changed = true;
     for (int i = 0; i < (int)s.line_rects.size(); i++) {
         if (!row_line(s, i) || !inside(s.line_rects[i], x, y) || i == s.sel) continue;
