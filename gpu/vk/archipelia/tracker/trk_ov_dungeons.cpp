@@ -29,9 +29,12 @@ void put(const Pen& p, ImVec2 a, const char* icon_name, int count, bool held, bo
 void draw_dungeons(const Pen& p, const Held& held, ImVec2 origin) {
     const float step = p.cell + p.gap;
     const char* const rows[4] = {"Item_Dungeon_Map", "Item_Dungeon_Compass", "Item_Dungeon_SmallKey", "Item_Dungeon_BossKey"};
+    const ui::Art* arts[4];
+    bool ready = true;
+    for (int r = 0; r < 4; r++) arts[r] = icon(rows[r], 128), ready &= arts[r] != nullptr;   // (nullptr while it is read)
+    if (!ready) return;   // (the letters come with their pictures, never alone)
     for (int r = 0; r < 4; r++)   // (the row's picture, a column before the dungeons')
-        if (const ui::Art* art = icon(rows[r], 128))
-            draw_icon(*p.c, art, ImVec2(origin.x, origin.y + (r + 1) * step), ImVec2(origin.x + p.cell, origin.y + (r + 1) * step + p.cell), false);
+        draw_icon(*p.c, arts[r], ImVec2(origin.x, origin.y + (r + 1) * step), ImVec2(origin.x + p.cell, origin.y + (r + 1) * step + p.cell), false);
     for (int d = 0; d < 10; d++) {
         const Dungeon& g = kTable[d];
         const float x = origin.x + (d + 1) * step;
