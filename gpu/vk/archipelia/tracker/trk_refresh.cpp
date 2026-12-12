@@ -18,6 +18,7 @@ constexpr auto kExportPoll = std::chrono::milliseconds(100);
 struct Seed {
     uint64_t gen = 0;
     Source source = Source::None;
+    bool watch = false;
     Export exp;
     bool exporting = false, ready = false;
     std::vector<int> spheres;
@@ -34,11 +35,13 @@ void export_done(Seed& s) {
     s.ready = true;
     log("the Tracker's logic export is done: " + std::to_string(s.exp.bundle().world.loc_name.size()) + " locations, " +
         std::to_string(s.exp.bundle().free.size()) + " shuffled");
-    if (s.source != Source::Local) return;
-    std::set<std::string> shuffled;
-    const World& w = s.exp.bundle().world;
-    for (int l : s.exp.bundle().free) shuffled.insert(w.loc_name[l]);
-    store().keep_only(s.gen, shuffled);
+    if (!s.watch) return;
+    if (s.source == Source::Local) {   // (a patch lists the shuffled locations only: a spoiler lists the fixed ones too)
+        std::set<std::string> shuffled;
+        const World& w = s.exp.bundle().world;
+        for (int l : s.exp.bundle().free) shuffled.insert(w.loc_name[l]);
+        store().keep_only(s.gen, shuffled);
+    }
     watch_open(s.gen, s.exp.bundle());   // (the save in play says what is checked: trk_watch.h)
 }
 
@@ -60,11 +63,11 @@ Refresher::~Refresher() {
     if (th_.joinable()) th_.join();
 }
 
-void Refresher::open(uint64_t gen, Source source, std::string settings, std::string seed, std::filesystem::path exe,
+void Refresher::open(uint64_t gen, Source source, bool watch, std::string settings, std::string seed, std::filesystem::path exe,
                      std::filesystem::path cache) {
     {
         std::lock_guard<std::mutex> lk(mu_);
-        job_ = Job{gen, source, std::move(settings), std::move(seed), std::move(exe), std::move(cache)};
+        job_ = Job{gen, source, watch, std::move(settings), std::move(seed), std::move(exe), std::move(cache)};
         if (!th_.joinable()) th_ = std::thread([this] { run(); });
     }
     cv_.notify_all();
@@ -93,7 +96,7 @@ void Refresher::run() {
         }
         if (job) {
             seed = std::make_unique<Seed>();
-            seed->gen = job->gen, seed->source = job->source;
+            seed->gen = job->gen, seed->source = job->source, seed->watch = job->watch;
             std::string error;
             if (seed->exp.start(job->exe, job->cache, job->settings, job->seed, error)) {
                 seed->exporting = true;

@@ -71,6 +71,14 @@ So the Tracker is a page of our menu layer, opened from the panel:
 2. vk_menu.cpp: while the panel shows, R on the Map page (L on Key Items) opens the Tracker page (`kTrackerPage`), drawn
    over the panel with the panel's page names across the top and Tracker chosen (`trk_draw_tabs.cpp`). L or R on the
    Tracker, or a click on one of the game's pages, closes it: the panel is on the page it was.
+   **While the Tracker is shut and the panel runs**, our header is drawn over the game's (`vk_menu.cpp` `draw_panel_header`,
+   from `showing_now`/`draw_overlays` and `menu_record_image`, as `draw_game_tab` does for the options): the four names of
+   `kTabNames` with the panel's running page chosen (`trk_draw_tabs.cpp` `draw_tabs(c, s, sel)`, called through
+   `panel_header_draw`, `trk_panel_draw.cpp`), so "Tracker" is seen as the page after Map. It is drawn on the game's grid
+   (`pages_column`, `put_on_grid`), exactly over the game's header in every picture shape, faded in 120 ms after the panel's
+   first frame and out 60 ms after its last (`panel_fade`), and only while the panel ran within the last 250 ms. Clicks on it
+   stay the game's: the pointer path of the options' tabs (`hits`, `hover_tab`) is not wired to the panel, and the game's own
+   header is under ours, so only L and R open the Tracker.
 3. While it shows the game gets no input (the menu's rule). B closes it and, as from our options' tabs, nn_hid.c taps the
    game's B so the pause menu closes too (`HOS_OPT_AP_PANEL` read as an option: 1 while the menu is on the Tracker). The
    panel gone, the Tracker goes with it.
@@ -106,6 +114,30 @@ through `on_items`.
 The bundle (`format: ootrr-ap-bundle`) is the one OOTRR's apworld itself carries per preset: `world` (items, regions,
 exits, locations, compiled rules, goal, start, root), `free` (the shuffled locations, with their detect flags), `fixed`.
 It is made by the pinned exe from the settings string, so the tracker uses exactly the logic the seed was generated with.
+
+### Without a room (an Archipelago seed, the room not reachable)
+
+The Tracker lists the Archipelago seed the game runs even when the lobby or the room cannot be reached (`local_open`, the menu
+opening the page; `trk_feed.cpp` `open_offline`). The seed is the `~Archipelia <seed key>` folder switched on in the mods
+folder (`active_seed_key`, `ap_build.h`); a local `~Randomizer` seed there wins, as before. From it:
+
+| Need | Read from |
+| --- | --- |
+| Locations, items, settings, seed | the seed's patch `<archipelia>/patches/<seed key>.apootrr` (`seed_patch_file`, the file the room's connect picks: by key), through `read_patch`, then the same logic export as in a room (`trk_offline.cpp` finds the seed and the patch) |
+| Checked | the save in play, by the local watch (above): the bundle's detect flags, `set_checked_names`; the room's checked set replaces it when the room connects |
+| Items held | `<archipelia>/tracker/runs/<seed key>/received.txt` (`trk_received.cpp`): the names of the items the room sent, in its order, written whole (to `.tmp`, renamed) each time a room's items arrive (`ap_items`). The host keeps only hashed delivery records and the room file only unsent ids, so there is nothing else on disk that names them |
+
+The received file is `received-items 1`, `count N`, then N names. A missing file, a wrong header, a count that is not the
+lines', or an empty file reads as no items, never an error. The page says why in its status line (`Store::set_standing`,
+kept over every recompute until the list is replaced): "Not connected to the room: showing what this PC knows." With no
+`~Archipelia` folder it says "No seed is switched on: make or pick one on the Randomizer tab."; with the folder and no
+usable patch it names the seed and the patches folder ("The seed ... is switched on in the mods folder, but its patch (...)
+is not in ...", or "cannot be used" when the file is there and is not that seed's patch).
+
+When the room connects, `ap_connected` replaces all of it. If the room's seed is the one already listed
+(`Store::begin(..., carry)`), the rows' access, spheres and the held items stay until the recompute and the server's items
+list (index 0, which replaces, never adds to, the list) arrive, so there is no empty or unknown list in between and no
+doubled item; another seed's list starts clean. The watch is closed (the room's checked set is the truth).
 
 ### Local live checks: the local watch
 
@@ -181,6 +213,9 @@ There is no map view: it was built and taken out (owner, 2026-12-12: no use as i
 
 ## Known limits of the first cut
 
+- With no room, checks come from the save in play and the foreign items' names are shown without icons (the other players'
+  games are not known); a check made while offline whose item is the player's own shows in the held items only once the room
+  sends it.
 - The local seed's bundle is exported with the seed from `triforce_rando.json`, assumed to be the one it was generated with.
 - Local checks read the save in play, whichever seed it was made with (a local seed has no seed marker to bind to).
 
@@ -201,7 +236,10 @@ gpu/vk/archipelia/tracker/
   trk_local.h / .cpp                    a local seed: triforce_rando.json and spoiler.txt
   trk_export.h / .cpp                   runs `ootrr ap-export` once per settings and caches the bundle
   trk_refresh.h / .cpp                  the worker: exports, recomputes access when held items or checks change
-  trk_feed.h / .cpp                     what feeds the store (the service's events, the local seed)
+  trk_feed.h / .cpp                     what feeds the store (the service's events, the local seed, an Archipelago seed with no room)
+  trk_offline.h / .cpp                  the `~Archipelia <seed>` folder switched on and its patch
+  trk_received.h / .cpp                 the received items kept in the seed's run folder, read back
+  trk_panel_draw.cpp                    our header over the game's panel header while the Tracker is shut
   trk_panel.h / .cpp                    the game's pause panel page (HOS_OPT_AP_PANEL)
   trk_watch.h / .cpp                    the local watch, renderer half: detect list down, checked set up
   trk_icon_names.h / .cpp               an item or a location kind to the game's icon name
@@ -215,6 +253,7 @@ gpu/vk/archipelia/tracker/
   trk_cards_nav.cpp                     the cursor's Up and Down in the grid
   trk_picture.cpp                       a card's picture: the item's icon, the location kind's, or an emblem
   trk_draw_view.cpp                     the List and Cards plates in the live line (the mouse's switch)
+tests/archipelia/tracker_offline_test.cpp, tests/test_archipelia_tracker.py   the seed and patch found, the received file, the store across a room, the panel fade
 gpu/vk/archipelia/ap_core*.cpp          feed the store (slot connected, items, checks, room closed)
 gpu/vk/archipelia/lobby/lobby_zip.*     ReadZipEntry (the patch's patch.json)
 gpu/vk/vk_ui.h                          kFaceX, kFaceY prompts (the game's X and Y icons)

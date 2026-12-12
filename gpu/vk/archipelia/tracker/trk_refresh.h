@@ -16,7 +16,8 @@ class Refresher {
 public:
     ~Refresher();
     /// a new seed is in the store (generation `gen`): build its world from `settings` and `seed`
-    void open(uint64_t gen, Source source, std::string settings, std::string seed, std::filesystem::path ootrr_exe,
+    /// watch: the save in play says what is checked (trk_watch.h): a local seed, or an Archipelago seed listed with no room
+    void open(uint64_t gen, Source source, bool watch, std::string settings, std::string seed, std::filesystem::path ootrr_exe,
               std::filesystem::path cache_dir);
     void poke();   // the store changed: recompute
 
@@ -24,6 +25,7 @@ private:
     struct Job {
         uint64_t gen;
         Source source;
+        bool watch;
         std::string settings, seed;
         std::filesystem::path exe, cache;
     };
