@@ -96,7 +96,7 @@ void Core::on_slot_connected(const nlohmann::json& slot_data, const std::set<int
     in_room_ = true;
     bridge_.set_label(v_.slot, kGameName, !v_.lobby_room.name.empty() ? v_.lobby_room.name : room_server_);
     bridge_.begin(sd, checked, missing);
-    trk::ap_connected(paths_, patch, checked);
+    trk::ap_connected(paths_, patch, checked, client_ ? client_->same_game_players() : std::set<std::string>());
     warned_offline_ = false;
     send_pending(checked);
     set_stage(Stage::Connecting, "Connected. Waiting for the game.");

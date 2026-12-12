@@ -180,4 +180,11 @@ std::string Client::location_name(int64_t id) const {
 }
 
 std::string Client::alias() const { return impl_->ap ? impl_->ap->get_player_alias(impl_->ap->get_player_number()) : impl_->slot; }
+std::set<std::string> Client::same_game_players() const {
+    std::set<std::string> names;
+    if (!impl_->ap) return names;
+    for (const auto& p : impl_->ap->get_players())
+        if (p.team == impl_->ap->get_team_number() && impl_->ap->get_player_game(p.slot) == kGameName) names.insert(p.name);
+    return names;
+}
 }  // namespace ap

@@ -36,38 +36,46 @@ float icon_at(ui::Ctx& c, const char* name, float x, float my, float side, bool 
     return side + ui::lu(c, 14);
 }
 
-void row(ui::Ctx& c, const Loc& l, float x0, float x1, float y, float h, bool sel) {
+/// the item there on its plate a..b: the game's icon, the item's name, whose it is when not ours
+void value(ui::Ctx& c, const Loc& l, ImVec2 a, ImVec2 b, float side) {
+    const bool done = l.access == Access::Checked, gold = l.progression && !done;
+    const float my = (a.y + b.y) * 0.5f, pad = ui::lu(c, 30);
+    const ImU32 ink = gold ? ui::kValueOnInk : done ? ui::kSoft : ui::kInk;
+    ui::value_plate(c, a, b, gold);
+    const std::string item = l.item.empty() ? "-" : l.item;
+    // (an icon for our game's items only: another game's item is its own, whatever its name)
+    const float ix = a.x + pad + (l.our_game ? icon_at(c, item_icon(l.item), a.x + pad, my, side, done) : 0);
+    const float iw = b.x - ix - pad, px = ui::lu(c, 42 * ui::kType), wpx = ui::lu(c, 36);
+    if (l.own || l.player.empty()) {
+        ui::text_mid_fit(c, c.f.body, px, ix, my, ink, item.c_str(), iw);
+        return;
+    }
+    const float ww = std::min(iw * 0.45f, ui::size_of(c.f.body, wpx, l.player.c_str()).x);
+    ui::text_mid_fit(c, c.f.body, px, ix, my, ink, item.c_str(), iw - ww - pad);
+    ui::text_mid_fit(c, c.f.body, wpx, b.x - pad - ww, my, gold ? ui::kValueOnInk : ui::kSoft, l.player.c_str(), ww);
+}
+
+/// one location; stacked (the narrow list beside the map): its item under its name, else at its right
+void row(ui::Ctx& c, const Loc& l, float x0, float x1, float y, float h, bool sel, bool stacked) {
     const ImVec2 a(x0, y), b(x1, y + h);
     ui::plate(c, a, b, sel);
     if (sel) ui::cursor(c, a, b, c.pulse);
     const bool done = l.access == Access::Checked;
-    const ImU32 ink = done ? ui::kDim : l.access == Access::Locked ? ui::kSoft : ui::kInk;
-    const float my = y + h * 0.5f, split = x0 + (x1 - x0) * 0.55f, pad = ui::lu(c, 30);
+    const ImU32 ink = done ? ui::alpha(ui::kSoft, 0.7f) : l.access == Access::Locked ? ui::kSoft : ui::kInk;
+    const float line = stacked ? h * 0.5f : h, my = y + line * 0.5f, pad = ui::lu(c, 30), in = ui::lu(c, 10);
+    const float split = stacked ? x1 : x0 + (x1 - x0) * 0.55f, side = ui::lu(c, 64);
     mark(c, l.access, ImVec2(x0 + pad + ui::lu(c, 16), my));
-    const float side = h - ui::lu(c, 28);
     float name_x = x0 + pad + ui::lu(c, 60);
     name_x += icon_at(c, location_icon(l.name), name_x, my, side, done);
-    ui::text_mid_fit(c, c.f.body, ui::lu(c, 46 * ui::kType), name_x, my, ink, l.name.c_str(), split - name_x - pad);
-    const ImVec2 va(split, y + ui::lu(c, 10)), vb(x1 - ui::lu(c, 10), y + h - ui::lu(c, 10));
-    ui::value_plate(c, va, vb, l.progression && !done);
-    const std::string item = l.item.empty() ? "-" : l.item;
-    const std::string who = l.own || l.player.empty() ? std::string() : l.player;
-    // (an icon for our own items only: another player's item is of their game, whatever its name)
-    const float ix = va.x + pad + (l.own ? icon_at(c, item_icon(l.item), va.x + pad, my, side - ui::lu(c, 8), done) : 0);
-    const float iw = vb.x - ix - pad;
-    if (who.empty()) {
-        ui::text_mid_fit(c, c.f.body, ui::lu(c, 42 * ui::kType), ix, my, done ? ui::kDim : ui::kValue, item.c_str(), iw);
-        return;
-    }
-    const float ww = std::min(iw * 0.45f, ui::size_of(c.f.body, ui::lu(c, 36), who.c_str()).x);
-    ui::text_mid_fit(c, c.f.body, ui::lu(c, 42 * ui::kType), ix, my, done ? ui::kDim : ui::kValue, item.c_str(), iw - ww - pad);
-    ui::text_mid_fit(c, c.f.body, ui::lu(c, 36), vb.x - pad - ww, my, ui::kSoft, who.c_str(), ww);
+    ui::text_mid_fit(c, c.f.body, ui::lu(c, (stacked ? 40 : 46) * ui::kType), name_x, my, ink, l.name.c_str(), split - name_x - pad);
+    value(c, l, ImVec2(stacked ? x0 + in : split, stacked ? y + line : y + in), ImVec2(x1 - in, y + h - in), ui::lu(c, 56));
 }
 }
 
 void draw_rows(ui::Ctx& c, PState& s, float x0, float x1, float bar0, float bar1, float top, float bottom) {
     const int n = (int)s.lines.size();
-    const float rh = ui::lu(c, 92), hh = ui::lu(c, 96), gap = 6 * c.s;
+    const bool stacked = s.group == Group::Map;
+    const float rh = ui::lu(c, stacked ? 164 : 92), hh = ui::lu(c, 96), gap = 6 * c.s;
     s.line_rects.assign(n, ImVec4());
     s.list_rect = ImVec4(x0, top, bar1, bottom);
     const auto height = [&](int i) { return (s.lines[i].header ? hh : rh) + gap; };
@@ -90,7 +98,7 @@ void draw_rows(ui::Ctx& c, PState& s, float x0, float x1, float bar0, float bar1
     for (int i = s.first; i < n && y + height(i) - gap <= bottom; i++) {
         const Line& l = s.lines[i];
         if (l.header) heading(c, s.sections[l.section], x0, x1, y, hh);
-        else row(c, s.snap.locs[l.loc], x0, x1, y, rh, i == s.sel);
+        else row(c, s.snap.locs[l.loc], x0, x1, y, rh, i == s.sel, stacked);
         s.line_rects[i] = ImVec4(x0, y, x1, y + (l.header ? hh : rh));
         y += height(i), last = i;
     }

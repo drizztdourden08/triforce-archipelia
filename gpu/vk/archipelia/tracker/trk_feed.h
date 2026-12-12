@@ -9,8 +9,9 @@
 namespace ap { struct Paths; }
 
 namespace ap::trk {
-/// our slot is in a room: its rows from the room's .apootrr, the server's checked set
-void ap_connected(const Paths& paths, const std::string& patch_file, const std::set<int64_t>& checked);
+/// our slot is in a room: its rows from the room's .apootrr, the server's checked set; same_game: the players on our game
+void ap_connected(const Paths& paths, const std::string& patch_file, const std::set<int64_t>& checked,
+                  const std::set<std::string>& same_game);
 void ap_reconnected(const std::set<int64_t>& checked);
 /// the items received, by the logic's name, from index `first` (0: the whole list again)
 void ap_items(const std::vector<std::string>& names, int first);

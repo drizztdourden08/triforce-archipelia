@@ -24,6 +24,7 @@ struct Loc {
     int64_t ap_id = 0;          // the Archipelago location id (0 in a local seed)
     std::string item, player;   // what is there and for whom; item empty: not known ("-")
     bool own = true;            // the item is ours (player is our slot)
+    bool our_game = true;       // its player is on our game, so the item is one of the game's and has its icon
     bool progression = false;
     int sphere = kNoSphere;
     bool checked = false;
