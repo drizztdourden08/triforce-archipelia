@@ -69,6 +69,7 @@ static int linked_state(ApSession *s, const ApGameData *gd);   /* (below, with l
 
 static void start(ApSession *s, const ApGameData *gd, const ApWireLine *w) {
     ap_session_end(s);
+    s->fresh = 0;
     if (w->n < 2 || !ap_key_ok(w->field[0]) || atoi(w->field[1]) != AP_WIRE_VERSION) {
         ap_out_info(&s->sh.out, "S refused: needs a seed key and wire version %d", AP_WIRE_VERSION);
         return;
@@ -134,6 +135,7 @@ static void link_save(ApSession *s, const ApGameData *gd, const char *how) {
         ap_out_info(&s->sh.out, "N needs keep or fresh");
     } else {
         const int marked = keep ? ap_deliver_mark_got(&s->deliver, gd) : 0;   /* (Got first, then Seed) */
+        s->fresh = !keep;   /* (a fresh link is a New Game: the checks the game gave at its start are due, once) */
         if (gd->set_bool(gd->self, s->h_seed, 1)) ap_out_info(&s->sh.out, "the save is linked (%d records marked as got). Save the game now to keep it linked", marked);
         else ap_out_info(&s->sh.out, "the save could not be linked: the game has no flag for this seed");
     }
@@ -153,6 +155,7 @@ void ap_session_line(ApSession *s, const ApGameData *gd, char *line, int64_t now
     const char *a = w.n > 0 ? w.field[0] : "";
     switch (w.kind) {
     case 'L': if (w.n >= 1) ap_watch_add(&s->watch, &s->sh, strtoll(a, NULL, 10), w.n > 1 ? w.field[1] : "", w.n > 2 ? w.field[2] : ""); break;
+    case 'F': if (s->fresh) s->fresh = 0, ap_watch_give(&s->watch, &s->sh, a); break;
     case 'E': ap_watch_start(&s->watch, &s->sh, now); break;
     case 'D': ap_deliver_add(&s->deliver, &s->sh, a, w.n > 1 && w.field[1][0] == '1'); break;
     case 'A': acknowledge(s, a); break;

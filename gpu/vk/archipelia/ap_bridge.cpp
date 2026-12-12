@@ -67,6 +67,10 @@ void Bridge::send_watch() {
         if (checked_.count(d.id)) continue;
         send('L', {std::to_string(d.id), csv(d.flags), csv(d.keys)});
     }
+    std::string given;   // the checks the game gives at a New Game: only our client can tell the room (the host sends them once, for a fresh save)
+    for (int64_t id : sd_.start_checks)
+        if (!checked_.count(id)) given += (given.empty() ? "" : ",") + std::to_string(id);
+    if (!given.empty()) send('F', {given});
     send('E', {});
     active_ = true;
     send_new_records();

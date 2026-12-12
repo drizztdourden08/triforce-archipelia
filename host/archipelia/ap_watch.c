@@ -72,6 +72,20 @@ static void send_goal(ApWatch *w, ApShared *sh, int64_t now) {
     w->goal_sent_ns = now;
 }
 
+void ap_watch_give(ApWatch *w, ApShared *sh, const char *ids) {
+    char text[AP_WIRE_LINE_MAX], *cursor = text, *item;
+    snprintf(text, sizeof text, "%s", ids);
+    while ((item = ap_csv_next(&cursor))) {
+        char *end;
+        const long long id = strtoll(item, &end, 10);
+        if (*end || id <= 0 || ap_roomfile_unsent_has(&sh->room, id)) continue;
+        for (int i = 0; i < w->n; i++)
+            if (w->loc[i].id == id) w->loc[i].found = 1;
+        if (ap_roomfile_unsent_add(&sh->room, id)) sh->room_dirty = 1;
+        send_found(sh, id);
+    }
+}
+
 void ap_watch_start(ApWatch *w, ApShared *sh, int64_t now) {
     w->running = 1;
     w->next_ns = 0;
@@ -102,8 +116,11 @@ void ap_watch_forget(ApWatch *w) {
 }
 
 static int location_now(const ApWatchLoc *l, const ApGameData *gd) {
-    for (int i = 0; i < l->n_flags; i++)
-        if (gd->get_bool(gd->self, l->flags[i]) == 1) return 1;
+    for (int i = 0; i < l->n_flags; i++) {
+        const int on = gd->get_bool(gd->self, l->flags[i]);
+        if (on == 1) return 1;
+        if (on < 0 && gd->get_int(gd->self, l->flags[i]) > 0) return 1;   /* (a count in the Int table, like Shop_SoldNum.*: bought once or more) */
+    }
     for (int i = 0; i < l->n_keys; i++)
         if (gd->collected(gd->self, l->keys[i]) == 1) return 1;
     return 0;
