@@ -227,7 +227,10 @@ enum { HOS_OPT_MODS_LIST = 150, HOS_OPT_MODS_X0, HOS_OPT_MODS_X1, HOS_OPT_MODS_Y
 enum { HOS_MODS_LIST_SHOWN = 1, HOS_MODS_LIST_LAST_FOCUSED = 2, HOS_MODS_LIST_TITLE = 4 };
 enum { HOS_MODS_PRESS_UP = 1, HOS_MODS_PRESS_DOWN = 2, HOS_MODS_PRESS_LEFT = 4, HOS_MODS_PRESS_RIGHT = 8, HOS_MODS_PRESS_A = 16,
        HOS_MODS_PRESS_B = 32, HOS_MODS_PRESS_L = 64, HOS_MODS_PRESS_R = 128, HOS_MODS_PRESS_DIRS = 15, HOS_MODS_HELD_SHIFT = 8,
-       HOS_MODS_REPORT = 4096 };
+       HOS_MODS_REPORT = 4096,
+       /* Archipelia: the Tracker takes these too (X the next grouping, Y the next filter, ZL and ZR the list's pages) */
+       HOS_MODS_PRESS_X = 1 << 16, HOS_MODS_PRESS_Y = 1 << 17, HOS_MODS_PRESS_ZL = 1 << 18, HOS_MODS_PRESS_ZR = 1 << 19,
+       HOS_MODS_PRESS_MASK = 0xff | 0xf0000 };
 /* ((Triforce) 11-17) Text typed into the menu (the Mods screen's search). HOS_OPT_TEXT_WANTED, option: 1 while the menu takes
    text. HOS_OPT_TEXT_CHAR, option_set (the window's thread, host/display.c): a code point typed, or 8 Backspace, 127
    Ctrl+Backspace (a pasted text comes as its characters) */
@@ -299,8 +302,10 @@ enum { HOS_OPT_AP_OPEN = 603 }; // Archipelia
    HOS_OPT_AP_LOAD_COUNT, the number of entries: the frame's marks are whole */
 enum { HOS_OPT_AP_LOAD_X = 604, HOS_OPT_AP_LOAD_Y, HOS_OPT_AP_LOAD_MARK, HOS_OPT_AP_LOAD_COUNT }; // Archipelia
 /* Archipelia: HOS_OPT_AP_PANEL, option_set each frame a page of the game's pause panel runs (host/oot_menu.c): 1 Key Items,
-   2 Threads of Time, 3 Map. The menu opens the Tracker beside them (gpu/vk/archipelia/tracker/trk_panel.h). option: 1 while
-   the menu is open on the Tracker (host/nn_hid.c: its Back is the game's Back too) */
+   2 Threads of Time, 3 Map. The menu opens the Tracker beside them (gpu/vk/archipelia/tracker/trk_panel.h). option: bit 0 is
+   1 while the menu is open on the Tracker (host/nn_hid.c: its Back is the game's Back too), the rest (>> 1) the panel's page
+   + 1 that runs, 0 none. The Tracker's input is the game's own buttons as nn_hid.c mods_input gives them (a test's scripted
+   presses included): HOS_OPT_MODS_PRESS, and the game is given none while it is open or for the L or R that opens it */
 enum { HOS_OPT_AP_PANEL = 608 }; // Archipelia
 /* Archipelia: the Tracker's local watch (host/archipelia/ap_trkwatch.h, gpu/vk/archipelia/tracker/trk_watch.h), a channel
    of its own beside the room's: HOS_OPT_AP_TRK_DOWN, option: the next byte of a renderer line, 0 none. HOS_OPT_AP_TRK_UP,

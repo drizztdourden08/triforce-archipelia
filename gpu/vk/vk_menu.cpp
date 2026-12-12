@@ -8562,6 +8562,7 @@ void menu_set_gpu_count(int count) {
 
 bool menu_is_open() { return open_now.load(std::memory_order_relaxed); }
 bool menu_ap_open() { return open_now.load(std::memory_order_relaxed) && page == kArchipeliaPage; }   // Archipelia: the test hook's read
+int menu_tracker_state() { return (int)menu_tracker_open() | (ap::trk::panel_page() + 1) << 1; }   // Archipelia: host/nn_hid.c
 bool menu_tracker_open() { return open_now.load(std::memory_order_relaxed) && page == kTrackerPage; }   // Archipelia: host/nn_hid.c's Back
 bool menu_backdrop_blurred() { return files_blur.load(std::memory_order_relaxed); }
 int menu_grass_distance() { return __atomic_load_n(&opts.grass_distance, __ATOMIC_RELAXED); }   // (the menu's thread writes it)
@@ -9135,7 +9136,7 @@ void menu_option_set(int id, int value) {
         return;
     }
     if (id == HOS_OPT_MODS_PRESS) {   // (Triforce: a test's scripted presses while Mods has the cursor, host/nn_hid.c)
-        mods_press.fetch_or(value & 0xff, std::memory_order_relaxed);
+        mods_press.fetch_or(value & HOS_MODS_PRESS_MASK, std::memory_order_relaxed);
         if (value & HOS_MODS_REPORT) {   // ((Triforce, 11-19) each read's: the directions held then)
             mods_held_dirs.store(value >> HOS_MODS_HELD_SHIFT & HOS_MODS_PRESS_DIRS, std::memory_order_relaxed);
             mods_held_ns.store(prof_now(), std::memory_order_relaxed);
@@ -10162,8 +10163,10 @@ void menu_tick() {
     // ((Triforce) 11-23: not with the Achievement notices row Off; the list has it as earned all the same)
     if (const int earned = ach_list.take_fresh(); earned >= 0 && opts.achievement_notices) ach_notice = earned, ach_notice_at = prof_now();
     if (cur_tab == TAB_DEBUG && !debug_shown()) cur_tab = TAB_DISPLAY;
+    int tracker_mp = 0;   // Archipelia: the same presses for the Tracker, the panel's L or R that opens it and its page's buttons
     {   // (Triforce) presses the host passed on while the Mods entry or its screen has the cursor (a test's scripted ones)
         const int mp = mods_press.exchange(0, std::memory_order_relaxed);
+        if (mp && ap::trk::panel_page() >= 0) tracker_mp = mp;
         if (mp && open_now.load() && (page == kModsRowPage || page == kModsPage)) {
             press[1] |= (mp & HOS_MODS_PRESS_UP) != 0, press[2] |= (mp & HOS_MODS_PRESS_DOWN) != 0;
             press[3] |= (mp & HOS_MODS_PRESS_LEFT) != 0, press[4] |= (mp & HOS_MODS_PRESS_RIGHT) != 0;
@@ -10176,6 +10179,14 @@ void menu_tick() {
     if (entered_by_down) press[2] = false;   // ((Triforce, 11-19) the Down that brought the cursor onto Mods: the game list's move, made)
     bool tab_left = press[10] || pad(HOS_PAD_LSHOULDER) || pad(HOS_PAD_LTRIGGER);
     bool tab_right = press[11] || press[12] || pad(HOS_PAD_RSHOULDER) || pad(HOS_PAD_RTRIGGER);
+    if (open_now.load() && page == kTrackerPage && tracker_mp) {   // Archipelia: the game's buttons as the host gave them (a test's too)
+        press[1] |= (tracker_mp & HOS_MODS_PRESS_UP) != 0, press[2] |= (tracker_mp & HOS_MODS_PRESS_DOWN) != 0;
+        press[3] |= (tracker_mp & HOS_MODS_PRESS_LEFT) != 0, press[4] |= (tracker_mp & HOS_MODS_PRESS_RIGHT) != 0;
+        press[7] |= (tracker_mp & HOS_MODS_PRESS_A) != 0, press[5] |= (tracker_mp & HOS_MODS_PRESS_B) != 0;
+        tab_left |= (tracker_mp & HOS_MODS_PRESS_L) != 0, tab_right |= (tracker_mp & HOS_MODS_PRESS_R) != 0;
+        press[13] |= (tracker_mp & HOS_MODS_PRESS_ZL) != 0, press[14] |= (tracker_mp & HOS_MODS_PRESS_ZR) != 0;
+        pad_last = true;
+    }
     if (press[12] && (GetAsyncKeyState(VK_SHIFT) & 0x8000)) tab_left = true, tab_right = false;
     // ((Triforce) the keys the player bound to the Switch's L, R and B (triforce_options.ini key_l, key_r, key_b: Q, R and Shift
     // by default), which the tab strip's ends and the guides name (ui_ctx): our tabs and Back answer to them as the game's own
@@ -10326,6 +10337,7 @@ void menu_tick() {
             const int p = host->binding(HOS_BIND_PAD, side ? HOS_SW_R : HOS_SW_L, 0);
             if (hos_pad_bindable(p) && (pad_press >> p & 1)) lr[side] = by_pad = true;
             lr[side] |= game_lr[side];
+            if (tracker_mp & (side ? HOS_MODS_PRESS_R : HOS_MODS_PRESS_L)) lr[side] = by_pad = true;   // (the host's, a test's too)
         }
         if (ap::trk::panel_opens(lr[0], lr[1])) {
             open_now = true, page = kTrackerPage, cur_tab = TAB_SYSTEM, pad_last = auto_pad = by_pad;
@@ -10919,7 +10931,8 @@ void menu_tick() {
         for (int i = 0; i < 2; i++) {
             const int p = host && host->binding ? host->binding(HOS_BIND_PAD, i ? HOS_SW_X : HOS_SW_Y, 0) : -1;
             const bool key = mine && (GetAsyncKeyState(i ? 'G' : 'F') & 0x8000) != 0;
-            const bool go = (hos_pad_bindable(p) && pad(p)) || (key && !fg_held[i]);
+            const bool go = (hos_pad_bindable(p) && pad(p)) || (key && !fg_held[i]) ||
+                            (tracker_mp & (i ? HOS_MODS_PRESS_X : HOS_MODS_PRESS_Y)) != 0;
             fg_held[i] = key;
             (i ? t.group : t.filter) = go;
             if (go) pad_last = !key;
