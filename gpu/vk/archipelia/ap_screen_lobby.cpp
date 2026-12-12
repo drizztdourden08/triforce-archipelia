@@ -8,13 +8,16 @@ namespace ap {
 namespace {
 /// The room the game was in is stopped: the seat is kept, and the game joins by itself when the host resumes it (I-73)
 void stopped_rows(State& s, const ApView& v) {
-    step_add(s, Row::Done, "Joined the lobby");
-    step_add(s, Row::Active, "The host resumes the room");
+    const bool away = v.lobby_room.reconnecting;
+    step_add(s, away ? Row::Active : Row::Done, away ? "Reaching Archipelia again" : "Joined the lobby");
+    step_add(s, away ? Row::Waiting : Row::Active, "The host resumes the room");
     add(s, Row::Info, v.status, "", 0);
 }
 
 /// The stage's rows: Joining, Waiting and Ready are the lobby's own; the later stages are the seed's and Playing's rows
 void stage_rows(State& s, const ApView& v) {
+    if (v.lobby_room.reconnecting && !v.lobby_room.stopped)   // (Archipelia was closed or the network is down: tried again by itself)
+        add(s, Row::Status, "Archipelia cannot be reached. Trying again.", "", 0), s.rows.back().say = Say::Warn;
     switch (v.stage) {
     case Stage::Joining:
     case Stage::Waiting:

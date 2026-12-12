@@ -9,6 +9,7 @@
 #include "ap_client.h"
 #include "ap_lobby_port.h"
 #include "ap_paths.h"
+#include "ap_reported.h"
 #include "ap_seed_settings.h"
 #include "ap_service.h"
 
@@ -67,7 +68,9 @@ private:
     bool can_rejoin() const;
     void rejoin_saved();
     void warn_offline();
-    void send_pending(const std::set<int64_t>& server_checked);
+    void say_offline(const std::string& text);  // the toast of a stretch without a room: once, then say_online ends it
+    void say_online();
+    void resend(const std::set<int64_t>& server_checked);   // the checks and the goal the server lacks
     void pump_build();
     void start_connect(const std::string& server, const std::string& slot, const std::string& password);
     void refresh_lists();
@@ -97,6 +100,7 @@ private:
     std::deque<std::string> notices_;
     std::string active_seed_;                               // the seed key of the seed mod on at start ("" when none)
     bool warned_offline_ = false;                           // the "not connected" notice was given for this stretch
-    std::set<int64_t> pending_;                             // checks the game made while no slot was connected: sent when one is
+    std::string socket_note_;                               // the last connection problem said: a retry that fails the same way is not said again
+    Reported reported_;
 };
 }

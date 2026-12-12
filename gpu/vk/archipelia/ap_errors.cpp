@@ -37,7 +37,6 @@ const std::map<std::string, Row>& lobby_rows() {
         {"internal", {"The lobby server had an internal problem.", "Tell the host what happened and try again.", true}},
         {"closed-early", {"The lobby closed the connection before the join finished.", "Check the server address and try again.", false}},
         {"connection-failed", {"Could not connect to the lobby server.", "Check the server address and your network, and that the host is online.", false}},
-        {"connection-lost", {"The connection to the lobby was lost and did not come back.", "Join again to resume your seat once the server is reachable.", false}},
         {"tls-certificate-rejected", {"The server's security certificate is not the one this client trusted before.", "Only continue if the host changed it. Ask the host to confirm.", true}},
         {"upload-failed", {"An upload to the lobby failed.", "Join again. If it repeats, tell the host.", true}},
         {"bad-frame", {"The lobby sent a message this client could not read.", "Update Triforce if the problem stays.", false}},

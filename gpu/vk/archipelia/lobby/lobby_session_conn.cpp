@@ -7,7 +7,9 @@
 
 #include "lobby_session_internal.h"
 
-// The connection half of the session: what happens when the transport opens and when it closes.
+// The connection half of the session: what happens when the transport opens and when it closes. A session that holds a token
+// is opened again for as long as it runs, after the lobby started too (I-110: Archipelia closed and opened again): only a
+// refusal, the player's own leave or Cancel ends it.
 
 namespace Archipelia::Lobby {
 
@@ -16,7 +18,7 @@ using json = nlohmann::json;
 namespace {
 
 constexpr int kRateLimitWaitSec = 60;
-constexpr int kMaxBackoffSec = 30;
+constexpr int kMaxBackoffSec = 15;
 
 } // namespace
 
@@ -25,7 +27,7 @@ using namespace Detail;
 Step OnConnected(const LobbyState& in) {
     Step s{ in, {} };
     LobbyState& st = s.state;
-    if (!st.active || IsTerminal(st.phase) || !st.plan) {
+    if (!st.active || st.phase == LobbyPhase::Failed || !st.plan) {
         return s;
     }
     st.nextSeq = 1;
@@ -64,7 +66,7 @@ Step OnClosed(const LobbyState& in, int closeCode, bool opened) {
     };
     Step s{ in, {} };
     LobbyState& st = s.state;
-    if (!st.active || IsTerminal(st.phase)) {
+    if (!st.active || st.phase == LobbyPhase::Failed) {
         return s;
     }
     for (const CloseRule& rule : kRules) {
@@ -92,17 +94,11 @@ Step OnClosed(const LobbyState& in, int closeCode, bool opened) {
         Fail(s, std::move(p), false);
         return s;
     }
-    st.attempts += 1;
-    if (st.attempts > kMaxReconnects) {
-        p.code = "connection-lost";
-        p.message = "The connection to the lobby was lost.";
-        Fail(s, std::move(p), false);
-        return s;
-    }
     st.reconnecting = true;
     st.welcomed = false;
     st.current.reset();
-    const int backoff = std::min(kMaxBackoffSec, 1 << (st.attempts - 1));
+    const int backoff = std::min(kMaxBackoffSec, 1 << std::min(st.attempts, 4)); // 1, 2, 4, 8, then the cap
+    st.attempts += 1;
     Order(s, Effect::Kind::ReconnectIn, limited ? kRateLimitWaitSec : backoff);
     return s;
 }

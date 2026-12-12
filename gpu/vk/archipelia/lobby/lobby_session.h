@@ -34,7 +34,7 @@ enum class LobbyPhase {
 const char* ToString(LobbyPhase value);
 
 // An error the player can read. `code` is a protocol error code or one of this client's own (closed-early,
-// connection-failed, connection-lost, tls-certificate-rejected, upload-failed, bad-frame, forbidden).
+// connection-failed, tls-certificate-rejected, upload-failed, bad-frame, forbidden).
 struct Problem {
     std::string code;
     std::string message;
@@ -144,8 +144,6 @@ struct Step {
     LobbyState state;
     std::vector<Effect> effects;
 };
-
-inline constexpr int kMaxReconnects = 5;
 
 // A new idle session. `plan` must have passed ValidateHello. preflight = send lobby.info before hello.
 LobbyState NewSession(std::shared_ptr<const HelloData> plan, bool preflight);

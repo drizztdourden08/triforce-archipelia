@@ -40,10 +40,13 @@ void Core::notice(const std::string& text) {
 }
 
 void Core::location_checks(const std::vector<int64_t>& ids) {
-    if (client_ && client_->slot_connected()) client_->location_checks(ids);
-    else pending_.insert(ids.begin(), ids.end());   // (a dropped link: sent when the slot connects again)
+    reported_.add(ids);   // (a dropped link: sent when the slot connects again)
+    if (client_) client_->location_checks(ids);
 }
-void Core::goal() { if (client_) client_->goal(); }
+void Core::goal() {
+    reported_.goal = true;
+    if (client_) client_->goal();
+}
 void Core::deathlink_out() {
     const bool sent = client_ && client_->deathlink_bounce("");
     console(sent ? "DeathLink: the death was sent to the room." : "DeathLink: the death was not sent (not connected, or DeathLink is off).");
@@ -85,11 +88,14 @@ void Core::on_slot_connected(const nlohmann::json& slot_data, const std::set<int
     sd.start_checks = start_checks(paths_, patch, sd.seed_key, note);
     if (!note.empty()) console("The checks the game gives at a New Game cannot be told: " + note + ". Those of a new game are not sent.");
     v_.room = room_server_; v_.slot = client_ ? client_->alias() : room_slot_; v_.seed_key = sd.seed_key;
+    reported_.enter(sd.seed_key + "\t" + room_slot_);
+    say_online();
     if (in_room_ && bridge_.started() && sd.seed_key == seed_key_) {
         bridge_.on_reconnect(checked);
         trk::ap_reconnected(checked);
-        send_pending(checked);
+        resend(checked);
         console("Reconnected.");
+        game_state(bridge_.game_state());   // (the page's stage and sentence again: the loss had replaced them)
         return;
     }
     seed_key_ = sd.seed_key;
@@ -97,8 +103,7 @@ void Core::on_slot_connected(const nlohmann::json& slot_data, const std::set<int
     bridge_.set_label(v_.slot, kGameName, !v_.lobby_room.name.empty() ? v_.lobby_room.name : room_server_);
     bridge_.begin(sd, checked, missing);
     trk::ap_connected(paths_, patch, checked, client_ ? client_->same_game_players() : std::set<std::string>());
-    warned_offline_ = false;
-    send_pending(checked);
+    resend(checked);
     set_stage(Stage::Connecting, "Connected. Waiting for the game.");
 }
 
@@ -115,7 +120,7 @@ void Core::on_deathlink(const std::string& source) { bridge_.on_deathlink(source
 void Core::on_hints(const std::vector<HintRow>& rows) { v_.hints = rows; }
 
 void Core::on_socket_error(const std::string& text) {
-    console("Connection problem: " + text);
+    if (text != socket_note_) console("Connection problem: " + text), socket_note_ = text;
     // a server never reached (no room yet): the attempt ends, Failed shows the sentence and the step offers Back and Connect
     if (st_.mode == Mode::Server && !in_room_ && v_.stage == Stage::Connecting) { fail("Connection problem: " + text); return; }
     if (v_.stage != Stage::Playing && v_.stage != Stage::Failed) v_.status = "Connection problem: " + text + ". Trying again.";
@@ -123,6 +128,7 @@ void Core::on_socket_error(const std::string& text) {
 
 void Core::on_disconnected() {
     console("Disconnected from the server. Trying again.");
+    if (in_room_) say_offline("Connection to the multiworld room lost. Trying again; your checks are kept");
     if (v_.stage == Stage::Connecting) v_.status = "Disconnected. Trying again.";
 }
 }  // namespace ap

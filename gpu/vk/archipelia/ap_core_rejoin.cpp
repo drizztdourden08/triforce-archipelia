@@ -20,19 +20,32 @@ void Core::rejoin() { rejoin_saved(); }
 
 /// A seed is on and no room is connected: the player gets one line, once per stretch (the tab shows it all the while)
 void Core::warn_offline() {
-    if (active_seed_.empty() || warned_offline_) return;
-    warned_offline_ = true;
-    notice("Not connected to the multiworld room: your checks are sent when you rejoin from the Archipelia tab");
+    if (active_seed_.empty()) return;
+    say_offline("Not connected to the multiworld room: your checks are sent when you rejoin from the Archipelia tab");
 }
 
-/// The checks the game made while no slot was connected go out now, those the room lacks
-void Core::send_pending(const std::set<int64_t>& server_checked) {
-    std::vector<int64_t> ids;
-    for (int64_t id : pending_) if (!server_checked.count(id)) ids.push_back(id);
-    pending_.clear();
-    if (ids.empty() || !client_) return;
-    log("sending " + std::to_string(ids.size()) + " checks made while not connected");
-    client_->location_checks(ids);
+void Core::say_offline(const std::string& text) {
+    if (warned_offline_) return;
+    warned_offline_ = true;
+    notice(text);
+}
+
+void Core::say_online() {
+    socket_note_.clear();
+    if (!warned_offline_) return;
+    warned_offline_ = false;
+    notice("Connected to the multiworld room again");
+}
+
+/// What the game reported and the room lacks goes out now: made while no slot was connected, or lost with a dead connection
+void Core::resend(const std::set<int64_t>& server_checked) {
+    if (!client_) return;
+    const std::vector<int64_t> ids = reported_.lacking(server_checked);
+    if (!ids.empty()) {
+        log("sending " + std::to_string(ids.size()) + " checks the room does not have");
+        client_->location_checks(ids);
+    }
+    if (reported_.goal) client_->goal();   // (a goal the server already has changes nothing)
 }
 
 /// A restart rejoins the seat it was in: the address and code saved with the seat, not the Lobby address field (that is

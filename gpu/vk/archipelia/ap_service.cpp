@@ -94,6 +94,7 @@ RoomInfo room_info() {
     const ApView& v = g_view;
     RoomInfo r;
     r.joined = !v.room.empty() && !v.seed_key.empty();
+    r.failed = r.joined && v.stage == Stage::Failed, r.link_lost = r.joined && v.link_lost && !r.failed;
     const bool going = v.stage != Stage::Options && v.stage != Stage::Unavailable && v.stage != Stage::Failed;
     r.in_room = r.joined || v.in_lobby || going;
     r.label = !v.lobby_room.name.empty() ? v.lobby_room.name : v.room;

@@ -12,7 +12,7 @@ void server_panel(State& s, const ApView& v) {
     if (!v.room.empty()) {   // (the slot accepted: the room and our world, as the lobby's panel shows them)
         pan(s, PanelLine::Fact, "Room", v.room);
         pan(s, PanelLine::Heading, "Your world");
-        pan(s, PanelLine::Item, v.slot.empty() ? s.st.slot : v.slot, "ok", PanelLine::Good);
+        pan(s, PanelLine::Item, v.slot.empty() ? s.st.slot : v.slot, v.link_lost ? "not connected" : "ok", v.link_lost ? PanelLine::Bad : PanelLine::Good);
     } else if (!v.patches.empty() && s.patch < (int)v.patches.size()) pan(s, PanelLine::Fact, "Patch", v.patches[s.patch]);
 }
 

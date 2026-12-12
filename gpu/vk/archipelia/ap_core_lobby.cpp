@@ -45,12 +45,22 @@ void Core::start_room(const LobbyStarted& started) {
 /// The game is in the room and the port is still read: a stopped room ends the Archipelago connection (the seat is kept and
 /// the tab says so); the room running again comes as a new take_started
 void Core::watch_lobby(const LobbyReport& r) {
-    if (r.error || !r.joined) {   // the lobby session ended: the room connection goes on without it
+    if (r.error || !r.joined) {   // the lobby session ended: the room connection goes on without it, a stopped room has nobody left to resume it
+        const std::string why = r.error ? lobby_error_text(*r.error) : std::string();
+        const bool stopped = room_stopped_;
         lobby_watch_ = false, room_stopped_ = false;
+        if (why.empty()) return;
+        if (stopped) fail_join(why);
+        else console("The lobby ended: " + why + " The room goes on without it.");
+        lobby_->detach();
         return;
     }
-    if (!r.room.stopped) return;   // (room_stopped_ stays until start_room: the resume's room.status comes before its lobby.started)
-    if (!room_stopped_) { room_stopped_ = true; close_room(); warn_offline(); }
+    if (!r.room.stopped && !room_stopped_) return;
+    if (!room_stopped_) {   // (it stays until start_room: the resume's room.status comes before its lobby.started)
+        room_stopped_ = true;
+        close_room();
+        say_offline("The host stopped the room. You join it again by yourself when it runs");
+    }
     set_stage(r.stage, r.status);
 }
 
@@ -62,6 +72,8 @@ void Core::pump_lobby() {
     v_.lobbies = r.lobbies; v_.servers = r.servers; v_.scan_error = r.scan_error; v_.scanning = r.scanning;
     v_.check = r.check; v_.saved_seat = r.saved_seat; v_.seat_name = r.seat_name, v_.seat_server = r.seat_server;
     v_.lobby_room = r.room;
+    if (r.room.reconnecting && !active_seed_.empty() && !(client_ && client_->slot_connected()))
+        say_offline("Archipelia cannot be reached. Trying again; your checks are sent when it is back");
     if (lobby_watch_ && !lobby_active_) {
         watch_lobby(r);
         if (auto started = lobby_->take_started()) start_room(*started);

@@ -467,8 +467,14 @@ Commands post to the service thread's queue and return at once. The service thre
   `not reconnecting at game start: ...`. While a seed is on and no room is connected the Options page shows a "Not connected to the
   multiworld room" line with a Rejoin (lobby) or Connect (server) button, and the service gives one notice line (`Core::warn_offline`).
   Checks made while not connected: the host watch reads a set flag at its first read after the link (`ap_watch_start`), so every
-  location the room lacks is reported, and `Core::location_checks` keeps what a dropped link could not send (`pending_`) and sends it
-  when the slot connects.
+  location the room lacks is reported, and `Core` keeps every check and the goal the game reported for this seed and slot (`ap_reported.h`):
+  each time the slot connects, those the server lacks are sent (made while not connected, or written to a dead connection not yet noticed).
+  **A lost connection comes back by itself (I-110).** Both links are tried again for as long as it takes: the Archipelago client with its own
+  back-off (to 15 s), the lobby session with 1, 2, 4, 8, then 15 s (`OnClosed`, with the seat's token, after `lobby.started` too; a refusal, a
+  replaced session, Leave and Cancel end it). Archipelia repeats `lobby.started` (or `room.status` "stopped") to a resumed seat, so the room
+  comes back as it does after a stop. Meanwhile nothing says connected: `ApView::link_lost` and `RoomView::reconnecting` drive the plate over
+  the game (red, "Connection to the room lost. Trying again", at the title and in play), the Playing and lobby pages and the panels, and one
+  notice says the loss and one the return. A lobby that ends for good while its room is stopped returns to Options with the reason.
   Lobby mode rejoins the seat saved in `seats.json` (its address and lobby code, `LobbyPort::saved_seat`), not the Lobby address
   field, which holds an address alone when the code was typed on the tab. With no saved seat that has a code the resume logs
   `archipelia: cannot rejoin the lobby after the restart: ...` and stays on the Options tab.
@@ -490,8 +496,8 @@ Commands post to the service thread's queue and return at once. The service thre
   declined)`. Deflate (RFC 7692, `net/ws_deflate`, miniz): every message the server compresses is inflated, whatever its
   window. miniz deflates with a 15-bit window only, so when the server asks for a smaller client window (Python
   websockets, Archipelago's MultiServer, asks for 12 bits) a message is compressed alone, from a reset stream, only when
-  it is no longer than that window; longer ones go plain (RSV1 clear), which the RFC allows. Pings go out after 30 s of
-  silence, and the connection is taken as lost after 90 s.
+  it is no longer than that window; longer ones go plain (RSV1 clear), which the RFC allows. A ping goes out after 10 s of
+  silence, and the connection is taken as lost after 25 s (I-110: a server that is gone without closing shows within half a minute).
   `net/wswrap.hpp` defines `_WSWRAP_HPP`, `WSWRAP_VERSION 10200`, `WSWRAP_SEND_EXCEPTIONS`, and `wswrap::WS` with
   the constructor `(uri, onopen, onclose, onmessage(const std::string&), onerror(const std::string&), const
   std::string& cert_store)`, `send(const std::string&)` (throws when not open), `poll()` (runs queued callbacks on the
