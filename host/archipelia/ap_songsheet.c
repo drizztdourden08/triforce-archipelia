@@ -6,7 +6,10 @@
      controller: the sheet is open while ZL is held, so the flow closes it itself, and undoes its pause.
    - hos_ap_song_notes (f_832b4df0, the notes read in a frame) hands the id to the game's judge of played notes, f_832b6e20, in
      place of that frame's notes. The judge asks its recogniser, f_832b7400 or f_832b7600 (an event asks for a song), and
-     hos_ap_song_known answers with the id. All from there on is the game's: the playback, the effect, a refusal by the place. */
+     hos_ap_song_known answers with the id.
+   - hos_ap_song_flashed (f_833d2b30): an event goes on once the staff has flashed the notes of the right song, or after 360
+     frames. The sheet's song left no notes there and no flash runs, so the answer is that it is over.
+     All from there on is the game's: the playback, the effect, a refusal by the place. */
 #include <stdatomic.h>
 #include "ap_guest.h"
 #include "ap_songrule.h"
@@ -27,6 +30,7 @@ enum { PAD_PRESSED = 0x8, PAD_A = 1 };
 static _Atomic uint64_t manager;                    /* the ocarina manager the song was chosen on */
 static atomic_uint chosen = AP_SONG_NONE;           /* chosen on the sheet, not handed over yet */
 static atomic_uint handing = AP_SONG_NONE;          /* what the recogniser answers, during our call of the judge only */
+static atomic_int noteless;                         /* the ocarina's right song came from the sheet: the staff holds no notes */
 
 static void drop(const char *why) {
     const uint32_t id = atomic_exchange(&chosen, AP_SONG_NONE);
@@ -112,6 +116,7 @@ int hos_ap_song_notes(Ctx *c) {
     atomic_store(&handing, id);
     judge(c);
     const int asked = atomic_exchange(&handing, AP_SONG_NONE) == AP_SONG_NONE;
+    atomic_store(&noteless, asked && recomp_load32(c, mgr + RESULT) == 1);
     ap_songtrace("melody %u %s handed to the judge%s: result %u, played %u", id, ap_songtrace_name(id),
                  asked ? "" : ", which did not ask for it", recomp_load32(c, mgr + RESULT), recomp_load32(c, mgr + PLAYED));
     return 1;
@@ -121,6 +126,14 @@ int hos_ap_song_notes(Ctx *c) {
 int hos_ap_song_known(Ctx *c) {
     if (atomic_load_explicit(&handing, memory_order_relaxed) == AP_SONG_NONE) return 0;
     recomp_store32(c, c->x[1], atomic_exchange(&handing, AP_SONG_NONE));
+    c->x[0] = 1;
+    return 1;
+}
+
+/* f_833d2b30 (w0 1, the staff's flash of a right song's notes is over), asked by the frame after a right song alone
+   (f_832b2690): 1 when that song had no notes to flash */
+int hos_ap_song_flashed(Ctx *c) {
+    if (!atomic_load(&noteless)) return 0;
     c->x[0] = 1;
     return 1;
 }
@@ -135,6 +148,7 @@ void hos_ap_song_display(Ctx *c) {
 /* f_832b3610 (a wait for notes begins anew), f_832b3b10 (the ocarina is put away) */
 void hos_ap_song_reset(Ctx *c) {
     (void)c;
+    atomic_store(&noteless, 0);
     drop("the ocarina started over or stopped");
 }
 

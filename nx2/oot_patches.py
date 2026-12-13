@@ -1713,9 +1713,10 @@ def patch_opening(s):
 
 # Archipelia: A on a learned song in the game's song sheet plays it (host/archipelia/ap_songsheet.c, docs/archipelia/song-sheet.md),
 # the supported build's functions: the sheet's input (f_832b4af0), the buttons held for a flow (f_8077d3c0), the notes read in a
-# frame (f_832b4df0), the two recognisers of a played song (f_832b7400, f_832b7600), the ocarina's display mode being set
-# (f_832b4390), its start over and its stop (f_832b3610, f_832b3b10), and the sheet's A prompt (f_834133e0, where it sets its second
-# message on the prompt). The first five ask the host, which answers 1 when it did the function's work; the rest only tell it.
+# frame (f_832b4df0), the two recognisers of a played song (f_832b7400, f_832b7600), whether the staff has flashed a right song's
+# notes (f_833d2b30), the ocarina's display mode being set (f_832b4390), its start over and its stop (f_832b3610, f_832b3b10), and
+# the sheet's A prompt (f_834133e0, where it sets its second message on the prompt). The first six ask the host, which answers 1
+# when it did the function's work; the rest only tell it.
 _SONG_HEAD = "void %s(Ctx *__restrict A64_NOESC c) {\n"
 _SONG_ASK = "    if (hos_ap_song_%s(c)) return;   /* (Archipelia: the song sheet) */\n"
 _SONG_TELL = "    hos_ap_song_%s(c);   /* (Archipelia: the song sheet) */\n"
@@ -1723,15 +1724,16 @@ _SONG_LABEL = "c->x[30] = 0x834134c8ULL; f_80a87d10(c);\n"   # (the second messa
 SONG_SHEET_SITES = (   # (the function, the text of it the line goes before, or None for its head, the line)
     ("f_832b4af0", None, _SONG_ASK % "sheet"), ("f_8077d3c0", None, _SONG_ASK % "held"), ("f_832b4df0", None, _SONG_ASK % "notes"),
     ("f_832b7400", None, _SONG_ASK % "known"), ("f_832b7600", None, _SONG_ASK % "known"),
+    ("f_833d2b30", None, _SONG_ASK % "flashed"),
     ("f_832b4390", None, _SONG_TELL % "display"), ("f_832b3610", None, _SONG_TELL % "reset"), ("f_832b3b10", None, _SONG_TELL % "reset"),
     ("f_834133e0", _SONG_LABEL, _SONG_TELL % "prompt"),
 )
-SONG_SHEET_DECL = ("".join("extern int hos_ap_song_%s(Ctx *c);\n" % n for n in ("sheet", "held", "notes", "known"))
+SONG_SHEET_DECL = ("".join("extern int hos_ap_song_%s(Ctx *c);\n" % n for n in ("sheet", "held", "notes", "known", "flashed"))
                    + "".join("extern void hos_ap_song_%s(Ctx *c);\n" % n for n in ("display", "reset", "prompt")))
 
 
 def patch_song_sheet(s):
-    """Archipelia: the song sheet's calls: (s, how many of the nine places are in s with theirs, made now or before)"""
+    """Archipelia: the song sheet's calls: (s, how many of the ten places are in s with theirs, made now or before)"""
     done = 0
     for name, before, line in SONG_SHEET_SITES:
         head_text = _SONG_HEAD % name

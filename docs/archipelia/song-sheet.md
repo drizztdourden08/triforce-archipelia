@@ -18,6 +18,7 @@ Found by reading the game's code (the supported build). The screen is `UIOcarina
 | The sheet closes | `Sequence/Ocarina` keeps it open while ZL is held (Right in the other layout), asked of `8077d3c0` | `hos_ap_song_held`: no button reads held, by the function's own path for no controller, until the sheet is closed. The flow closes it and undoes its pause |
 | The notes of a frame | `832b4df0`, once the display mode (`+0x278`) is 0 again for 12 frames | `hos_ap_song_notes`: calls the judge with the id, in place of this frame's notes |
 | The judge | `832b6e20` asks `832b7400` (field, kind 1 at `+0x230`) or `832b7600` (event, kind 3), then writes the result (`+0x114` = 1) and the song (`+0x220`) | `hos_ap_song_known`: the recogniser answers with the id, once |
+| The staff's flash | An event (kind 3) goes on once the staff has flashed the right song's notes, asked of `833d2b30` by the frame after a right song (`832b2690`), or after 360 frames | `hos_ap_song_flashed`: the sheet's song left no notes, so no flash runs: it is over. Without this every event song from the sheet waited 6 seconds |
 | After | The playback and the effect; events read the same result and song | nothing |
 
 No button is pressed and no note is faked. The chosen song is dropped when the ocarina starts over, is put away or goes to
@@ -33,7 +34,7 @@ Song ids: 0 Zelda's Lullaby, 1 Epona's, 2 Saria's, 3 the Sun's, 4 of Time, 5 of 
 ## The code
 
 `ap_songsheet.c` (the calls), `ap_songrule.h` (when A is taken; `tests/archipelia/songrule_test.c`), `ap_songtrace.c` (the
-trace). The calls are put in by `patch_song_sheet` of `nx2/oot_patches.py`, which warns when it does not find all nine
+trace). The calls are put in by `patch_song_sheet` of `nx2/oot_patches.py`, which warns when it does not find all ten
 places.
 
 `HOS_AP_SONG_TRACE=1` logs the sheet opened and closed, the selection, A taken or left to the game and why, the song handed
