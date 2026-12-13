@@ -1,4 +1,90 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.7.0
+Date: 13. 12. 2026
+  Features:
+    - Tracker: The Well's two "Bombable" chests show names that fit the remake: a crawl hole and a fake wall, nothing to bomb.
+    - Archipelia: A seed's faster sliding blocks speeds up the statues Link pushes too.
+    - Archipelia: The HUD trace tells the event and loading fades' state.
+    - Archipelia: The song sheet's A prompt reads our own text, Play this song.
+    - Tracker: Game-time and real-time clocks left of the item box, each its own on-screen setting.
+    - Archipelia: Dodongo's Cavern's Lizalfos rooms stand from either door (map copy and saved values).
+    - Ocarina: A on a learned song in the game's song sheet plays it, through the game's own judge of played notes.
+    - Tracker: Counters for rupees and each consumable under the item box, a gold edge on the white songs, and the blocks stack only once their pictures are read.
+    - Tracker: Buy a hint with hint points; a hinted check shows its item for good, kept per seed and slot.
+    - Tracker: The items under the checks are hidden, shown while L3 (or I) is held or always with an option.
+    - Tracker: Regroup the on-screen cells: tiers, ammo on weapons, green tunic, tinted songs, heart pieces, stick and nut bags.
+    - Tracker: The overlay's heart cell counts the pieces of heart held; silhouettes are see-through, a thin rim round a nearly clear shape.
+    - Tracker: The header covers the game's own plate; the page steps need no hook in oot_menu.c (I-114, I-116).
+    - Archipelia: The panel header's names read from the game's text panes and sent to the renderer (I-114).
+    - Tracker: The Tracker stays up until the page it is left for shows, stepped at the game's pad reads (I-116).
+    - Archipelia: The panel's header clicks match ours: Tracker opens directly, leaving it steps to the page asked (I-114).
+    - Tracker: The header and background are the pause panel's own, four tabs, plate fade (I-114).
+    - Tracker: On-screen overlay tracker (bottom left of the HUD) with ten saved settings, the On screen list on the Tracker page, rupees above the minimap.
+    - Tracker: List the Archipelago seed the game runs with no room: patch, local watch checks, received items kept in the seed's run folder; a standing not-connected line; docs and tests.
+    - Tracker: Our page strip over the game's pause panel header while the Tracker is shut, so Tracker is seen as the next page.
+    - Tracker: Cards layout, a grid with the item's picture large; A and a plate in the live line switch it (I-111).
+    - Tracker: A legend for the status marks and colours; the Map view is taken out (I-105).
+    - Archipelia: Update pack tool, ships only changed files with apply and go-back scripts.
+    - Tracker: Map view: the game's own world map and its location labels, each area's count under the filter, the cursor's area marked.
+    - Tracker: The game's own item icons on rows, and a location's kind where the game has one, read from the owner's romfs at run time.
+    - Tracker: Live checks for a local seed: the bundle's detect flags read in the save in play by a host watch of its own (HOS_OPT_AP_TRK_*).
+    - Tracker: Open the Tracker from the game's pause panel (HOS_OPT_AP_PANEL), its input and drawing in the menu, Back as the game's Back.
+    - Tracker: The Tracker page: header with the panel's pages, live line, filter and grouping column, sectioned rows, X and Y prompts.
+    - Tracker: Seed sources (.apootrr, local spoiler), OOTRR export, the worker and the feed from the service.
+    - Tracker: Hint areas by location name; the zip reader reads any entry (for the .apootrr patch).
+    - Tracker: OOTRR's logic in C++ (bundle world, rules, reach search, access and spheres).
+    - Tracker: Data model, live store and the filtered, grouped view.
+    - Archipelia: Supplementary detect table for locations the world leaves without a flag (I-99).
+  Bugfixes:
+    - Archipelia: An event takes a song from the song sheet at once: it waited 6 seconds for a flash of notes that were never played.
+    - Archipelia: The faster statues leave the Shadow Temple's bird statue out: an animation turns it, not its push curve.
+    - Tracker: An ended fade does not uncover the overlay while another covers the picture.
+    - Tracker: The overlay hides under the game's fades and on Game Over, with its HUD.
+    - Tracker: A place a made check shows the player entered counts as reached.
+    - Tracker: The counters keep room for four digits, rupees go past 1000.
+    - Tracker: Minus reaches the Tracker through the host too, as R3 does.
+    - Tracker: The counters come up together, and the overlay's pictures are read while the HUD is still away.
+    - Tracker: The rupees sit left of the minimap, at its foot, and the blocks leave them room.
+    - Tracker: The overlay shows only while the game draws its own HUD, so cutscenes and the Master Sword's time travel hide it; HOS_AP_HUD_TRACE logs it.
+    - Tracker: The option rows' text is drawn over the plates, its foot no longer cut.
+    - Tracker: The hidden item's copy has its own name (the cards' height was called room too).
+    - Archipelia: A seed build that was cut off is turned off at start; its leftover files sent Jabu-Jabu to the Well.
+    - Tracker: The overlay's rupees end at the map's paper edge, not its wider frame.
+    - Tracker: The overlay's heart is the game's one-quarter heart whatever the number; the feed of the pieces held is gone.
+    - Tracker: In a room our own finds count as held, so reach and keys are right; the heart's number is every piece found.
+    - Tracker: The Map's plate fades in as the Tracker is left for it; the options' sounds are named in the menu trace.
+    - Tracker: The overlay's heart is the game's picture for each number of pieces, clear glass at none.
+    - Tracker: The panel frame's class is named for both halves; the fade's tests read its two parts.
+    - Tracker: Overlay hides in every pause screen, panel header fades with the game's, page-turn sounds for the Tracker.
+    - Tracker: The overlay's dungeon letters come with their pictures, never alone.
+    - Tracker: Back on the Tracker closes the pause menu even with B still held; the panel's names do not double in a hitch.
+    - Tracker: Silhouettes are flat shapes; the seed is listed as play starts, so the counts show; the chosen plate's fade is timed from the change; hidden pictures know the game's picture.
+    - Tracker: The right stick's press reaches the Tracker as the host gives it, as the other buttons.
+    - Tracker: The renderer reads the overlay's want without the drawing header.
+    - Tracker: Overlay review (I-113): local seed keeps its own items, every bottle counts, minimap follows Screen edges and narrower pictures, cheap counts, doc comment order.
+    - Tracker: The Tracker sits on the game's grid as its header does, and the FPS counter keeps its place in the header (I-114).
+    - Tracker: The player's own checks are marked at once; hearts, songs, stones and medallions show the game's pictures; wider cards (I-105, I-111).
+    - Archipelia: A lost room or lobby link shows within 25 s and comes back by itself, with the checks made meanwhile (I-110).
+    - Tracker: A shorter list fills its pane, icons on screen load first, more room for long location names (I-105).
+    - Tracker: The game's icons and world map load (a whole file name matches itself), item names readable, map labels no longer cover each other (I-105).
+    - Update-pack: The prompt files the game makes from a player's own buttons stay out (I-109).
+    - Update-pack: The record's first line names its stamp in braces, so PowerShell reads it (I-109).
+    - Tracker: A room joined by the reconnect finds its patch by seed key, headless shots carry the Tracker, its opening, export and view are logged (I-105).
+    - Tracker: The watch header names Bundle only, so the menu and replay compile without the JSON library (I-105).
+    - Archipelia: The Tracker takes the game's own buttons as the host gives them, the control bridge's presses too, and the game gets none while it owns them.
+    - Archipelia: Read the patch's settings out of the .apootrr zip for start checks and the seed settings file, one reader for both.
+    - Archipelia: A received DeathLink kills Link's Player actor, the movement owner, not the update's actor (I-102).
+    - Tracker: Build key from the exe time compiles where file_clock counts in __int128 (I-105).
+    - Archipelia: A seed whose maps and compasses are removed holds none.
+    - Archipelia: A cow milked with no empty bottle sends its check, from the cow flow's item marker (I-103).
+    - Tests: Keep the escaped tab in the DeathLink check.
+    - Archipelia: A received DeathLink kills Link through his live life field, not only the GameData mirror (I-102).
+    - Archipelia: DeathLink says each step in the log: the death seen and sent, a death received and passed to the game, a send or receive dropped.
+    - Archipelia: Drop the duplicate start_checks member (I-97).
+    - Archipelia: Count shop purchases, whose flags are Ints (I-98).
+    - Archipelia: Decide the start-given checks from the seed's patch settings (I-97).
+    - Archipelia: Send the checks a seed gives at New Game (I-97).
+---------------------------------------------------------------------------------------------------
 Version: Unreleased
   Features:
     - Archipelia: Detect GF Cow, DMC Deku Scrub and the Zora River frogs from our own flag table when the world gives none (I-99).
