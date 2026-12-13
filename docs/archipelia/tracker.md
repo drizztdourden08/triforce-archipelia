@@ -255,6 +255,20 @@ list and in the cards; a check already made shows its item. They show while L3 (
 `HOS_MODS_HELD_LS`) or I is held, and always with "Always shown" on: the first of the page's options in the left column, above
 "On screen" (`trk_items_shown.cpp`; `tracker_always_show_items` in `triforce_options.ini`, off by default).
 
+### Shown names
+
+OOTRR keeps the N64 game's location names, and a few tell of something the remake does not have. `trk_shown_name.cpp` lists
+those, and the list, the cards and the sort by name write the corrected one. `Loc::name` stays the room's name everywhere else
+(the rule, the data package, the `!hint_location` command). An entry is added only once its chest was walked to in the remake.
+
+| OOTRR's name | Shown | Why |
+|---|---|---|
+| Bottom of the Well Front Center Bombable Chest | ... Front Center Crawlspace Chest | a hole to crawl through, in the channel Zelda's Lullaby drains; nothing to bomb |
+| Bottom of the Well Back Left Bombable Chest | ... Back Left Fake Wall Chest | behind a wall that is not there (Lens of Truth); nothing to bomb |
+
+The rules stay OOTRR's: both still ask for a Bomb Bag there, so the marks (available, locked) of these two can be wrong until
+OOTRR changes them.
+
 ### Hints (buying one, and what a hint reveals)
 
 Owner request, 2026-12-12: buy a hint with Archipelago's own hint points, and have it reveal that check's item for good, even
@@ -343,6 +357,7 @@ gpu/vk/archipelia/tracker/
   trk_store.h / .cpp                    the live store: locations, checked, held items, access; a version per change
   trk_view.h / .cpp                     filter and grouping to sections (pure)
   trk_area.h / .cpp                     a location name to its hint area (OOTR's name prefixes)
+  trk_shown_name.h / .cpp               a location name as the page writes it (the N64 names the remake proves wrong)
   trk_world.h / .cpp                    the bundle parsed (port of logic.py World and Bundle)
   trk_rule.h / .cpp, trk_value.cpp      compiled rules evaluated (ev, value), Python-semantics values
   trk_search.h / .cpp                   the reach search (Search, explore)

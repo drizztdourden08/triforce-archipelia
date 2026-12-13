@@ -16,6 +16,7 @@
 #include "tracker/trk_panel.h"
 #include "tracker/trk_patch.h"
 #include "tracker/trk_received.h"
+#include "tracker/trk_shown_name.h"
 #include "tracker/trk_store.h"
 
 namespace fs = std::filesystem;
@@ -239,6 +240,10 @@ int main() {
     CHECK(buy_press(c2, 7, f, 0) == BuyStep::Asked);
     g = f, g.points = 0;                                                  // (the points fell before the second press: nothing is sent)
     CHECK(buy_press(c2, 7, g, 0) == BuyStep::None && c2.phase == BuyPhase::Idle);
+
+    // the names the remake proves wrong are written anew; any other stays as the room has it
+    CHECK(ap::trk::shown_name("Bottom of the Well Front Center Bombable Chest") == "Bottom of the Well Front Center Crawlspace Chest");
+    CHECK(ap::trk::shown_name("Bottom of the Well Map Chest") == "Bottom of the Well Map Chest");
 
     fs::remove_all(dir, ec);
     if (failed) return 1;

@@ -8,6 +8,7 @@
 #include "trk_icons.h"
 #include "trk_items_shown.h"
 #include "trk_page_state.h"
+#include "trk_shown_name.h"
 
 namespace ap::trk {
 void draw_heading(ui::Ctx& c, const Section& sec, float x0, float x1, float y, float h) {
@@ -55,7 +56,7 @@ void row(ui::Ctx& c, const Loc& l, float x0, float x1, float y, float h, bool se
     float name_x = x0 + pad + ui::lu(c, 60);
     name_x += icon_at(c, location_icon(l.name), name_x, my, ui::lu(c, 64), l.access == Access::Checked);
     const float tag = l.hinted && !l.checked ? hint_mark(c, ImVec2(split - pad, my)) + pad : 0;   // (a hint names this check: its item shows)
-    ui::text_mid_fit(c, c.f.body, ui::lu(c, 46 * ui::kType), name_x, my, name_ink(l.access), l.name.c_str(), split - name_x - pad - tag);
+    ui::text_mid_fit(c, c.f.body, ui::lu(c, 46 * ui::kType), name_x, my, name_ink(l.access), shown_name(l.name).c_str(), split - name_x - pad - tag);
     value(c, l, ImVec2(split, y + in), ImVec2(x1 - in, y + h - in), ui::lu(c, 56));
 }
 }

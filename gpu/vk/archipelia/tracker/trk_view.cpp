@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <map>
 #include <string>
+#include "trk_shown_name.h"
 
 namespace ap::trk {
 Counts count(const std::vector<Loc>& locs) {
@@ -67,7 +68,7 @@ std::vector<Section> sections(const std::vector<Loc>& locs, Filter f, Group g) {
             if (!s.rows.empty()) s.title = title, out.push_back(std::move(s));
     }
     for (Section& s : out)
-        std::stable_sort(s.rows.begin(), s.rows.end(), [&](int a, int b) { return locs[a].name < locs[b].name; });
+        std::stable_sort(s.rows.begin(), s.rows.end(), [&](int a, int b) { return shown_name(locs[a].name) < shown_name(locs[b].name); });
     return out;
 }
 }
