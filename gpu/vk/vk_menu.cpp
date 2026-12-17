@@ -9899,8 +9899,8 @@ static void ap_open_refresh() {
     refresh_outputs();
 }
 void menu_tick() {
-    ap::trk::panel_frame();   // Archipelia
     sens_watch("another writer, not the row nor the host's keys");   // ((Triforce, 11-30) none known: said if one comes
+    ap::trk::panel_frame();   // Archipelia
     std::lock_guard<std::recursive_mutex> bridge_lk(menu_mu);   // ((Triforce) the control bridge's settings: menu_setting_set)
     auto_tick();   // ((Triforce) Auto (this PC): a step its tuning asked for
     if (sim_turf_tick(prof_now())) menu_refresh = true;   // ((Triforce, 11-24) the Simulated turf page: its rows' changes, the area)
@@ -10932,6 +10932,10 @@ void menu_tick() {
         } else if (press[1] || press[5] || press[0] || press[6] || tab_left || tab_right) {   // (Up from Mods, or Back: the game's cursor again)
             open_now = false, page = 0, mods_row_sel = 0, changed = true;
         }
+    } else if (open_now.load() && page == kModsPage) {   // (Triforce) the Mods page
+        // ((Triforce, 11-20) it takes input once its In has played, as the game's screens and Quit's dialog: what comes
+        // before is not kept)
+        if (mods_screen.ready(prof_now())) mods_tick(press, tab_left, tab_right, mouse, moved, ptr, mx, my, changed);
     } else if (open_now.load() && page == kArchipeliaPage) {   // Archipelia: the tab's page (ap_page.cpp does the page's own input)
         const bool editing = ap::page_text_wanted();   // (a field takes the keyboard's text: its keys type, they are not our tabs and Back)
         bool active = false;                           // (the pointer moved or clicked this tick)
@@ -11063,10 +11067,6 @@ void menu_tick() {
         }
         ap::trk::panel_note(menu_tracker_open());
         tick_sound_done = true;   // (the page sounds its own steps)
-    } else if (open_now.load() && page == kModsPage) {   // (Triforce) the Mods page
-        // ((Triforce, 11-20) it takes input once its In has played, as the game's screens and Quit's dialog: what comes
-        // before is not kept)
-        if (mods_screen.ready(prof_now())) mods_tick(press, tab_left, tab_right, mouse, moved, ptr, mx, my, changed);
     } else if (open_now.load()) {
         if (mouse) {   // (the mouse: see the top of this file)
             menu_hit::Hit hit = hits.at((float)mx, (float)my);

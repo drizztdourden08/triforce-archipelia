@@ -8650,10 +8650,12 @@ void do_present(const nvn_tex* t, const int crop[4]) {
                 vkCmdCopyImageToBuffer(r.cmd, made_image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, made_buf, 1, &c);
                 capture_host_read_barrier(r.cmd, made_buf, (VkDeviceSize)kShotW * kShotH * 4);
             }
-            if (shot || ask_menu) {   // Archipelia: (one picture for both kinds: the menu is drawn once a present)
+            if (shot) {
                 // A pending shot may be two (or more) presents old. Own its pixels before this slot is written again.
-                if (shot && pending.on && (pending.presents & 1) == (presents & 1) && !pending.pixels)
+                if (pending.on && (pending.presents & 1) == (presents & 1) && !pending.pixels)
                     pending.pixels = shot_pixels(pending.value, pending.presents);
+            }
+            if (shot || ask_menu) {   // Archipelia: (one picture for both kinds: the menu is drawn once a present)
                 image_barrier(r.cmd, shot_image, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
                 // (RX_VK_SHOT_FX=1: through the window's scale pass too, ultrawide's menu sides as the window shows them. For headless
                 // runs: in a window it resizes the pass's image to the shot's size and the present back again, two device waits a
