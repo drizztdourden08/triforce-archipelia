@@ -91,6 +91,7 @@ void Core::on_slot_connected(const nlohmann::json& slot_data, const std::set<int
     v_.room = room_server_; v_.slot = client_ ? client_->alias() : room_slot_; v_.seed_key = sd.seed_key;
     reported_.enter(sd.seed_key + "\t" + room_slot_);
     say_online();
+    v_.slot_taken = false;   // (asked again on this connection)
     if (in_room_ && bridge_.started() && sd.seed_key == seed_key_) {
         bridge_.on_reconnect(checked);
         trk::ap_reconnected(checked);
@@ -116,6 +117,12 @@ void Core::on_items(const std::vector<ReceivedItem>& items, int first) {
     trk::ap_items(names, first);
 }
 void Core::on_checked(const std::vector<int64_t>& ids) { bridge_.on_checked(ids), trk::ap_checked(ids); }
+void Core::on_slot_taken() {
+    if (v_.slot_taken) return;
+    v_.slot_taken = true;
+    console(kSlotTaken);
+    notice(kSlotTaken);
+}
 void Core::on_print(const std::string& line) { console(line); }
 void Core::on_deathlink(const std::string& source) { bridge_.on_deathlink(source); }
 void Core::on_hints(const std::vector<HintRow>& rows) {

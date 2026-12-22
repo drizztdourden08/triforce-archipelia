@@ -5,16 +5,15 @@
 #include "ap_datapackage.h"
 #include "ap_hints.h"
 #include "ap_log.h"
+#include "ap_twin.h"
 #include <chrono>
-#include <random>
 
 namespace ap {
-namespace { std::string make_uuid(); }
-
 struct Client::Impl {
     ClientEvents& ev;
     std::unique_ptr<APDataPackageStore> store;
     std::unique_ptr<APClient> ap;
+    Twin twin;
     std::string slot, password, hints_key;
     bool deathlink = false, drop = false, connected = false;
     // an address without a scheme: wss:// first, and once ws:// when the secure attempt fails before the room answers (the Archipelago client's rule)
@@ -76,6 +75,7 @@ struct Client::Impl {
             ap->Get({hints_key});
             hint_points_changed();
             ev.on_slot_connected(slot_data.is_object() ? slot_data : nlohmann::json::object(), checked, missing);
+            ap->Bounce(twin.ask(), {}, {ap->get_player_number()});
         });
         c->set_slot_refused_handler([this](const std::list<std::string>& r) {
             std::string why;
@@ -98,6 +98,9 @@ struct Client::Impl {
         });
         c->set_room_update_handler([this] { hint_points_changed(); });
         c->set_bounced_handler([this](const nlohmann::json& d) {
+            const Twin::Heard heard = twin.hear(d.value("data", nlohmann::json()));
+            if (!heard.reply.is_null()) ap->Bounce(heard.reply, {}, {ap->get_player_number()});
+            if (heard.taken) ev.on_slot_taken();
             if (!d.contains("tags") || !d["tags"].is_array()) return;
             bool dl = false;
             for (const auto& t : d["tags"]) dl = dl || (t.is_string() && t.get<std::string>() == "DeathLink");
@@ -114,16 +117,6 @@ struct Client::Impl {
         });
     }
 };
-
-namespace {
-std::string make_uuid() {
-    std::random_device rd;
-    static const char* hex = "0123456789abcdef";
-    std::string s;
-    for (int i = 0; i < 32; i++) s += hex[rd() & 15];
-    return s;
-}
-}
 
 Client::Client(ClientEvents& ev, const std::filesystem::path& dir) : impl_(new Impl(ev, dir)) {}
 Client::~Client() = default;

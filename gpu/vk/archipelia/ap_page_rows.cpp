@@ -23,6 +23,7 @@ void rows_for(State& s, const ApView& v) {
     else lobby ? lobby_step_rows(s, v) : server_step_rows(s, v);
     action_rows(s, v);
     s.panel.scroll = s.view_scroll;
+    if (v.slot_taken) add(s, Row::Status, kSlotTaken, "", 0), s.rows.back().say = Say::Warn;
     // A note of our own (no patch chosen ...) is a status too: last, so no row's index moves when it comes and goes
     if (!s.failed_note.empty()) add(s, Row::Status, s.failed_note, "", 0), s.rows.back().say = Say::Bad;
 }
