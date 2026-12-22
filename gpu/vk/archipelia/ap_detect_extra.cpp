@@ -37,6 +37,16 @@ const Extra kExtra[] = {
 };
 }  // namespace
 
+std::string extra_mark_flag(const std::vector<std::string>& flags) {
+    for (const Extra& e : kExtra) {
+        const std::string name = e.location;
+        if (name.find("Cow") == std::string::npos && name.find("Scrub") == std::string::npos) continue;
+        for (const std::string& f : flags)
+            if (f == e.flag) return f;
+    }
+    return {};
+}
+
 int add_extra_detect(SlotData& sd, const std::set<int64_t>& room_ids, const std::function<std::string(int64_t)>& location_name) {
     std::set<std::string> taken;
     std::map<int64_t, size_t> at;

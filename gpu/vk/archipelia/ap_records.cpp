@@ -34,7 +34,7 @@ std::vector<Entry> received_entries(const std::vector<ReceivedItem>& items,
         } else if (n.location == kLocationCheat) {
             int k = sent[n.item]++;
             auto it = spare.find(n.item);
-            if (it != spare.end() && k < (int)it->second.size()) out.push_back({it->second[k], n.item, "from the server"});
+            if (it != spare.end() && !it->second.empty()) out.push_back({"", n.item, "from the server", k});
             else if (lost) lost->push_back({n.item, k});
         }
     }

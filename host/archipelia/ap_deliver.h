@@ -41,7 +41,8 @@ int ap_deliver_add(ApDeliver *d, const ApShared *sh, const char *key, int quiet)
 void ap_deliver_pause(ApDeliver *d, ApShared *sh, int on);                          /* `P` */
 void ap_deliver_skip(ApDeliver *d, ApShared *sh, const char *key, int on);          /* `Z` / `G` */
 void ap_deliver_hold(ApDeliver *d, ApShared *sh, const char *key, int on);          /* a record not listed: nothing */
-int ap_deliver_mark_got(ApDeliver *d, const ApGameData *gd);   /* `N keep`: Got true on every known record; count set */
+/* `N keep`: Got true on every known record but those of own items owed to a location (ap_owed.h); count set */
+int ap_deliver_mark_got(ApDeliver *d, const ApRoomFile *room, const ApGameData *gd);
 int ap_deliver_in_give(ApDeliver *d, ApShared *sh, const ApGameData *gd, int64_t now);   /* ap_deliver_busy.c: 1 while a give plays */
 void ap_deliver_wait_note(ApDeliver *d, ApShared *sh, const ApGameData *gd);            /* one `I` line per wait: why nothing is asked */
 void ap_deliver_tick(ApDeliver *d, ApShared *sh, const ApGameData *gd, int64_t now);

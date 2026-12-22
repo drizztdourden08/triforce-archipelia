@@ -3,7 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
-typedef struct ApOwedRec { int64_t id; char key[13]; } ApOwedRec;   /* the spare record an own item took (ap_owed.h) */
+typedef struct ApOwedRec { int64_t id; char key[13]; } ApOwedRec;   /* a spare record taken: location id, or negative for a /send item (ap_owed.h) */
 typedef struct ApRoomFile { int goal_due, paused, crashes; char delivering[13];
     int64_t *unsent; int n_unsent; char (*skipped)[13]; int n_skipped;
     ApOwedRec *owed; int n_owed; } ApRoomFile;
@@ -21,6 +21,7 @@ int ap_roomfile_skipped_has(const ApRoomFile *f, const char *key);
 
 const char *ap_roomfile_owed_key(const ApRoomFile *f, int64_t id);   /* NULL none */
 int ap_roomfile_owed_taken(const ApRoomFile *f, const char *key);
+int ap_roomfile_owed_location(const ApRoomFile *f, const char *key);    /* 1: taken by a location's own item (id > 0) */
 int ap_roomfile_owed_add(ApRoomFile *f, int64_t id, const char *key);
 
 /* a seed key or a record key: 12 lower-case hex digits (as OOTRR's client.py KEY); keeps a key from naming a path */

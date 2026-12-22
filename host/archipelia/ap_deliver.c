@@ -79,10 +79,11 @@ void ap_deliver_hold(ApDeliver *d, ApShared *sh, const char *key, int on) {
     if (on && !strcmp(sh->room.delivering, key)) sh->room.delivering[0] = 0, sh->room.crashes = 0, sh->room_dirty = 1;
 }
 
-int ap_deliver_mark_got(ApDeliver *d, const ApGameData *gd) {
+int ap_deliver_mark_got(ApDeliver *d, const ApRoomFile *room, const ApGameData *gd) {
     int set = 0;
     for (int i = 0; i < d->n; i++) {
         ApRec *r = &d->rec[i];
+        if (ap_roomfile_owed_location(room, r->key)) continue;   /* (this save may not have had it: ap_owed.c decides) */
         if (gd->get_bool(gd->self, r->h_got) == 0 && gd->set_bool(gd->self, r->h_got, 1)) set++;
     }
     return set;

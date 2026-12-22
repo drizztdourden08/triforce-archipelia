@@ -74,6 +74,12 @@ int ap_roomfile_owed_taken(const ApRoomFile *f, const char *key) {
     return 0;
 }
 
+int ap_roomfile_owed_location(const ApRoomFile *f, const char *key) {
+    for (int i = 0; i < f->n_owed; i++)
+        if (f->owed[i].id > 0 && !strcmp(f->owed[i].key, key)) return 1;
+    return 0;
+}
+
 /* (the array may move: a key from ap_roomfile_owed_key is good until the next add) */
 int ap_roomfile_owed_add(ApRoomFile *f, int64_t id, const char *key) {
     if (!ap_key_ok(key) || ap_roomfile_owed_key(f, id)) return 0;

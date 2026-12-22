@@ -2,6 +2,7 @@
 // checked there (/send_location, another copy of the save) are scouted and told to the host, which gives those this save
 // has not done (host/archipelia/ap_owed.h).
 #include "ap_bridge.h"
+#include "ap_detect_extra.h"
 #include <algorithm>
 
 namespace ap {
@@ -33,17 +34,30 @@ void Bridge::send_owed(int64_t location) {
     const int64_t item = own_[location];
     auto d = std::find_if(sd_.detect.begin(), sd_.detect.end(), [&](const Detect& x) { return x.id == location; });
     if (d == sd_.detect.end()) return;
-    // the server's own items (/send) take the spares from the front: ours take them from the back
-    const size_t sent = std::count_if(items_.begin(), items_.end(), [&](const ReceivedItem& n) { return n.location == kLocationCheat && n.item == item; });
-    std::vector<std::string> free;
+    // our own take the spares from the back, the server's from the front: the host allots them (ap_owed.h)
+    std::vector<std::string> cands;
     auto spare = sd_.spare.find(item);
-    if (spare != sd_.spare.end())
-        for (size_t i = spare->second.size(); i > sent; i--) free.push_back(spare->second[i - 1]);
+    if (spare != sd_.spare.end()) cands.assign(spare->second.rbegin(), spare->second.rend());
     bool quiet = false;
-    for (const auto& key : free) {
+    for (const auto& key : cands) {
         known_.emplace(key, Entry{key, item, "your own, checked in the room"});
         quiet = quiet || sd_.quiet.count(key);
     }
-    send('O', {std::to_string(location), joined(d->flags), joined(d->keys), joined(free), quiet ? "1" : "0"});
+    // only a chest's flag, or a cow's or scrub's of ap_detect_extra.cpp, is known to stop the game giving it again
+    const bool chest = d->keys.empty() && d->flags.size() == 1 && d->flags[0].rfind("IsTreasureBoxOpen.", 0) == 0;
+    send('O', {std::to_string(location), joined(d->flags), joined(d->keys), joined(cands), quiet ? "1" : "0",
+               chest ? d->flags[0] : extra_mark_flag(d->flags), sink_.item_name(item)});
+}
+
+void Bridge::send_server(const Entry& e) {
+    const int64_t id = -(e.item * 1000 + e.nth + 1);
+    if (!sent_.insert("server " + std::to_string(id)).second) return;
+    const std::vector<std::string>& cands = sd_.spare[e.item];
+    bool quiet = false;
+    for (const auto& key : cands) {
+        known_.emplace(key, Entry{key, e.item, e.what});
+        quiet = quiet || sd_.quiet.count(key);
+    }
+    send('V', {std::to_string(id), joined(cands), quiet ? "1" : "0", sink_.item_name(e.item)});
 }
 }  // namespace ap

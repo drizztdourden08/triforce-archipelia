@@ -18,7 +18,37 @@ void ap_owed_begin(ApOwed *o) {
     o->next_ns = 0;
 }
 
-void ap_owed_add(ApOwed *o, const ApShared *sh, int64_t id, const char *flags, const char *keys, const char *cands, int quiet) {
+static void parse(ApOwedItem *it, const char *cands) {
+    char text[AP_WIRE_LINE_MAX], *cursor = text, *key;
+    snprintf(text, sizeof text, "%s", cands);
+    while (it->n_cand < AP_OWED_CANDS && (key = ap_csv_next(&cursor)))
+        if (ap_key_ok(key)) memcpy(it->cand[it->n_cand++], key, 13);
+}
+
+/* the record of id: the one it has, else the first candidate no other id has taken; NULL none is free */
+static const char *assign(ApShared *sh, const ApOwedItem *it, int64_t id) {
+    const char *have = ap_roomfile_owed_key(&sh->room, id);
+    if (have) return have;
+    for (int i = 0; i < it->n_cand; i++) {
+        if (ap_roomfile_owed_taken(&sh->room, it->cand[i])) continue;
+        if (!ap_roomfile_owed_add(&sh->room, id, it->cand[i])) return NULL;
+        sh->room_dirty = 1;
+        return ap_roomfile_owed_key(&sh->room, id);
+    }
+    return NULL;
+}
+
+void ap_owed_sent(ApDeliver *d, ApShared *sh, int64_t id, const char *cands, int quiet, const char *name) {
+    ApOwedItem it;
+    memset(&it, 0, sizeof it);
+    parse(&it, cands);
+    const char *key = assign(sh, &it, id);
+    if (key) ap_deliver_add(d, sh, key, quiet);
+    else ap_out_info(&sh->out, "no spare record is left for %s, sent by the server: it cannot be delivered", name);
+}
+
+void ap_owed_add(ApOwed *o, const ApShared *sh, int64_t id, const char *flags, const char *keys, const char *cands, int quiet,
+                 const char *mark, const char *name) {
     for (int i = 0; i < o->locs.n; i++)
         if (o->locs.loc[i].id == id) return;
     if (o->locs.n == o->cap) {
@@ -31,10 +61,9 @@ void ap_owed_add(ApOwed *o, const ApShared *sh, int64_t id, const char *flags, c
     ApOwedItem *it = &o->item[o->locs.n];
     memset(it, 0, sizeof *it);
     it->quiet = quiet;
-    char text[AP_WIRE_LINE_MAX], *cursor = text, *key;
-    snprintf(text, sizeof text, "%s", cands);
-    while (it->n_cand < AP_OWED_CANDS && (key = ap_csv_next(&cursor)))
-        if (ap_key_ok(key)) memcpy(it->cand[it->n_cand++], key, 13);
+    it->mark = mark[0] ? ap_hash_flag(mark) : 0;
+    snprintf(it->name, sizeof it->name, "%s", name);
+    parse(it, cands);
     ap_watch_add(&o->locs, sh, id, flags, keys);
 }
 
@@ -47,25 +76,8 @@ void ap_owed_forget(ApOwed *o, ApDeliver *d, ApShared *sh) {
     o->next_ns = 0;
 }
 
-/* 1: every flag of the location is a Bool we can set, so that a given item is not given again by the game */
-static int settable(const ApWatchLoc *l, const ApGameData *gd) {
-    for (int i = 0; i < l->n_flags; i++)
-        if (gd->get_bool(gd->self, l->flags[i]) < 0) return 0;
-    return l->n_flags > 0 && !l->n_keys;
-}
-
-static const char *assign(ApShared *sh, const ApOwedItem *it, int64_t id) {
-    for (int i = 0; i < it->n_cand; i++) {
-        if (ap_roomfile_owed_taken(&sh->room, it->cand[i])) continue;
-        if (!ap_roomfile_owed_add(&sh->room, id, it->cand[i])) return NULL;
-        sh->room_dirty = 1;
-        return ap_roomfile_owed_key(&sh->room, id);
-    }
-    return NULL;
-}
-
-static void tell(ApShared *sh, ApOwedItem *it, int64_t id, const char *why) {
-    if (!it->told++) ap_out_info(&sh->out, "location %lld was checked in the room, not in this save, and its item cannot be given (%s): ask the host to /send it", (long long)id, why);
+static void tell(ApShared *sh, ApOwedItem *it, int64_t id, const char *what) {
+    if (!it->told++) ap_out_info(&sh->out, "%s (location %lld) was checked in the room, not in this save: %s", it->name, (long long)id, what);
 }
 
 void ap_owed_tick(ApOwed *o, ApDeliver *d, ApShared *sh, const ApGameData *gd, int64_t now) {
@@ -79,8 +91,7 @@ void ap_owed_tick(ApOwed *o, ApDeliver *d, ApShared *sh, const ApGameData *gd, i
             it->clear_reads = 0;
             /* given: the location is marked done. Not while the get plays: a cut-off get clears Got again (ap_deliver_busy.c) */
             if (++it->got_reads < 2 || gd->get_bool(gd->self, d->h_busy) == 1) continue;
-            for (int f = 0; f < l->n_flags && !l->n_keys; f++)
-                if (gd->get_bool(gd->self, l->flags[f]) == 0) gd->set_bool(gd->self, l->flags[f], 1);
+            if (it->mark && gd->get_bool(gd->self, it->mark) == 0) gd->set_bool(gd->self, it->mark, 1);
             continue;
         }
         it->got_reads = 0;
@@ -90,9 +101,9 @@ void ap_owed_tick(ApOwed *o, ApDeliver *d, ApShared *sh, const ApGameData *gd, i
             continue;
         }
         if (++it->clear_reads < 2) continue;   /* (a read during a save load can hold two saves) */
-        if (!settable(l, gd)) { tell(sh, it, l->id, "the game would give it again at the check"); continue; }
         if (!key) key = assign(sh, it, l->id);
-        if (!key) { tell(sh, it, l->id, "no spare record of it is left"); continue; }
+        if (!key) { tell(sh, it, l->id, "no spare record is left for it, so do the check in this save to get it"); continue; }
+        if (!it->mark || gd->get_bool(gd->self, it->mark) < 0) tell(sh, it, l->id, "it is given now, and the check gives it again");
         ap_deliver_add(d, sh, key, it->quiet);
         ap_deliver_hold(d, sh, key, 0);
     }

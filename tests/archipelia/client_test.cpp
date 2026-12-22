@@ -62,13 +62,13 @@ static void entries() {
     std::map<int64_t, std::vector<std::string>> spare = {{102, {"aaaaaaaaaaaa"}}};
     std::vector<LostItem> lost;
     auto e = received_entries(items, spare, &lost);
-    CHECK_EQ(e.size(), (size_t)4);
+    CHECK_EQ(e.size(), (size_t)5);
     CHECK_EQ(e[0].key, record_key_item(2, 7));
     CHECK_EQ(e[1].key, record_key({"start", "0"}));
-    CHECK_EQ(e[2].key, std::string("aaaaaaaaaaaa"));
-    CHECK_EQ(e[3].key, record_key_start(1));
-    CHECK_EQ(lost.size(), (size_t)2);                       // second 102 (no spare left) and 103 (none)
-    CHECK(lost[0].item == 102 && lost[0].before == 1 && lost[1].item == 103 && lost[1].before == 0);
+    CHECK(e[2].key.empty() && e[2].nth == 0 && e[3].key.empty() && e[3].nth == 1);   // server items: the host allots
+    CHECK_EQ(e[4].key, record_key_start(1));
+    CHECK_EQ(lost.size(), (size_t)1);                       // 103 (no spare record at all)
+    CHECK(lost[0].item == 103 && lost[0].before == 0);
 }
 
 static SlotData slotdata() {
@@ -148,10 +148,11 @@ static void owed(SlotData sd) {   // I-117: our own item at a location checked i
     CHECK_EQ(f.scouted, (std::vector<int64_t>{10}));
     b.on_scouted({{5, 10, 1}, {5, 11, 2}}, 1);             // 11 holds another player's item
     CHECK_EQ(f.down.size(), (size_t)1);                      // held until the watch list went down
-    b.on_items({{5, kLocationCheat, 1}}, 0);                 // a server item takes the first spare
+    b.on_items({{5, kLocationCheat, 1}}, 0);                 // a server item, told apart for the host
     f.down.clear();
     b.on_host_line("H\t1\tlinked");
-    CHECK(std::find(f.down.begin(), f.down.end(), "O\t10\tF1\t\tbbbbbbbbbbbb\t0") != f.down.end());
+    CHECK(std::find(f.down.begin(), f.down.end(), "V\t-5001\taaaaaaaaaaaa,bbbbbbbbbbbb\t0\tI5") != f.down.end());
+    CHECK(std::find(f.down.begin(), f.down.end(), "O\t10\tF1\t\tbbbbbbbbbbbb,aaaaaaaaaaaa\t0\t\tI5") != f.down.end());
 }
 
 static void reported() {   // what the server lacks is sent again at each connection, for the same seed and slot only

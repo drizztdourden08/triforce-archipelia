@@ -60,6 +60,7 @@ private:
     void send_new_records();
     void scout_checked(const std::set<int64_t>& ids);   // ap_bridge_owed.cpp
     void send_owed(int64_t location);
+    void send_server(const Entry& e);                   // ap_bridge_owed.cpp: a /send item, as V
     void set_state(const std::string& s);
 
     BridgeSink& sink_;

@@ -137,7 +137,7 @@ static void link_save(ApSession *s, const ApGameData *gd, const char *how) {
     } else if (!keep && strcmp(how, "fresh")) {
         ap_out_info(&s->sh.out, "N needs keep or fresh");
     } else {
-        const int marked = keep ? ap_deliver_mark_got(&s->deliver, gd) : 0;   /* (Got first, then Seed) */
+        const int marked = keep ? ap_deliver_mark_got(&s->deliver, &s->sh.room, gd) : 0;   /* (Got first, then Seed) */
         s->fresh = !keep;   /* (a fresh link is a New Game: the checks the game gave at its start are due, once) */
         if (gd->set_bool(gd->self, s->h_seed, 1)) ap_out_info(&s->sh.out, "the save is linked (%d records marked as got). Save the game now to keep it linked", marked);
         else ap_out_info(&s->sh.out, "the save could not be linked: the game has no flag for this seed");
@@ -161,7 +161,8 @@ void ap_session_line(ApSession *s, const ApGameData *gd, char *line, int64_t now
     case 'F': if (s->fresh) s->fresh = 0, ap_watch_give(&s->watch, &s->sh, a); break;
     case 'E': ap_watch_start(&s->watch, &s->sh, now); break;
     case 'D': ap_deliver_add(&s->deliver, &s->sh, a, w.n > 1 && w.field[1][0] == '1'); break;
-    case 'O': if (w.n >= 5) ap_owed_add(&s->owed, &s->sh, strtoll(a, NULL, 10), w.field[1], w.field[2], w.field[3], w.field[4][0] == '1'); break;
+    case 'O': if (w.n >= 7) ap_owed_add(&s->owed, &s->sh, strtoll(a, NULL, 10), w.field[1], w.field[2], w.field[3], w.field[4][0] == '1', w.field[5], w.field[6]); break;
+    case 'V': if (w.n >= 4) ap_owed_sent(&s->deliver, &s->sh, strtoll(a, NULL, 10), w.field[1], w.field[2][0] == '1', w.field[3]); break;
     case 'A': acknowledge(s, a); break;
     case 'R': send_state(s, linked_state(s, gd)); ap_watch_resend(&s->watch, &s->sh, now); break;
     case 'K':

@@ -28,7 +28,7 @@ AP = ROOT / "gpu" / "vk" / "archipelia"
 # Windows: link the C++ runtime in, so the test exe loads without the compiler's DLLs beside it.
 STATIC = ["-static"] if os.name == "nt" else []
 
-SOURCES = ["ap_records.cpp", "ap_slotdata.cpp", "ap_bridge.cpp", "ap_bridge_owed.cpp", "ap_settings.cpp", "ap_errors.cpp", "ap_hints.cpp",
+SOURCES = ["ap_records.cpp", "ap_slotdata.cpp", "ap_bridge.cpp", "ap_bridge_owed.cpp", "ap_detect_extra.cpp", "ap_settings.cpp", "ap_errors.cpp", "ap_hints.cpp",
            "ap_build.cpp", "ap_proc.cpp", "ap_run.cpp", "ap_start_checks.cpp", "ap_seed_settings.cpp", "lobby/lobby_zip.cpp", "lobby/lobby_inflate.cpp", "net/sha256.cpp", "net/base64.cpp"]
 
 

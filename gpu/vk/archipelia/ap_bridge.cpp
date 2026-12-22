@@ -82,6 +82,7 @@ void Bridge::send_watch() {
 void Bridge::send_new_records() {
     std::vector<LostItem> lost;
     for (const Entry& e : received_entries(items_, sd_.spare, &lost)) {
+        if (e.nth >= 0) { send_server(e); continue; }
         known_[e.key] = e;
         if (!sent_.insert(e.key).second) continue;
         send('D', {e.key, sd_.quiet.count(e.key) ? "1" : "0"});
