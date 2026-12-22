@@ -8,6 +8,7 @@
 void ap_roomfile_free(ApRoomFile *f) {
     free(f->unsent);
     free(f->skipped);
+    free(f->owed);
     memset(f, 0, sizeof *f);
 }
 
@@ -61,6 +62,29 @@ int ap_roomfile_skipped_del(ApRoomFile *f, const char *key) {
     return 0;
 }
 
+const char *ap_roomfile_owed_key(const ApRoomFile *f, int64_t id) {
+    for (int i = 0; i < f->n_owed; i++)
+        if (f->owed[i].id == id) return f->owed[i].key;
+    return NULL;
+}
+
+int ap_roomfile_owed_taken(const ApRoomFile *f, const char *key) {
+    for (int i = 0; i < f->n_owed; i++)
+        if (!strcmp(f->owed[i].key, key)) return 1;
+    return 0;
+}
+
+/* (the array may move: a key from ap_roomfile_owed_key is good until the next add) */
+int ap_roomfile_owed_add(ApRoomFile *f, int64_t id, const char *key) {
+    if (!ap_key_ok(key) || ap_roomfile_owed_key(f, id)) return 0;
+    ApOwedRec *grown = (ApOwedRec *)realloc(f->owed, (size_t)(f->n_owed + 1) * sizeof *grown);
+    if (!grown) return 0;
+    f->owed = grown;
+    f->owed[f->n_owed].id = id;
+    memcpy(f->owed[f->n_owed++].key, key, 13);
+    return 1;
+}
+
 /* one line: "<key> <value>" */
 static void take_line(ApRoomFile *f, char *line) {
     char *value = strchr(line, ' ');
@@ -79,6 +103,12 @@ static void take_line(ApRoomFile *f, char *line) {
         }
     } else if (!strcmp(line, "skipped")) {
         for (char *tok = strtok(value, ","); tok; tok = strtok(NULL, ",")) ap_roomfile_skipped_add(f, tok);
+    } else if (!strcmp(line, "owed")) {
+        for (char *tok = strtok(value, ","); tok; tok = strtok(NULL, ",")) {
+            char *end;
+            const long long id = strtoll(tok, &end, 10);
+            if (end != tok && *end == ':') ap_roomfile_owed_add(f, id, end + 1);
+        }
     }
 }
 
@@ -129,6 +159,9 @@ int ap_roomfile_save(const char *path, const ApRoomFile *in) {
     write_ids(fp, in);
     fprintf(fp, "goal_due %d\npaused %d\n", in->goal_due ? 1 : 0, in->paused ? 1 : 0);
     write_keys(fp, in);
+    fputs("owed ", fp);
+    for (int i = 0; i < in->n_owed; i++) fprintf(fp, "%s%lld:%s", i ? "," : "", (long long)in->owed[i].id, in->owed[i].key);
+    fputs("\n", fp);
     fprintf(fp, "crashes %d\ndelivering %s\n", in->crashes, in->delivering[0] ? in->delivering : "-");
     const int bad = ferror(fp);
     if (fclose(fp) || bad) return remove(tmp), 0;

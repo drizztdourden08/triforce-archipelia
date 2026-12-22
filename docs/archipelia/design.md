@@ -354,6 +354,7 @@ Lines, renderer to host (down). Lists inside a field are comma separated.
 | `L` | location_id, flags, object_keys | one watched location (empty list fields allowed) |
 | `F` | ids (csv) | the checks the game gave at a New Game (the seed patch's settings via ap_start_checks, minus the room's checked); the host takes it once, only after a fresh link, as unsent `C`s |
 | `E` | - | end of the watch list; watching starts |
+| `O` | location id, flags, keys, spare record keys, quiet | our own item at a location checked in the room: given on a spare record when the save has not done it, then the location's flags are set (`ap_owed.h`) |
 | `D` | record_key, quiet 0/1 | a record to deliver, in received order |
 | `A` | ids | locations the server has (0 alone = goal acknowledged) |
 | `R` | - | resync: host resends `H`, every unsent `C`, `W` if goal_due |

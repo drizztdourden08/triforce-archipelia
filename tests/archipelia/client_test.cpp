@@ -1,5 +1,6 @@
 // Archipelia P2a: records, slot_data, bridge (scripted events), settings, error texts, hints, sha256, base64.
 // argv[1]: a vectors file the driver computed with Python's hashlib/base64 (no hand-typed hashes). Prints PASS.
+#include <algorithm>
 #include <cstdio>
 #include <fstream>
 #include <sstream>
@@ -93,6 +94,8 @@ struct Fake : BridgeSink {
     void console(const std::string& t) override { con.push_back(t); }
     void notice(const std::string& t) override { notes.push_back(t); }
     void location_checks(const std::vector<int64_t>& i) override { checks.insert(checks.end(), i.begin(), i.end()); }
+    std::vector<int64_t> scouted;
+    void scout(const std::vector<int64_t>& i) override { scouted.insert(scouted.end(), i.begin(), i.end()); }
     void goal() override { goals++; }
     void deathlink_out() override { dl++; }
     void game_state(const std::string& s) override { states.push_back(s); }
@@ -135,6 +138,20 @@ static void bridge(SlotData sd) {
     b.on_host_line("garbage\tx");                            // unknown kind: ignored, no crash
     b.on_host_line("");
     CHECK(!f.con.empty());                                   // the empty line was reported
+}
+
+static void owed(SlotData sd) {   // I-117: our own item at a location checked in the room goes down on a spare record
+    sd.spare = {{5, {"aaaaaaaaaaaa", "bbbbbbbbbbbb"}}};
+    sd.quiet.clear();
+    Fake f; Bridge b(f);
+    b.begin(sd, {10}, {11});
+    CHECK_EQ(f.scouted, (std::vector<int64_t>{10}));
+    b.on_scouted({{5, 10, 1}, {5, 11, 2}}, 1);             // 11 holds another player's item
+    CHECK_EQ(f.down.size(), (size_t)1);                      // held until the watch list went down
+    b.on_items({{5, kLocationCheat, 1}}, 0);                 // a server item takes the first spare
+    f.down.clear();
+    b.on_host_line("H\t1\tlinked");
+    CHECK(std::find(f.down.begin(), f.down.end(), "O\t10\tF1\t\tbbbbbbbbbbbb\t0") != f.down.end());
 }
 
 static void reported() {   // what the server lacks is sent again at each connection, for the same seed and slot only
@@ -189,6 +206,7 @@ int main(int argc, char** argv) {
     vectors(argv[1]);
     entries();
     bridge(slotdata());
+    owed(slotdata());
     reported();
     misc();
     start_checks();

@@ -71,6 +71,14 @@ void ap_deliver_skip(ApDeliver *d, ApShared *sh, const char *key, int on) {
     if (on && !strcmp(sh->room.delivering, key)) sh->room.delivering[0] = 0, sh->room.crashes = 0, sh->room_dirty = 1;
 }
 
+void ap_deliver_hold(ApDeliver *d, ApShared *sh, const char *key, int on) {
+    ApRec *r = find(d, key);
+    if (!r) return;
+    r->held = on != 0;
+    if (on && !strcmp(d->asked, key)) d->asked[0] = 0;
+    if (on && !strcmp(sh->room.delivering, key)) sh->room.delivering[0] = 0, sh->room.crashes = 0, sh->room_dirty = 1;
+}
+
 int ap_deliver_mark_got(ApDeliver *d, const ApGameData *gd) {
     int set = 0;
     for (int i = 0; i < d->n; i++) {
@@ -103,7 +111,7 @@ static ApRec *next_record(ApDeliver *d, const ApGameData *gd, int64_t now) {
     if (gd->get_bool(gd->self, d->h_pending) == 1) return NULL;
     for (int i = 0; i < d->n; i++) {   /* (stuck: Recv set and not taken by the game: nudged again after NUDGE) */
         ApRec *r = &d->rec[i];
-        if (r->skipped || r->missing || r->got != 0 || gd->get_bool(gd->self, r->h_recv) != 1) continue;
+        if (r->skipped || r->held || r->missing || r->got != 0 || gd->get_bool(gd->self, r->h_recv) != 1) continue;
         if (r->has_sent && now - r->sent_ns < AP_NUDGE_NS) return NULL;
         r->sent_ns = now;
         if (!r->has_sent) r->tries = 0;
@@ -112,7 +120,7 @@ static ApRec *next_record(ApDeliver *d, const ApGameData *gd, int64_t now) {
     }
     for (int i = 0; i < d->n; i++) {
         ApRec *r = &d->rec[i];
-        if (r->skipped || r->missing || r->got != 0 || r->aside_until > now) continue;
+        if (r->skipped || r->held || r->missing || r->got != 0 || r->aside_until > now) continue;
         if (r->has_sent && now - r->sent_ns < AP_RETRY_NS) return NULL;
         if ((r->has_sent ? r->tries : 0) >= AP_TRIES) {
             r->aside_until = now + AP_ASIDE_NS;
@@ -147,7 +155,7 @@ static void ask(ApDeliver *d, ApShared *sh, const ApGameData *gd, ApRec *k) {
     if (k->quiet) {   /* the mod hands over every quiet item it is asked for at once, without a window */
         for (int i = 0; i < d->n; i++) {
             ApRec *o = &d->rec[i];
-            if (o == k || !o->quiet || o->skipped || o->missing || o->got != 0) continue;
+            if (o == k || !o->quiet || o->skipped || o->held || o->missing || o->got != 0) continue;
             if (gd->get_bool(gd->self, o->h_recv) != 1) hand_over(d, sh, gd, o);
         }
     }
@@ -167,7 +175,7 @@ void ap_deliver_tick(ApDeliver *d, ApShared *sh, const ApGameData *gd, int64_t n
     }
     for (int i = 0; i < d->n; i++) {
         ApRec *r = &d->rec[i];
-        if ((sh->room.paused || r->skipped) && gd->get_bool(gd->self, r->h_recv) == 1) gd->set_bool(gd->self, r->h_recv, 0);
+        if ((sh->room.paused || r->skipped || r->held) && gd->get_bool(gd->self, r->h_recv) == 1) gd->set_bool(gd->self, r->h_recv, 0);
     }
     if (sh->room.paused) return;
     ApRec *k = next_record(d, gd, now);

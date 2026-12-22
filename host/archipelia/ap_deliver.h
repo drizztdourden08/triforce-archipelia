@@ -17,6 +17,7 @@
 typedef struct ApRec {
     char key[13];
     int quiet, skipped, missing;
+    int held;                     /* an own item whose location the save has done, or not read yet (ap_owed.h) */
     uint32_t h_recv, h_got, h_open;
     int got;                      /* this poll's read: 1, 0, -1 */
     int got_prev;                 /* the poll before: 1, 0, -1, -2 not read yet */
@@ -39,6 +40,7 @@ void ap_deliver_begin(ApDeliver *d, ApShared *sh);        /* a session: empty li
 int ap_deliver_add(ApDeliver *d, const ApShared *sh, const char *key, int quiet);   /* `D`: 1 added */
 void ap_deliver_pause(ApDeliver *d, ApShared *sh, int on);                          /* `P` */
 void ap_deliver_skip(ApDeliver *d, ApShared *sh, const char *key, int on);          /* `Z` / `G` */
+void ap_deliver_hold(ApDeliver *d, ApShared *sh, const char *key, int on);          /* a record not listed: nothing */
 int ap_deliver_mark_got(ApDeliver *d, const ApGameData *gd);   /* `N keep`: Got true on every known record; count set */
 int ap_deliver_in_give(ApDeliver *d, ApShared *sh, const ApGameData *gd, int64_t now);   /* ap_deliver_busy.c: 1 while a give plays */
 void ap_deliver_wait_note(ApDeliver *d, ApShared *sh, const ApGameData *gd);            /* one `I` line per wait: why nothing is asked */

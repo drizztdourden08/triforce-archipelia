@@ -38,6 +38,7 @@ void test_deliver(void);
 void test_deliver_retry_and_aside(void);
 void test_deliver_cut_off(void);
 void test_deliver_waits_for_event(void);
+void test_owed(void);
 void test_deathlink(void);
 void test_link_save(void);
 void test_new_game_auto_link(void);

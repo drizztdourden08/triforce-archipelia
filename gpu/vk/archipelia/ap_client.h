@@ -25,6 +25,7 @@ public:
     virtual void on_items(const std::vector<ReceivedItem>& items, int first_index) = 0;
     virtual void on_slot_taken() = 0;                              // another client is on our slot too (ap_twin.h)
     virtual void on_checked(const std::vector<int64_t>& ids) = 0;
+    virtual void on_scouted(const std::vector<ReceivedItem>& items) = 0;   // the reply to scout(): item, location, receiver
     virtual void on_print(const std::string& line) = 0;
     virtual void on_deathlink(const std::string& source) = 0;
     virtual void on_hints(const std::vector<HintRow>& rows) = 0;
@@ -43,6 +44,7 @@ public:
     void poll();
     bool slot_connected() const;
     void location_checks(const std::vector<int64_t>& ids);
+    void scout(const std::vector<int64_t>& ids);   // LocationScouts, no hint made
     void goal();                              // StatusUpdate GOAL
     bool deathlink_bounce(const std::string& cause);   // false: not sent (not connected, or DeathLink off)
     void set_deathlink(bool on);              // ConnectUpdate of the tags
