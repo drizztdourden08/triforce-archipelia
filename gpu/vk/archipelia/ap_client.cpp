@@ -91,6 +91,11 @@ struct Client::Impl {
             ev.on_items(v, list.empty() ? 0 : list.front().index);
         });
         c->set_location_checked_handler([this](const std::list<int64_t>& l) { ev.on_checked({l.begin(), l.end()}); });
+        c->set_location_info_handler([this](const std::list<APClient::NetworkItem>& list) {
+            std::vector<ReceivedItem> v;
+            for (const auto& n : list) v.push_back({n.item, n.location, n.player});
+            ev.on_scouted(v);
+        });
         c->set_print_json_handler([this](const APClient::PrintJSONArgs& a) {
             const std::string line = ap->render_json(a.data, APClient::RenderFormat::TEXT);
             ev.on_print(line);
@@ -150,6 +155,9 @@ bool Client::slot_connected() const { return impl_->ap && impl_->connected; }
 
 void Client::location_checks(const std::vector<int64_t>& ids) {
     if (slot_connected()) impl_->ap->LocationChecks(std::list<int64_t>(ids.begin(), ids.end()));
+}
+void Client::scout(const std::vector<int64_t>& ids) {
+    if (slot_connected()) impl_->ap->LocationScouts(std::list<int64_t>(ids.begin(), ids.end()));
 }
 void Client::goal() { if (slot_connected()) impl_->ap->StatusUpdate(APClient::ClientStatus::GOAL); }
 int Client::slot_number() const { return slot_connected() ? impl_->ap->get_player_number() : 0; }

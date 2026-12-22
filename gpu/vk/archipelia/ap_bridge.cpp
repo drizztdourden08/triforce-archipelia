@@ -42,11 +42,12 @@ void Bridge::set_state(const std::string& s) {
 
 void Bridge::begin(const SlotData& sd, const std::set<int64_t>& checked, const std::set<int64_t>& missing) {
     sd_ = sd; checked_ = checked; missing_ = missing; total_ = (int)(checked.size() + missing.size());
-    sent_.clear(); known_.clear(); items_.clear(); lost_seen_ = 0;
+    sent_.clear(); known_.clear(); items_.clear(); own_.clear(); lost_seen_ = 0;
     started_ = true; active_ = false; goal_ = false; state_.clear();
     std::vector<std::string> s{sd.seed_key, std::to_string(AP_WIRE_VERSION)};
     if (!label_[0].empty()) s.insert(s.end(), label_, label_ + 3);   // (the slot, the game, the room: kept with the save file's binding)
     send('S', s);
+    scout_checked(checked);
 }
 
 void Bridge::set_label(const std::string& slot, const std::string& game, const std::string& room) {
@@ -74,12 +75,14 @@ void Bridge::send_watch() {
     send('E', {});
     active_ = true;
     send_new_records();
+    for (const auto& [location, item] : own_) send_owed(location);
     send_ids(checked_);
 }
 
 void Bridge::send_new_records() {
     std::vector<LostItem> lost;
     for (const Entry& e : received_entries(items_, sd_.spare, &lost)) {
+        if (e.nth >= 0) { send_server(e); continue; }
         known_[e.key] = e;
         if (!sent_.insert(e.key).second) continue;
         send('D', {e.key, sd_.quiet.count(e.key) ? "1" : "0"});
@@ -98,11 +101,13 @@ void Bridge::on_checked(const std::vector<int64_t>& ids) {
     std::set<int64_t> fresh;
     for (int64_t id : ids) if (checked_.insert(id).second) fresh.insert(id);
     if (active_ && !fresh.empty()) send_ids(fresh);
+    if (started_) scout_checked(fresh);
 }
 
 void Bridge::on_reconnect(const std::set<int64_t>& checked) {
     if (!started_) return;
     checked_.insert(checked.begin(), checked.end());
+    scout_checked(checked);
     // the server replays every item (index 0): sent_ keeps the records the host already has
     if (active_) { send_ids(checked_); send('R', {}); }
 }

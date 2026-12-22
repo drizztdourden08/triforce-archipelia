@@ -20,10 +20,10 @@ import tempfile
 RUN_ALL_ARGS = ["--cc", "gcc", "--cxx", "g++"]
 
 ROOT = Path(__file__).resolve().parents[1]
-LOGIC = ["ap_out.c", "ap_names.c", "ap_roomfile.c", "ap_watch.c", "ap_deliver.c", "ap_deliver_busy.c", "ap_deathlink.c", "ap_session.c", "ap_modswitch.c", "ap_bindgate.c", "ap_slotgate.c"]
+LOGIC = ["ap_out.c", "ap_names.c", "ap_roomfile.c", "ap_watch.c", "ap_deliver.c", "ap_deliver_busy.c", "ap_owed.c", "ap_deathlink.c", "ap_session.c", "ap_modswitch.c", "ap_bindgate.c", "ap_slotgate.c"]
 
 HOST_LOGIC = ["host_logic_test.c", "host_logic_fixtures.c", "host_logic_session_test.c", "host_logic_watch_test.c",
-              "host_logic_delivery_test.c", "host_logic_deathlink_test.c", "host_logic_roomfile_test.c", "host_logic_modswitch_test.c"]
+              "host_logic_delivery_test.c", "host_logic_owed_test.c", "host_logic_deathlink_test.c", "host_logic_roomfile_test.c", "host_logic_modswitch_test.c"]
 
 
 def check(cond, what):

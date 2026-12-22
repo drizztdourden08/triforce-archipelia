@@ -18,6 +18,7 @@ public:
     virtual void console(const std::string& text) = 0;
     virtual void notice(const std::string& text) = 0;                  // toast
     virtual void location_checks(const std::vector<int64_t>& ids) = 0; // LocationChecks
+    virtual void scout(const std::vector<int64_t>& ids) = 0;           // LocationScouts: answered by on_scouted
     virtual void goal() = 0;                                           // StatusUpdate GOAL
     virtual void deathlink_out() = 0;                                  // DeathLink bounce
     virtual void game_state(const std::string& state) = 0;             // H's state, on every change
@@ -38,6 +39,8 @@ public:
     void on_checked(const std::vector<int64_t>& ids);                  // the server's checked list grew: A
     void on_reconnect(const std::set<int64_t>& checked);               // slot connected again: A and R
     void on_deathlink(const std::string& source);                      // K
+    // LocationInfo of checked locations (item, location, receiving player): our own items (`mine`) go down as O
+    void on_scouted(const std::vector<ReceivedItem>& items, int mine);
     void on_host_line(const std::string& line);                        // H C W T B M Y k I
     void link(bool keep);                                              // N keep|fresh
     void pause(bool on);                                               // P
@@ -55,6 +58,9 @@ private:
     void send_ids(const std::set<int64_t>& ids);
     void send_watch();
     void send_new_records();
+    void scout_checked(const std::set<int64_t>& ids);   // ap_bridge_owed.cpp
+    void send_owed(int64_t location);
+    void send_server(const Entry& e);                   // ap_bridge_owed.cpp: a /send item, as V
     void set_state(const std::string& s);
 
     BridgeSink& sink_;
@@ -64,6 +70,7 @@ private:
     std::map<std::string, Entry> known_;   // record key -> entry, for the notices
     std::set<std::string> sent_;           // record keys already sent as D
     std::set<int64_t> missing_;
+    std::map<int64_t, int64_t> own_;       // checked location -> the item of our own it holds
     std::string state_;
     std::string label_[3];
     int total_ = 0;

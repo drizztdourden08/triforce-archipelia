@@ -12,6 +12,7 @@ int main(void) {
     test_deliver_retry_and_aside();
     test_deliver_cut_off();
     test_deliver_waits_for_event();
+    test_owed();
     test_deathlink();
     test_link_save();
     test_new_game_auto_link();

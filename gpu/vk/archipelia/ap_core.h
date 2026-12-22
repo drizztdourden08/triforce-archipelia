@@ -39,6 +39,7 @@ private:
     void console(const std::string& text) override;
     void notice(const std::string& text) override;
     void location_checks(const std::vector<int64_t>& ids) override;
+    void scout(const std::vector<int64_t>& ids) override;
     void goal() override;
     void deathlink_out() override;
     void game_state(const std::string& state) override;
@@ -48,6 +49,7 @@ private:
     void on_refused(const std::vector<std::string>& reasons) override;
     void on_items(const std::vector<ReceivedItem>& items, int first_index) override;
     void on_checked(const std::vector<int64_t>& ids) override;
+    void on_scouted(const std::vector<ReceivedItem>& items) override;
     void on_slot_taken() override;
     void on_print(const std::string& line) override;
     void on_deathlink(const std::string& source) override;

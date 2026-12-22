@@ -15,6 +15,7 @@ void ap_session_init(ApSession *s, ApRoomPathFn room_path, void *room_user) {
     ap_out_init(&s->sh.out);
     ap_watch_init(&s->watch);
     ap_deliver_init(&s->deliver);
+    ap_owed_init(&s->owed);
     ap_deathlink_init(&s->dl);
 }
 
@@ -40,6 +41,7 @@ void ap_session_free(ApSession *s) {
     ap_session_end(s);
     ap_watch_free(&s->watch);
     ap_deliver_free(&s->deliver);
+    ap_owed_free(&s->owed);
     ap_out_free(&s->sh.out);
 }
 
@@ -88,6 +90,7 @@ static void start(ApSession *s, const ApGameData *gd, const ApWireLine *w) {
     s->h_seed = AP_HASH_SEED(s->sh.seed_key);
     ap_watch_begin(&s->watch, s->sh.seed_key);
     ap_deliver_begin(&s->deliver, &s->sh);
+    ap_owed_begin(&s->owed);
     ap_deathlink_init(&s->dl);
     s->next_state_ns = 0;
     s->state = -3;
@@ -134,7 +137,7 @@ static void link_save(ApSession *s, const ApGameData *gd, const char *how) {
     } else if (!keep && strcmp(how, "fresh")) {
         ap_out_info(&s->sh.out, "N needs keep or fresh");
     } else {
-        const int marked = keep ? ap_deliver_mark_got(&s->deliver, gd) : 0;   /* (Got first, then Seed) */
+        const int marked = keep ? ap_deliver_mark_got(&s->deliver, &s->sh.room, gd) : 0;   /* (Got first, then Seed) */
         s->fresh = !keep;   /* (a fresh link is a New Game: the checks the game gave at its start are due, once) */
         if (gd->set_bool(gd->self, s->h_seed, 1)) ap_out_info(&s->sh.out, "the save is linked (%d records marked as got). Save the game now to keep it linked", marked);
         else ap_out_info(&s->sh.out, "the save could not be linked: the game has no flag for this seed");
@@ -158,6 +161,8 @@ void ap_session_line(ApSession *s, const ApGameData *gd, char *line, int64_t now
     case 'F': if (s->fresh) s->fresh = 0, ap_watch_give(&s->watch, &s->sh, a); break;
     case 'E': ap_watch_start(&s->watch, &s->sh, now); break;
     case 'D': ap_deliver_add(&s->deliver, &s->sh, a, w.n > 1 && w.field[1][0] == '1'); break;
+    case 'O': if (w.n >= 7) ap_owed_add(&s->owed, &s->sh, strtoll(a, NULL, 10), w.field[1], w.field[2], w.field[3], w.field[4][0] == '1', w.field[5], w.field[6]); break;
+    case 'V': if (w.n >= 4) ap_owed_sent(&s->deliver, &s->sh, strtoll(a, NULL, 10), w.field[1], w.field[2][0] == '1', w.field[3]); break;
     case 'A': acknowledge(s, a); break;
     case 'R': send_state(s, linked_state(s, gd)); ap_watch_resend(&s->watch, &s->sh, now); break;
     case 'K':
@@ -182,10 +187,12 @@ void ap_session_tick(ApSession *s, const ApGameData *gd, int64_t now) {
     }
     if (s->state == 1) {   /* (only a linked save is read or written) */
         ap_watch_tick(&s->watch, &s->sh, gd, now);
+        ap_owed_tick(&s->owed, &s->deliver, &s->sh, gd, now);   /* (before the Deliverer: it holds what must not be asked) */
         ap_deliver_tick(&s->deliver, &s->sh, gd, now);
         ap_deathlink_tick(&s->dl, &s->sh, gd, now);
     } else {
         ap_watch_forget(&s->watch);
+        ap_owed_forget(&s->owed, &s->deliver, &s->sh);
     }
     save_room(s);
 }

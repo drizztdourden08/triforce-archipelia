@@ -6,6 +6,7 @@
 #include "ap_bindgate.h"
 #include "ap_deathlink.h"
 #include "ap_deliver.h"
+#include "ap_owed.h"
 #include "ap_watch.h"
 
 #define AP_STATE_EVERY_NS 250000000LL   /* the seed flag is read four times a second */
@@ -18,6 +19,7 @@ typedef struct ApSession {
     ApShared sh;
     ApWatch watch;
     ApDeliver deliver;
+    ApOwed owed;
     ApDeathlink dl;
     ApRoomPathFn room_path;
     void *room_user;

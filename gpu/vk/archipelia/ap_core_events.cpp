@@ -44,6 +44,9 @@ void Core::location_checks(const std::vector<int64_t>& ids) {
     trk::ap_checked(ids);   // (the client reports back only the checks others sent: the player's own are told here)
     if (client_) client_->location_checks(ids);
 }
+void Core::scout(const std::vector<int64_t>& ids) {
+    if (client_) client_->scout(ids);
+}
 void Core::goal() {
     reported_.goal = true;
     if (client_) client_->goal();
@@ -117,6 +120,9 @@ void Core::on_items(const std::vector<ReceivedItem>& items, int first) {
     trk::ap_items(names, first);
 }
 void Core::on_checked(const std::vector<int64_t>& ids) { bridge_.on_checked(ids), trk::ap_checked(ids); }
+void Core::on_scouted(const std::vector<ReceivedItem>& items) {
+    if (client_) bridge_.on_scouted(items, client_->slot_number());
+}
 void Core::on_slot_taken() {
     if (v_.slot_taken) return;
     v_.slot_taken = true;
