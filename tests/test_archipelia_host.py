@@ -1,7 +1,7 @@
 """Archipelia host logic (host/archipelia/*.c except ap_osfs.c, ap_gamedata_oot.c, ap_link.c, ap_link_life.c, ap_slothook.c and the Load list's ap_load*.c,
 which need the host build).
 
-Compiled and run here: tests/archipelia/host_logic_test.c with the fake game (tests/archipelia/fake_gamedata.c): the seed
+Compiled and run here: tests/archipelia/host_logic_test.c and host_logic_*.c (one program) with the fake game (tests/archipelia/fake_gamedata.c): the seed
 state for Seed flag -1/0/1, locations on two reads, the goal, the Deliverer (ask, Got, pause, retry), DeathLink out and in,
 `N keep` order, the room file round trip, crash counting and the mod switch on a fake file system; tests/archipelia/chest_clear_test.c: the chest tool's bounded A presses on an event it did not start, never on Open, and the chest that opened (I-81, I-84); tests/archipelia/chest_watch_test.c:
 a chest's check from the room's `L` line and the game's own flag hash, none for a chest the room does not list (I-80); tests/archipelia/bind_test.c: a save file's binding to a room;
@@ -21,6 +21,9 @@ RUN_ALL_ARGS = ["--cc", "gcc", "--cxx", "g++"]
 
 ROOT = Path(__file__).resolve().parents[1]
 LOGIC = ["ap_out.c", "ap_names.c", "ap_roomfile.c", "ap_watch.c", "ap_deliver.c", "ap_deliver_busy.c", "ap_deathlink.c", "ap_session.c", "ap_modswitch.c", "ap_bindgate.c", "ap_slotgate.c"]
+
+HOST_LOGIC = ["host_logic_test.c", "host_logic_fixtures.c", "host_logic_session_test.c", "host_logic_watch_test.c",
+              "host_logic_delivery_test.c", "host_logic_deathlink_test.c", "host_logic_roomfile_test.c", "host_logic_modswitch_test.c"]
 
 
 def check(cond, what):
@@ -48,7 +51,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="triforce-archipelia-") as tmp:
         exe = Path(tmp) / "host_logic.exe"
         run([a.cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-I" + str(ROOT / "host" / "archipelia"), "-I" + str(ROOT / "tests" / "archipelia"),
-             str(ROOT / "tests" / "archipelia" / "host_logic_test.c"), str(ROOT / "tests" / "archipelia" / "fake_gamedata.c")]
+             *(str(ROOT / "tests" / "archipelia" / n) for n in HOST_LOGIC), str(ROOT / "tests" / "archipelia" / "fake_gamedata.c")]
             + [str(ROOT / "host" / "archipelia" / n) for n in LOGIC] + ["-o", str(exe)])
         run([str(exe)], says="host logic ok", cwd=tmp, env=dict(os.environ, AP_TEST_DIR=tmp))
         chest = Path(tmp) / "chest_watch.exe"   # (a chest's check through the watch, the game's flag hashes: I-80)
