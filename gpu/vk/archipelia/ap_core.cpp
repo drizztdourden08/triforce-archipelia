@@ -1,4 +1,5 @@
 // Archipelia: service state machine, commands and per-tick work.
+#include "ap_build_log.h"
 #include "ap_core.h"
 #include "ap_channel.h"   // P3
 #include "ap_log.h"
@@ -94,11 +95,12 @@ void Core::update_counts() {
 void Core::pump_build() {
     if (!building_) return;
     std::string out;
-    if (build_.poll(out)) {
-        if (!out.empty()) { v_.build_log += out; if (v_.build_log.size() > 30000) v_.build_log.erase(0, v_.build_log.size() - 30000); }
-        return;
+    const bool running = build_.poll(out);
+    if (!running || !out.empty()) {   // (cleaned as a whole: a line can arrive in two reads)
+        v_.build_log = clean_build_log(build_.log());
+        if (v_.build_log.size() > 30000) v_.build_log.erase(0, v_.build_log.size() - 30000);
     }
-    v_.build_log = build_.log().size() > 30000 ? build_.log().substr(build_.log().size() - 30000) : build_.log();
+    if (running) return;
     building_ = false;
     if (!build_.ok()) { fail(build_.error()); return; }
     seed_settings_.forget();   // (the build replaced the mod folder: its settings file is written again)
