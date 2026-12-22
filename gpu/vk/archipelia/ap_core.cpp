@@ -17,6 +17,7 @@ void Core::set_stage(Stage s, const std::string& status) { v_.stage = s; v_.stat
 
 void Core::fail(const std::string& text) {
     v_.error = text;
+    v_.slot_taken = false;
     set_stage(Stage::Failed, text);
     console(text);
     if (client_) client_->disconnect();
@@ -111,7 +112,7 @@ void Core::start_connect(const std::string& server, const std::string& slot, con
     channel_reset();
     channel_set_active(true);
     closing_ = 0, socket_note_.clear();
-    in_room_ = false; v_.error.clear(); v_.room.clear();
+    in_room_ = false; v_.error.clear(); v_.room.clear(), v_.slot_taken = false;
     room_server_ = server; room_slot_ = slot; room_password_ = password;
     client_.reset(new Client(*this, paths_.data_packages));
     set_stage(Stage::Connecting, "Connecting to " + server + "...");
@@ -129,7 +130,7 @@ void Core::close_room() {
     if (client_) client_->disconnect();
     closing_ = 10;   // the host reads X on its next ticks, then the channel is switched off
     in_room_ = false; building_ = false;
-    v_.room.clear(), v_.slot.clear();   // (the room is closed: the panel no longer shows it)
+    v_.room.clear(), v_.slot.clear(), v_.slot_taken = false;   // (the room is closed: the panel no longer shows it)
 }
 
 void Core::disconnect() { lobby_watch_ = false, room_stopped_ = false; close_room(); set_stage(Stage::Options, "Not connected"); }

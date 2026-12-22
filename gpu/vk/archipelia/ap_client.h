@@ -23,6 +23,7 @@ public:
     virtual void on_slot_connected(const nlohmann::json& slot_data, const std::set<int64_t>& checked, const std::set<int64_t>& missing) = 0;
     virtual void on_refused(const std::vector<std::string>& reasons) = 0;
     virtual void on_items(const std::vector<ReceivedItem>& items, int first_index) = 0;
+    virtual void on_slot_taken() = 0;                              // another client is on our slot too (ap_twin.h)
     virtual void on_checked(const std::vector<int64_t>& ids) = 0;
     virtual void on_print(const std::string& line) = 0;
     virtual void on_deathlink(const std::string& source) = 0;

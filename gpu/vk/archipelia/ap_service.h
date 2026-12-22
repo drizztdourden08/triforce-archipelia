@@ -36,6 +36,7 @@ struct RoomView {                 // the lobby we are in, from lobby.state (tab-
 };
 struct HintRow { std::string finder, receiver, item, location, entrance; bool found = false;
                  int finder_slot = 0, receiver_slot = 0; int64_t location_id = 0; };   // the ids: the Tracker keys a hint by them, not by text
+inline const char* const kSlotTaken = "Another client is already on this slot";
 struct ApSettings { Mode mode = Mode::Lobby; LobbyWhere lobby_where = LobbyWhere::Local;
                     LobbyDetect lobby_detect = LobbyDetect::Auto;
                     std::string server, slot = "Link", password, lobby_url, lobby_code, preset, settings_string;
@@ -53,6 +54,7 @@ struct ApView {
     LobbyCheckView check; RoomView lobby_room; bool saved_seat = false; std::string seat_name, seat_server; bool in_lobby = false; bool join_failed = false;
     bool seed_offline = false;                                  // a seed mod is on and no room is connected: its checks wait
     std::string mod_seed;                                       // the seed key of the seed mod on at start, "" none
+    bool slot_taken = false;                                    // another client is on this slot too (kSlotTaken)
     bool link_lost = false;                                     // in a room whose connection is down: it is tried again (Failed: it is not)
     bool can_rejoin = false;                                    // a saved lobby seat (lobby mode) or a saved server and slot (server mode)
     bool loaded = false;                                        // Core::init ran: settings.ini is read, settings() is true

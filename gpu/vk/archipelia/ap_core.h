@@ -48,6 +48,7 @@ private:
     void on_refused(const std::vector<std::string>& reasons) override;
     void on_items(const std::vector<ReceivedItem>& items, int first_index) override;
     void on_checked(const std::vector<int64_t>& ids) override;
+    void on_slot_taken() override;
     void on_print(const std::string& line) override;
     void on_deathlink(const std::string& source) override;
     void on_hints(const std::vector<HintRow>& rows) override;
