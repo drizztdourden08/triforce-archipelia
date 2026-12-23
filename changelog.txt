@@ -1,4 +1,13 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.7.1
+Date: 23. 12. 2026
+  Bugfixes:
+    - Archipelia: One allocator for the spare records; owed ones are left out of N keep, and only a chest's or a cow's flag is set.
+    - Archipelia: An own item checked only in the room reaches the game, once, on a spare record.
+    - Archipelia: A client joining a slot another one holds is told so (I-106).
+    - Archipelia: The build log no longer says checks only work with Longshot: we send them ourselves.
+    - Archipelia: Our menu pages and shot code stand outside the upstream statements the gate tests read.
+---------------------------------------------------------------------------------------------------
 Version: 0.7.0
 Date: 13. 12. 2026
   Features:
